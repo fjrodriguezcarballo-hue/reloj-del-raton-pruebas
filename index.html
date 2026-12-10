@@ -638,7 +638,7 @@ function horaDicha(d = new Date()) {
   else { h = (h % 12) + 1; resto = m === 45 ? "menos cuarto" : `menos ${60 - m}`; }
   return `${h === 1 ? "Es la 1" : `Son las ${h}`} ${resto}`;
 }
-const horaDigital = (d = new Date()) => `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+const horaDigital = (d = new Date()) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 function clockSay() {
   const l = todays().filter((t) => t.status !== "later");
   const d = l.filter((t) => t.status === "done").length;
