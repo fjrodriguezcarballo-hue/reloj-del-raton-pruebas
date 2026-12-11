@@ -158,6 +158,9 @@ body.no-anim .song-lines li, body.no-anim .song-dong { opacity: 1; }
 .tour-arrow.down { bottom: -11px; border-right: 3px solid #f2c95e; border-bottom: 3px solid #f2c95e; }
 @media (prefers-reduced-motion: reduce) { .tour-spot { animation: none; transition: none; } }
 body.no-anim .tour-spot { animation: none; transition: none; }
+/* Copia de seguridad: el selector de archivo parece un botón */
+.file-btn { position: relative; cursor: pointer; display: inline-flex; align-items: center; }
+.file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
 /* PIN de adultos */
 .pin-sheet { width: min(400px, 100%); gap: 10px; }
 .pin-lock { font-size: 40px; line-height: 1; }
@@ -499,6 +502,66 @@ function load() {
     }
   } catch {}
   return seed();
+}
+// =================== Copia de seguridad ===================
+// Archivo .json con todos los datos de este aparato, para guardarlo fuera y recuperarlo si hace falta
+function backupFile() {
+  S.lastBackup = new Date().toISOString();
+  save();
+  const { _transition, ...data } = S;
+  const d = new Date(), z = (n) => String(n).padStart(2, "0");
+  const name = `reloj-del-raton-copia-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}.json`;
+  const text = JSON.stringify({ app: "reloj-del-raton", version: 1, savedAt: S.lastBackup, data }, null, 1);
+  return { name, text };
+}
+const canShareFile = () => { try { return !!navigator.canShare && navigator.canShare({ files: [new File(["x"], "x.json", { type: "application/json" })] }); } catch { return false; } };
+function backupDownload() {
+  const { name, text } = backupFile();
+  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  const a = document.createElement("a");
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  render();
+  toast("Copia guardada en Descargas");
+}
+async function backupShare() {
+  const { name, text } = backupFile();
+  try { await navigator.share({ files: [new File([text], name, { type: "application/json" })], title: "Copia de El Reloj del Ratón" }); toast("Copia enviada"); }
+  catch (e) { if (e && e.name !== "AbortError") toast("No se pudo enviar. Usa «Guardar copia»."); }
+  render();
+}
+// Leer la copia elegida: primero se enseña qué contiene y hay que confirmar
+let pendingRestore = null;
+function restorePick(file) {
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = () => {
+    let o = null;
+    try { o = JSON.parse(r.result); } catch {}
+    const d = o && o.app === "reloj-del-raton" && o.data;
+    if (!d || !Array.isArray(d.tasks) || !d.settings || typeof d.cheese !== "number") { toast("Ese archivo no es una copia de El Reloj del Ratón"); return; }
+    pendingRestore = d;
+    const when = o.savedAt ? new Date(o.savedAt).toLocaleString("es-ES", { dateStyle: "long", timeStyle: "short" }) : "fecha desconocida";
+    layer(`<div class="sheet"><h2>¿Recuperar esta copia?</h2>
+      <p><b>Copia del ${esc(when)}</b><br>${d.cheese} ${d.cheese === 1 ? "quesito" : "quesitos"} · ${d.tasks.length} ${d.tasks.length === 1 ? "tarea" : "tareas"} · ${(d.owned || []).length} ${(d.owned || []).length === 1 ? "cosa" : "cosas"} de la granja · ${(d.goals || []).length} ${(d.goals || []).length === 1 ? "premio" : "premios"}</p>
+      <p class="small">Se cambiará todo lo que hay ahora en este aparato por lo de la copia (también el PIN que tuviera).</p>
+      <button class="big-btn" data-restoreok>Sí, recuperar la copia</button><button class="soft-btn" data-close>Cancelar</button></div>`);
+  };
+  r.onerror = () => toast("No se pudo leer el archivo");
+  r.readAsText(file);
+}
+function restoreApply() {
+  if (!pendingRestore) return;
+  const d = { ...pendingRestore, reset: RESET };
+  pendingRestore = null;
+  try { localStorage.setItem("relojRaton.PRUEBAS.v1", JSON.stringify(d)); } catch {}
+  S = load();
+  save();
+  closeLayer();
+  adult = true; adultTab = "ajustes";
+  render();
+  toast("Copia recuperada");
 }
 function save() {
   try { localStorage.setItem("relojRaton.PRUEBAS.v1", JSON.stringify(S)); } catch {}
@@ -1193,6 +1256,13 @@ function renderAdult() {
       ${S.settings.pin === DEFAULT_PIN ? `<p class="small" style="margin:0">Ahora se usa el PIN de fábrica (${DEFAULT_PIN}). Mejor cámbialo por uno que el niño no conozca.</p>` : ""}
       <label class="switch">Animaciones<input type="checkbox" id="sAnim" ${S.settings.anim ? "checked" : ""}></label>
       <button class="soft-btn" data-transition>Probar el aviso «en 5 minutos»</button>
+      <h3 style="margin:10px 0 0">💾 Copia de seguridad</h3>
+      <p class="small" style="margin:0">Todo (quesitos, tareas, granja, premios, ajustes y PIN) se guarda solo en este aparato. Haz una copia de vez en cuando y guárdala fuera (Drive, correo o WhatsApp a ti mismo). Última copia: <b>${S.lastBackup ? new Date(S.lastBackup).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" }) : "nunca"}</b>.</p>
+      <div class="row">
+        <button class="soft-btn" data-backup>💾 Guardar copia</button>
+        ${canShareFile() ? '<button class="soft-btn" data-backupshare>📤 Enviar copia</button>' : ""}
+        <label class="soft-btn file-btn">📂 Recuperar una copia<input type="file" id="sRestore" accept=".json,application/json"></label>
+      </div>
       <button class="soft-btn" data-reset>Empezar de cero (borra todo lo de este aparato)</button></div>`;
   }
   return `<section class="card adult-panel" aria-labelledby="adT"><div class="row" style="justify-content:space-between"><h2 id="adT">Panel de adultos</h2><button class="soft-btn" data-exit>Volver a la vista del niño</button></div>
@@ -1823,6 +1893,9 @@ document.addEventListener("click", (e) => {
   if ("pinforgot" in d) { pinS.mode = "forgot"; pinS.val = ""; pinS.msg = ""; return pinSheet(); }
   if ("pinchange" in d) return pinOpen("new", "toast");
   if ("tour" in d) return startTour();
+  if ("backup" in d) return backupDownload();
+  if ("backupshare" in d) return backupShare();
+  if ("restoreok" in d) return restoreApply();
   if ("soundtest" in d) {
     if (!S.settings.sound) return toast("Primero activa «Sonidos»");
     ["pop", "hi", "coin", "climb", "squeak", "trumpet", "dong"].forEach((k, i) => setTimeout(() => chime(k), i * 1100));
@@ -1861,6 +1934,7 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("change", (e) => {
   const id = e.target.id;
+  if (id === "sRestore") { restorePick(e.target.files[0]); e.target.value = ""; return; }
   if (id === "sName") S.name = e.target.value.trim();
   else if (id === "sActor") S.actor = e.target.value;
   else if (id === "sHard") S.settings.hardDay = e.target.checked;
