@@ -367,8 +367,10 @@ body:not(.no-anim) .mysong-lines li.recording .voz-btn.on { animation: vozPulse 
 .song-opts { display: flex; flex-wrap: wrap; gap: 8px; }
 .song-opts .soft-btn[aria-pressed="true"] { background: #eef6ea; outline: 3px solid var(--grass); }
 .song-animal { padding: 6px 10px; }
-.song-animal .sa { display: block; width: 52px; }
-.song-animal .sa svg { width: 100%; height: auto; display: block; }
+.song-opts .song-animal { padding: 6px 8px; }
+.song-animal .sa { display: block; width: 52px; height: 46px; }
+.song-animal .sa svg { width: 100%; height: 100%; display: block; }
+@media (max-width: 700px) { .song-animal .sa { width: 44px; height: 40px; } }
 .song-num { min-width: 48px; font-size: 20px; font-weight: 800; }
 @media (prefers-reduced-motion: reduce) { .mysong-who { transition: none; } }
 /* Aprender: rondas cortas */
@@ -532,6 +534,8 @@ body.no-anim .shake { animation: none; }
 .shop { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .shop-item { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px; border-radius: 16px; border: 2px solid var(--line); background: #fff; text-align: center; }
 .shop-item .e { font-size: 44px; line-height: 1; }
+.shop-item .e.pic { width: 64px; height: 56px; display: grid; place-items: center; }
+.shop-item .e.pic svg { width: 100%; height: 100%; }
 .shop-item .cost { display: flex; align-items: center; gap: 4px; font-weight: 700; }
 .shop-item .cost svg { width: 22px; height: 22px; }
 .shop-item button { font-weight: 700; padding: 8px 14px; border-radius: 999px; background: var(--cheese); }
@@ -741,6 +745,8 @@ const navShown = (id) => id === "hoy" || (secOn(id) && !inAprender(id));
 // Fase de pruebas (11/12/2026): se enciende una vez todo lo que estaba apagado en partidas guardadas
 const FEATS = ["langTopics", "langPhrases", "codeGame", "readGame", "feelGame", "seqGame"];
 const secOn = (id) => { const sec = SECTIONS.find((x) => x.id === id); if (!sec) return true; const v = S.settings.sections && S.settings.sections[id]; return v === undefined ? sec.on : !!v; };
+// Animales nuevos del granero: [id en la tienda, dibujo, nombre, sonido, frase, quesitos, tamaño, velocidad]
+const FARM_MORE = [["gallina","hen","Gallina","¡Coc, coc!","La gallina dice: ¡coc, coc!",4,1,0.5],["gallo","rooster","Gallo","¡Kikirikí!","El gallo dice: ¡kikirikí!",5,1,0.5],["pato","duck","Pato","¡Cuac!","El pato dice: ¡cuac, cuac!",4,1,0.45],["pavo","turkey","Pavo","¡Glu glu!","El pavo dice: ¡glu, glu!",5,1,0.4],["conejo","rabbit","Conejo","¡Hop hop!","El conejo salta: ¡hop, hop!",4,0.95,0.7],["cabra","goat","Cabra","¡Meee!","La cabra dice: ¡meee!",6,1,0.45],["perro","dog","Perro","¡Guau!","El perro dice: ¡guau, guau!",6,1,0.6],["gato","cat","Gato","¡Miau!","El gato dice: ¡miau!",5,1,0.45],["burro","donkey","Burro","¡Iii-aaa!","El burro dice: ¡iii-aaa!",7,0.95,0.35],["rana","frog","Rana","¡Croac!","La rana dice: ¡croac, croac!",3,1,0.5],["tortuga","turtle","Tortuga","¡Hola!","La tortuga va despacito, despacito.",4,1,0.12],["buho","owl","Búho","¡Uh, uh!","El búho dice: ¡uh, uh!",5,1,0.3],["pinguino","penguin","Pingüino","¡Cuac!","El pingüino camina así, de lado a lado.",7,1,0.3],["zorro","fox","Zorro","¡Yip yip!","El zorro dice: ¡yip, yip!",7,1,0.6],["mono","monkey","Mono","¡U-u-a-a!","El mono dice: ¡u, u, a, a!",8,1,0.5],["cebra","zebra","Cebra","¡Hiii!","La cebra tiene rayas blancas y negras.",9,1,0.5],["oso","bear","Oso","¡Grrr!","El oso dice: ¡grrr!",9,1,0.3],["leon","lion","León","¡Roaar!","El león dice: ¡roaar!",10,1,0.4],["hipo","hippo","Hipopótamo","¡Ñam!","El hipopótamo abre la boca: ¡ñam!",10,1,0.25],["jirafa","giraffe","Jirafa","¡Hola, desde aquí arriba!","La jirafa tiene el cuello muy largo.",12,0.9,0.35]];
 function seed() {
   return {
     v: 1, reset: RESET, name: "", actor: "Mamá",
@@ -767,6 +773,7 @@ function seed() {
       { id: "cerdito", name: "Cerdito", e: "🐷", cost: 6 },
       { id: "caballo", name: "Caballo", e: "🐴", cost: 8 },
       { id: "mama", name: "Mamá elefante", e: "🐘", cost: 15 },
+      ...FARM_MORE.map(([id, k, name, , , cost]) => ({ id, name, k, cost })),
     ],
     owned: [],
     goals: [],
@@ -790,6 +797,7 @@ function load() {
       if (!s.settings.pin) s.settings.pin = DEFAULT_PIN;
       s.tractor = s.tractor || d.tractor;
       s.shop = (s.shop || d.shop).filter((x) => x.id !== "tractor");
+      for (const x of d.shop) if (!s.shop.some((y) => y.id === x.id)) s.shop.push(x); // animales nuevos del granero
       if (!("harvested" in s)) s.harvested = null;
       if (!s.lang) s.lang = d.lang;
       if (!s.study) s.study = d.study;
@@ -1076,6 +1084,29 @@ let seedN = 7;
 const rnd = () => { seedN = (seedN * 16807) % 2147483647; return seedN / 2147483647; };
 
 // Cada animal: mirando a la derecha, con los pies en (0,0). Las partes que se mueven llevan data-part y su punto de giro.
+// Ayudas para los animales nuevos: pata (con giro arriba), sombra, patas de pájaro y cuerpo de caballo
+const leg = (name, x, top, w, fill, foot) => `<g data-part="${name}" data-pivot="${x + w / 2} ${top + 3}"><rect x="${x}" y="${top}" width="${w}" height="${-top}" rx="${w / 2}" fill="${fill}" ${ol()}/>${foot ? `<rect x="${x}" y="-5" width="${w}" height="5" rx="2" fill="${foot}"/>` : ""}</g>`;
+const shade = (rx, ry = 6, cx = 0) => `<ellipse cx="${cx}" cy="2" rx="${rx}" ry="${ry}" fill="#00000018"/>`;
+const birdLegs = (top, c = "#e08b3a") => `<path d="M-5 ${top} v${-top} m-3 0 h6 M4 ${top} v${-top} m-3 0 h6" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>`;
+const hoofed = (o) => `
+    ${shade(32, 7)}
+    <g data-part="tail" data-pivot="-28 -42">${tube("M-28 -42 C-38 -38 -38 -24 -35 -18", o.leg, 3)}<ellipse cx="-35" cy="-15" rx="3.5" ry="5.5" fill="${o.mane}" ${ol(1.4)}/></g>
+    ${leg("legB1", -24, -28, 8, o.leg, OL)}${leg("legF1", 12, -28, 8, o.leg, OL)}
+    <ellipse cx="-4" cy="-38" rx="28" ry="15" fill="${o.body}" ${ol()}/>
+    ${o.stripes ? [-22, -14, -6, 2, 10].map((x) => `<path d="M${x} -52 q4 8 0 15" stroke="#2b2230" stroke-width="3.2" fill="none" stroke-linecap="round"/>`).join("") : `<ellipse cx="-4" cy="-28" rx="16" ry="4" fill="${o.belly}"/>`}
+    ${leg("legB2", -18, -28, 9, o.body, OL)}${leg("legF2", 18, -28, 9, o.body, OL)}
+    <g data-part="head" data-pivot="16 -44">
+      ${[[11, -50], [15, -58], [20, -66]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${o.longEar ? 4 : 5.5}" fill="${o.mane}" ${ol(1.5)}/>`).join("")}
+      <path d="M10 -44 L22 -68 L34 -62 L26 -38 Z" fill="${o.body}" ${ol()}/>
+      ${o.stripes ? '<path d="M15 -50 l9 3 M18 -57 l9 3 M21 -64 l8 3" stroke="#2b2230" stroke-width="3" stroke-linecap="round"/>' : ""}
+      ${o.longEar ? `<ellipse cx="24" cy="-86" rx="4" ry="11" fill="${o.body}" ${ol(1.5)} transform="rotate(-12 24 -86)"/><ellipse cx="24" cy="-86" rx="1.8" ry="7" fill="${o.belly}" transform="rotate(-12 24 -86)"/>` : `<path d="M24 -77 l1 -10 l7 7z" fill="${o.body}" ${ol(1.5)}/>`}
+      <ellipse cx="35" cy="-64" rx="11" ry="16" fill="${o.body}" ${ol()} transform="rotate(-40 35 -64)"/>
+      ${o.stripes ? '<path d="M30 -73 l6 6 M36 -76 l5 5" stroke="#2b2230" stroke-width="2.6" stroke-linecap="round"/>' : ""}
+      <ellipse cx="45" cy="-53" rx="9" ry="7" fill="${o.muzzle}" ${ol()} transform="rotate(-30 45 -53)"/><circle cx="48" cy="-53" r="1.3" fill="#2b2230"/>
+      <circle cx="28" cy="-75" r="4" fill="${o.mane}" ${ol(1.5)}/>
+      ${eye(35, -66, 1.1)}${blush(39, -59, 0.8)}
+    </g>`;
+
 const ART = {
   elephant: (o = {}) => { const c = o.mama ? ["#b3b0d2", "#9d9ac0", "#bfbcdd", "#d3d1ea"] : ["#aec6dc", "#97b1c9", "#bcd2e6", "#cddff0"]; return `
     <ellipse cx="0" cy="2" rx="36" ry="8" fill="#00000018"/>
@@ -1169,6 +1200,251 @@ const ART = {
       <circle cx="28" cy="-75" r="4.5" fill="#7a4b33" ${ol(1.5)}/>
       ${eye(35, -66, 1.1)}${blush(39, -59, 0.8)}
     </g>`,
+
+  hen: () => `
+    ${shade(18, 4)}${birdLegs(-6)}
+    <g data-part="tail" data-pivot="-14 -22"><path d="M-14 -20 q-12 -6 -8 -20 q4 6 10 8 q-2 -8 4 -12 q2 10 6 14z" fill="#f3e3c8" ${ol(1.5)}/></g>
+    <ellipse cx="-1" cy="-18" rx="17" ry="13" fill="#fbf3e4" ${ol()}/>
+    <path d="M-9 -20 q7 10 17 2 q-7 -8 -17 -2z" fill="#efdcc0" ${ol(1.4)}/>
+    <g data-part="head" data-pivot="8 -26">
+      <path d="M6 -41 q1 -7 5 -3 q2 -7 5 -2 q4 -5 5 2z" fill="#e0574a" ${ol(1.3)}/>
+      <circle cx="12" cy="-34" r="9" fill="#fbf3e4" ${ol()}/>
+      <path d="M20 -36 l6 2 l-6 2z" fill="#f59a3c" ${ol(1)}/>
+      <path d="M18.5 -30.5 q3 6 -2 6 q-2 -3 2 -6z" fill="#e0574a" ${ol(1)}/>
+      ${eye(14, -36, 0.75)}${blush(14, -30.5, 0.55)}
+    </g>`,
+  rooster: () => `
+    ${shade(18, 4)}${birdLegs(-9, "#e0a23a")}
+    <g data-part="tail" data-pivot="-14 -28">
+      <path d="M-13 -26 C-30 -34 -30 -56 -18 -60 C-22 -48 -18 -38 -9 -32z" fill="#3f7d6e" ${ol(1.5)}/>
+      <path d="M-13 -24 C-34 -26 -38 -46 -29 -52 C-29 -41 -22 -32 -9 -28z" fill="#2f5f73" ${ol(1.5)}/>
+    </g>
+    <ellipse cx="-1" cy="-22" rx="17" ry="14" fill="#d9773f" ${ol()}/>
+    <path d="M-9 -24 q7 10 17 2 q-7 -8 -17 -2z" fill="#b85f34" ${ol(1.4)}/>
+    <g data-part="head" data-pivot="8 -30">
+      <path d="M3 -31 L8 -46 L20 -42 L16 -27z" fill="#f2b84b" ${ol(1.5)}/>
+      <path d="M8 -49 q0 -9 5 -5 q2 -9 6 -3 q4 -7 6 1 q2 3 -3 5z" fill="#e0453a" ${ol(1.3)}/>
+      <circle cx="14" cy="-42" r="8.5" fill="#f2b84b" ${ol()}/>
+      <path d="M21.5 -44 l6 2 l-6 2z" fill="#f59a3c" ${ol(1)}/>
+      <path d="M19.5 -38.5 q3 7 -2 7 q-2 -4 2 -7z" fill="#e0453a" ${ol(1)}/>
+      ${eye(16, -44, 0.75)}
+    </g>`,
+  duck: () => `
+    ${shade(18, 4)}<path d="M-4 -6 v6 M5 -6 v6" stroke="#f59a3c" stroke-width="2.4" stroke-linecap="round"/><path d="M-8 0 h6 M1 0 h7" stroke="#f59a3c" stroke-width="3" stroke-linecap="round"/>
+    <g data-part="tail" data-pivot="-16 -17"><path d="M-12 -20 q-10 -4 -13 -14 q8 2 16 8z" fill="#fffdf8" ${ol(1.5)}/></g>
+    <ellipse cx="-2" cy="-16" rx="18" ry="11" fill="#fffdf8" ${ol()}/>
+    <path d="M-11 -17 q8 8 16 0 q-8 -6 -16 0z" fill="#e7ecf1" ${ol(1.3)}/>
+    <g data-part="head" data-pivot="8 -22">
+      <circle cx="11" cy="-32" r="9" fill="#fffdf8" ${ol()}/>
+      <rect x="17" y="-32" width="11" height="5.5" rx="2.7" fill="#f59a3c" ${ol(1.2)}/>
+      ${eye(13, -34.5, 0.8)}${blush(11, -27.5, 0.55)}
+    </g>`,
+  turkey: () => `
+    ${shade(20, 5)}${birdLegs(-9, "#d98a3a")}
+    <g data-part="tail" data-pivot="-8 -24">${[-80, -50, -20, 10, 40].map((a, i) => `<ellipse cx="-8" cy="-46" rx="8" ry="20" fill="${["#b0623b", "#e2b45a", "#8a4f33", "#e2b45a", "#b0623b"][i]}" ${ol(1.5)} transform="rotate(${a} -8 -24)"/>`).join("")}</g>
+    <ellipse cx="-2" cy="-22" rx="17" ry="14" fill="#8a5a3f" ${ol()}/>
+    <path d="M-9 -24 q7 10 17 2 q-7 -8 -17 -2z" fill="#6f4632" ${ol(1.4)}/>
+    <g data-part="head" data-pivot="8 -30">
+      ${tube("M6 -30 Q8 -40 12 -44", "#a9c4dc", 5)}
+      <circle cx="14" cy="-46" r="7.5" fill="#a9c4dc" ${ol()}/>
+      <path d="M20.5 -48 l5 2 l-5 2z" fill="#f2c95e" ${ol(1)}/>
+      <path d="M19 -44 q4 2 2 10 q-4 -2 -2 -10z" fill="#e0453a" ${ol(1)}/>
+      ${eye(15, -48, 0.7)}
+    </g>`,
+  goat: () => `
+    ${shade(24, 6)}
+    <g data-part="tail" data-pivot="-22 -36"><path d="M-22 -36 l-5 -9 l8 4z" fill="#f4f0e8" ${ol(1.4)}/></g>
+    ${leg("legB1", -20, -18, 6, "#d9d2c6", "#5b4a52")}${leg("legF1", 8, -18, 6, "#d9d2c6", "#5b4a52")}
+    <rect x="-26" y="-40" width="44" height="24" rx="12" fill="#f4f0e8" ${ol()}/>
+    <ellipse cx="-8" cy="-31" rx="7" ry="5" fill="#d8cbb8"/>
+    ${leg("legB2", -15, -18, 7, "#f4f0e8", "#5b4a52")}${leg("legF2", 13, -18, 7, "#f4f0e8", "#5b4a52")}
+    <g data-part="head" data-pivot="14 -36">
+      ${tube("M18 -54 Q10 -66 3 -60", "#c9b48e", 3)}
+      <ellipse cx="11" cy="-47" rx="7.5" ry="3.2" fill="#f4f0e8" ${ol(1.5)} transform="rotate(25 11 -47)"/>
+      <path d="M14 -52 C22 -59 32 -51 32 -41 C32 -35 28 -32 24 -32 C18 -32 14 -40 14 -52z" fill="#f4f0e8" ${ol()}/>
+      <path d="M23 -33 l-1 9 l5 -8z" fill="#d8cbb8" ${ol(1.2)}/>
+      ${eye(24, -46, 0.95)}${blush(26, -38, 0.7)}<circle cx="30.5" cy="-39" r="1" fill="#8a6f6f"/>
+    </g>`,
+  rabbit: () => `
+    ${shade(18, 5)}
+    <g data-part="tail" data-pivot="-16 -12"><circle cx="-17" cy="-12" r="5.5" fill="#fffdf8" ${ol(1.5)}/></g>
+    <ellipse cx="-3" cy="-14" rx="16" ry="13" fill="#e9dccd" ${ol()}/>
+    <ellipse cx="-6" cy="-3" rx="9" ry="3.5" fill="#e9dccd" ${ol(1.5)}/>
+    <rect x="5" y="-10" width="6" height="10" rx="3" fill="#e9dccd" ${ol(1.5)}/>
+    <g data-part="head" data-pivot="8 -22">
+      <g data-part="ear" data-pivot="8 -36"><ellipse cx="4" cy="-46" rx="4.5" ry="12" fill="#e9dccd" ${ol(1.5)} transform="rotate(-15 4 -46)"/><ellipse cx="12" cy="-47" rx="4.5" ry="12.5" fill="#e9dccd" ${ol(1.5)} transform="rotate(8 12 -47)"/><ellipse cx="12" cy="-47" rx="2" ry="8.5" fill="#f6c6d2" transform="rotate(8 12 -47)"/></g>
+      <circle cx="12" cy="-28" r="10.5" fill="#e9dccd" ${ol()}/>
+      <circle cx="21.5" cy="-26" r="1.7" fill="#e88f9e"/>
+      ${eye(15, -30, 0.85)}${blush(15, -23, 0.6)}
+    </g>`,
+  dog: () => `
+    ${shade(24, 6)}
+    <g data-part="tail" data-pivot="-22 -36">${tube("M-22 -36 C-30 -40 -32 -48 -28 -54", "#c98f5a", 4)}</g>
+    ${leg("legB1", -19, -18, 7, "#b07b4c")}${leg("legF1", 7, -18, 7, "#b07b4c")}
+    <rect x="-25" y="-42" width="42" height="24" rx="12" fill="#c98f5a" ${ol()}/>
+    <ellipse cx="-4" cy="-24" rx="10" ry="4" fill="#f1dcc0"/>
+    ${leg("legB2", -13, -18, 8, "#c98f5a")}${leg("legF2", 12, -18, 8, "#c98f5a")}
+    <g data-part="head" data-pivot="14 -40">
+      <path d="M10 -42 q9 7 18 1" stroke="#e0574a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      <circle cx="20" cy="-51" r="12" fill="#c98f5a" ${ol()}/>
+      <ellipse cx="31" cy="-46" rx="8" ry="6" fill="#f1dcc0" ${ol(1.6)}/><ellipse cx="36.5" cy="-48.5" rx="3" ry="2.3" fill="#2b2230"/>
+      <g data-part="ear" data-pivot="14 -60"><path d="M14 -61 C6 -61 4 -49 8 -43 C12 -45 16 -51 16 -59z" fill="#7a4b33" ${ol(1.5)}/></g>
+      ${eye(24, -54, 1)}${blush(23, -45, 0.8)}
+    </g>`,
+  cat: () => `
+    ${shade(22, 5)}
+    <g data-part="tail" data-pivot="-20 -28">${tube("M-20 -28 C-30 -30 -32 -44 -26 -52", "#f0a861", 4)}</g>
+    ${leg("legB1", -17, -14, 6, "#e0954d")}${leg("legF1", 6, -14, 6, "#e0954d")}
+    <rect x="-22" y="-34" width="36" height="20" rx="10" fill="#f0a861" ${ol()}/>
+    <path d="M-12 -34 v6 M-5 -34 v7 M2 -34 v6" stroke="#d07c3a" stroke-width="2.4" stroke-linecap="round"/>
+    ${leg("legB2", -12, -14, 7, "#f0a861")}${leg("legF2", 10, -14, 7, "#f0a861")}
+    <g data-part="head" data-pivot="12 -32">
+      <path d="M8 -45 l1 -12 l8 7z" fill="#f0a861" ${ol(1.5)}/><path d="M21 -50 l7 -9 l2 12z" fill="#f0a861" ${ol(1.5)}/>
+      <circle cx="18" cy="-40" r="11" fill="#f0a861" ${ol()}/>
+      <path d="M11 -48 q3 3 6 0" stroke="#d07c3a" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M27 -38 l-2.4 2.4 l-2.4 -2.4z" fill="#e88f9e"/>
+      <path d="M27 -35 h8 M27 -33 l7 2.5" stroke="${OL}" stroke-width="0.9" stroke-linecap="round"/>
+      ${eye(21, -43, 0.95)}${blush(19, -35, 0.7)}
+    </g>`,
+  donkey: () => hoofed({ body: "#a8a3a8", leg: "#938e94", mane: "#5e5664", muzzle: "#ece7ea", belly: "#d9d4d8", longEar: true }),
+  zebra: () => hoofed({ body: "#fbfbf8", leg: "#eeeeea", mane: "#2b2230", muzzle: "#5a5060", stripes: true }),
+  giraffe: () => `
+    ${shade(28, 6)}
+    <g data-part="tail" data-pivot="-28 -60">${tube("M-28 -60 C-34 -54 -35 -44 -33 -38", "#e8b85a", 2.5)}<ellipse cx="-33" cy="-36" rx="3" ry="4.5" fill="#7a4b33" ${ol(1.3)}/></g>
+    ${leg("legB1", -22, -56, 7, "#dba54f", OL)}${leg("legF1", 12, -56, 7, "#dba54f", OL)}
+    <ellipse cx="-4" cy="-60" rx="27" ry="14" fill="#f2c46a" ${ol()}/>
+    ${[[-18, -63], [-6, -67], [6, -61], [-10, -54], [14, -67], [-24, -55]].map(([x, y]) => `<rect x="${x - 3.5}" y="${y - 3}" width="7" height="6" rx="2.5" fill="#b8743f"/>`).join("")}
+    ${leg("legB2", -16, -56, 8, "#f2c46a", OL)}${leg("legF2", 18, -56, 8, "#f2c46a", OL)}
+    <g data-part="head" data-pivot="16 -66">
+      ${tube("M16 -64 L32 -118", "#f2c46a", 14)}
+      <path d="M9 -69 L25 -121" stroke="#b8743f" stroke-width="3" stroke-dasharray="4 3"/>
+      ${[[20, -74], [24, -88], [28, -102]].map(([x, y]) => `<rect x="${x - 3}" y="${y - 2.5}" width="6" height="5" rx="2" fill="#b8743f"/>`).join("")}
+      <path d="M31 -130 l-1 -9 M37 -130 l1 -9" stroke="${OL}" stroke-width="2.6" stroke-linecap="round"/><circle cx="30" cy="-140" r="2.6" fill="#7a4b33"/><circle cx="38" cy="-140" r="2.6" fill="#7a4b33"/>
+      <ellipse cx="27" cy="-128" rx="5.5" ry="2.6" fill="#f2c46a" ${ol(1.3)} transform="rotate(-20 27 -128)"/>
+      <ellipse cx="38" cy="-124" rx="13" ry="9" fill="#f2c46a" ${ol()} transform="rotate(20 38 -124)"/>
+      <ellipse cx="47" cy="-119" rx="6" ry="5" fill="#f7dca0" ${ol(1.3)}/><circle cx="49" cy="-120" r="1" fill="#7a4b33"/>
+      ${eye(38, -127, 0.95)}${blush(40, -119, 0.7)}
+    </g>`,
+  lion: () => `
+    ${shade(28, 6)}
+    <g data-part="tail" data-pivot="-26 -36">${tube("M-26 -36 C-38 -36 -40 -26 -42 -20", "#e9b45a", 3)}<ellipse cx="-42" cy="-17" rx="3.5" ry="5" fill="#a5562f" ${ol(1.3)}/></g>
+    ${leg("legB1", -20, -20, 8, "#dba04c")}${leg("legF1", 10, -20, 8, "#dba04c")}
+    <rect x="-28" y="-44" width="50" height="26" rx="13" fill="#efbc62" ${ol()}/>
+    ${leg("legB2", -14, -20, 9, "#efbc62")}${leg("legF2", 16, -20, 9, "#efbc62")}
+    <g data-part="head" data-pivot="18 -44">
+      ${Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5; return `<circle cx="${(25 + Math.cos(a) * 15).toFixed(1)}" cy="${(-51 + Math.sin(a) * 15).toFixed(1)}" r="7" fill="#b5602f" ${ol(1.5)}/>`; }).join("")}
+      <circle cx="25" cy="-51" r="16" fill="#b5602f"/>
+      <circle cx="17" cy="-61" r="4" fill="#efbc62" ${ol(1.4)}/><circle cx="33" cy="-61" r="4" fill="#efbc62" ${ol(1.4)}/>
+      <circle cx="25" cy="-50" r="11.5" fill="#f6cf7e" ${ol()}/>
+      <ellipse cx="25" cy="-44.5" rx="6" ry="4.5" fill="#fbe6b8" ${ol(1.2)}/><path d="M23 -47.5 h4 l-2 2.2z" fill="#5b3a3a"/>
+      ${eye(21, -52, 0.9)}${eye(29.5, -52, 0.9)}${blush(17.5, -46, 0.65)}${blush(32.5, -46, 0.65)}
+    </g>`,
+  bear: () => `
+    ${shade(28, 7)}
+    ${leg("legB1", -20, -20, 10, "#8a5a3c")}${leg("legF1", 10, -20, 10, "#8a5a3c")}
+    <g data-part="tail" data-pivot="-28 -38"><circle cx="-30" cy="-38" r="4.5" fill="#a46e48" ${ol(1.4)}/></g>
+    <ellipse cx="-2" cy="-34" rx="28" ry="19" fill="#a46e48" ${ol()}/>
+    ${leg("legB2", -14, -20, 11, "#a46e48")}${leg("legF2", 16, -20, 11, "#a46e48")}
+    <g data-part="head" data-pivot="20 -42">
+      <circle cx="19" cy="-63" r="6" fill="#a46e48" ${ol(1.5)}/><circle cx="19" cy="-63" r="3" fill="#e3b48c"/>
+      <circle cx="39" cy="-63" r="6" fill="#a46e48" ${ol(1.5)}/><circle cx="39" cy="-63" r="3" fill="#e3b48c"/>
+      <circle cx="29" cy="-50" r="14.5" fill="#a46e48" ${ol()}/>
+      <ellipse cx="29.5" cy="-44" rx="7.5" ry="6" fill="#e3c39f" ${ol(1.3)}/><ellipse cx="29.5" cy="-46.5" rx="3" ry="2.2" fill="#2b2230"/>
+      ${eye(24, -54, 0.95)}${eye(35, -54, 0.95)}${blush(19.5, -46, 0.75)}${blush(39.5, -46, 0.75)}
+    </g>`,
+  monkey: () => `
+    ${shade(18, 5)}
+    <g data-part="tail" data-pivot="-12 -10">${tube("M-12 -10 C-26 -8 -28 -26 -20 -30 C-14 -32 -14 -24 -18 -24", "#9a6a48", 3)}</g>
+    <ellipse cx="-2" cy="-18" rx="14" ry="15" fill="#9a6a48" ${ol()}/>
+    <ellipse cx="0" cy="-15" rx="8" ry="9" fill="#e9c9a3"/>
+    <ellipse cx="-8" cy="-2.5" rx="6" ry="3" fill="#e9c9a3" ${ol(1.3)}/><ellipse cx="7" cy="-2.5" rx="6" ry="3" fill="#e9c9a3" ${ol(1.3)}/>
+    <g data-part="legF1" data-pivot="9 -25">${tube("M9 -25 C17 -21 17 -13 13 -9", "#9a6a48", 4)}</g>
+    <g data-part="head" data-pivot="0 -32">
+      <circle cx="-11" cy="-44" r="5.5" fill="#e9c9a3" ${ol(1.4)}/><circle cx="13" cy="-44" r="5.5" fill="#e9c9a3" ${ol(1.4)}/>
+      <circle cx="1" cy="-44" r="12.5" fill="#9a6a48" ${ol()}/>
+      <path d="M-7 -46 C-7 -54 0 -52 1 -48 C2 -52 9 -54 9 -46 C11 -40 6 -34 1 -34 C-4 -34 -9 -40 -7 -46z" fill="#e9c9a3"/>
+      ${eye(-3, -46, 0.85)}${eye(5, -46, 0.85)}${smile(1, -39.5, 0.8)}${blush(-5.5, -40, 0.5)}${blush(7.5, -40, 0.5)}
+    </g>`,
+  hippo: () => `
+    ${shade(32, 7)}
+    <g data-part="tail" data-pivot="-32 -32"><path d="M-32 -32 l-6 4 l5 2z" fill="#a99ec0" ${ol(1.3)}/></g>
+    ${leg("legB1", -22, -16, 10, "#8e83a6")}${leg("legF1", 10, -16, 10, "#8e83a6")}
+    <ellipse cx="-4" cy="-30" rx="30" ry="19" fill="#a99ec0" ${ol()}/>
+    ${leg("legB2", -16, -16, 11, "#a99ec0")}${leg("legF2", 16, -16, 11, "#a99ec0")}
+    <g data-part="head" data-pivot="18 -36">
+      <circle cx="19" cy="-55" r="4" fill="#a99ec0" ${ol(1.4)}/><circle cx="19" cy="-55" r="1.8" fill="#f6c6d2"/>
+      <ellipse cx="26" cy="-44" rx="13" ry="12" fill="#a99ec0" ${ol()}/>
+      <ellipse cx="38" cy="-36" rx="13" ry="10" fill="#c2b8d6" ${ol()}/>
+      <circle cx="40" cy="-40" r="1.6" fill="#6e6388"/><circle cx="46" cy="-38" r="1.6" fill="#6e6388"/>
+      ${eye(28, -48, 1)}${blush(29, -38, 0.8)}
+      <path d="M33 -31 q6 3 12 0" stroke="#2b2230" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    </g>`,
+  frog: () => `
+    ${shade(17, 4)}
+    <ellipse cx="-10" cy="-4" rx="9" ry="5" fill="#6fbf5d" ${ol(1.5)}/><ellipse cx="10" cy="-4" rx="9" ry="5" fill="#6fbf5d" ${ol(1.5)}/>
+    <ellipse cx="0" cy="-13" rx="14" ry="11" fill="#86d06f" ${ol()}/>
+    <ellipse cx="0" cy="-10" rx="8" ry="6" fill="#d9f2c4"/>
+    <g data-part="head" data-pivot="0 -18">
+      <circle cx="-8" cy="-31" r="6" fill="#86d06f" ${ol(1.6)}/><circle cx="8" cy="-31" r="6" fill="#86d06f" ${ol(1.6)}/>
+      <ellipse cx="0" cy="-24" rx="15" ry="9" fill="#86d06f" ${ol()}/>
+      <circle cx="-8" cy="-31" r="4.6" fill="#86d06f"/><circle cx="8" cy="-31" r="4.6" fill="#86d06f"/>
+      ${eye(-8, -31, 0.95)}${eye(8, -31, 0.95)}
+      <path d="M-7 -21 q7 5 14 0" stroke="#2b2230" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+      ${blush(-10, -22, 0.6)}${blush(10, -22, 0.6)}
+    </g>`,
+  turtle: () => `
+    ${shade(22, 5)}
+    ${leg("legB1", -14, -8, 6, "#7fb069")}${leg("legF1", 8, -8, 6, "#7fb069")}
+    <g data-part="head" data-pivot="14 -10">
+      <ellipse cx="22" cy="-14" rx="9" ry="7.5" fill="#94c47e" ${ol()}/>
+      ${eye(25, -16, 0.85)}${blush(24, -11, 0.55)}${smile(27.5, -11.5, 0.5)}
+    </g>
+    <g data-part="tail" data-pivot="-18 -6"><path d="M-18 -6 l-7 2 l6 2z" fill="#94c47e" ${ol(1.2)}/></g>
+    <path d="M-22 -6 C-22 -32 18 -32 18 -6z" fill="#5f9e5a" ${ol()}/>
+    <polygon points="-9,-8 -6,-20 3,-20 6,-8" fill="#76b26c" stroke="#3f7a44" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M-18 -10 l7 -4 M12 -10 l-7 -4" stroke="#3f7a44" stroke-width="1.5" stroke-linecap="round"/>
+    <rect x="-24" y="-8" width="44" height="4.5" rx="2.2" fill="#c9d98a" ${ol(1.3)}/>
+    ${leg("legB2", -10, -6, 7, "#94c47e")}${leg("legF2", 11, -6, 7, "#94c47e")}`,
+  penguin: () => `
+    ${shade(14, 4)}
+    <path d="M-6 -2 h7 M2 -2 h7" stroke="#f59a3c" stroke-width="3.4" stroke-linecap="round"/>
+    <ellipse cx="0" cy="-22" rx="14" ry="20" fill="#3d4256" ${ol()}/>
+    <ellipse cx="3" cy="-19" rx="9" ry="15" fill="#fffdf8"/>
+    <g data-part="tail" data-pivot="-10 -28"><path d="M-10 -28 C-20 -22 -20 -12 -14 -8 C-12 -14 -10 -20 -10 -28z" fill="#3d4256" ${ol(1.5)}/></g>
+    <g data-part="head" data-pivot="0 -34">
+      <circle cx="2" cy="-40" r="11" fill="#3d4256" ${ol()}/>
+      <path d="M2 -42 C6 -49 15 -46 12 -38 C10 -34 4 -34 2 -42z" fill="#fffdf8"/>
+      <path d="M12 -40 l7 2 l-7 2z" fill="#f59a3c" ${ol(1)}/>
+      ${eye(8, -42, 0.8)}${blush(9, -36.5, 0.55)}
+    </g>`,
+  owl: () => `
+    ${shade(14, 4)}
+    <path d="M-4 -3 v3 M4 -3 v3" stroke="#e0a23a" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="0" cy="-20" rx="15" ry="18" fill="#a77c55" ${ol()}/>
+    <ellipse cx="0" cy="-15" rx="9" ry="11" fill="#e9d3b0"/>
+    <path d="M-5 -18 q2 2 4 0 M1 -13 q2 2 4 0 M-5 -8 q2 2 4 0" stroke="#c9a77d" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+    <g data-part="tail" data-pivot="-12 -27"><path d="M-12 -28 C-20 -20 -18 -10 -12 -6 C-10 -14 -9 -22 -12 -28z" fill="#8a6342" ${ol(1.4)}/></g>
+    <g data-part="head" data-pivot="0 -34">
+      <path d="M-12 -46 l-3 -9 l8 5z M12 -46 l3 -9 l-8 5z" fill="#a77c55" ${ol(1.4)}/>
+      <ellipse cx="0" cy="-42" rx="14" ry="11" fill="#a77c55" ${ol()}/>
+      <circle cx="-5.5" cy="-42" r="6" fill="#fbf3e4" ${ol(1.3)}/><circle cx="5.5" cy="-42" r="6" fill="#fbf3e4" ${ol(1.3)}/>
+      ${eye(-5.5, -42, 1)}${eye(5.5, -42, 1)}
+      <path d="M-2 -37 l2 4 l2 -4z" fill="#f2b84b" ${ol(1)}/>
+    </g>`,
+  fox: () => `
+    ${shade(26, 6)}
+    <g data-part="tail" data-pivot="-22 -30"><ellipse cx="-34" cy="-36" rx="15" ry="7.5" fill="#e47a3c" ${ol(1.6)} transform="rotate(26.6 -34 -36)"/><circle cx="-44.5" cy="-41" r="5" fill="#fffdf8" ${ol(1.2)}/></g>
+    ${leg("legB1", -18, -16, 6, "#3b2f36")}${leg("legF1", 8, -16, 6, "#3b2f36")}
+    <rect x="-24" y="-38" width="42" height="22" rx="11" fill="#e47a3c" ${ol()}/>
+    <ellipse cx="6" cy="-20.5" rx="9" ry="3.5" fill="#fbe9d6"/>
+    ${leg("legB2", -13, -16, 7, "#3b2f36")}${leg("legF2", 12, -16, 7, "#3b2f36")}
+    <g data-part="head" data-pivot="14 -36">
+      <path d="M12 -50 l0 -12 l9 8z" fill="#e47a3c" ${ol(1.5)}/><path d="M22 -54 l6 -10 l3 12z" fill="#e47a3c" ${ol(1.5)}/>
+      <path d="M10 -46 C10 -56 26 -58 30 -48 L40 -40 C36 -36 30 -34 24 -34 C14 -34 10 -40 10 -46z" fill="#e47a3c" ${ol()}/>
+      <path d="M22 -40 L39 -40 C35 -36.5 30 -35 24 -35 C20.5 -35 20 -38 22 -40z" fill="#fbe9d6"/>
+      <circle cx="40" cy="-40.5" r="2.1" fill="#2b2230"/>
+      ${eye(24, -47, 0.95)}${blush(19, -40, 0.6)}
+    </g>`,
   // Tractor mirando a la derecha: rueda grande detrás, cabina, capó con carita. Se personaliza con colores y accesorios.
   // En la granja tiene dos caritas: dormida (aparcado) y despierta (cuando hay trabajo).
   tractor: (o = {}) => { const body = o.body || "#b8604a", rim = o.rim || "#efc25a", on = o.on || {}, sleep = !!o.sleep; return `
@@ -1193,8 +1469,12 @@ const ART = {
 };
 const NAMES = { elephant: "Mi elefante", mama: "Mamá elefante", cow: "Vaca", sheep: "Oveja", chick: "Pollito", pig: "Cerdito", horse: "Caballo", tractor: "Mi tractor" };
 const SOUNDS = { elephant: "¡Tuuuu!", mama: "¡Tuuu!", cow: "¡Muuu!", sheep: "¡Beee!", chick: "¡Pío pío!", pig: "¡Oink!", horse: "¡Hiiii!", tractor: "¡Mec mec!" };
+for (const [, k, n, s] of FARM_MORE) { NAMES[k] = n; SOUNDS[k] = s; }
 const SAYS = { elephant: "Tu elefante dice: ¡tuuu!", mama: "Mamá elefante dice: ¡tuuu!", cow: "La vaca dice: ¡muuu!", sheep: "La oveja dice: ¡beee!", chick: "El pollito dice: ¡pío, pío!", pig: "El cerdito dice: ¡oink, oink!", horse: "El caballo dice: ¡hiiii!" };
+for (const [, k, , , f] of FARM_MORE) SAYS[k] = f;
 // Por dónde pasean (pradera), vuelta del tractor al huerto (empieza y acaba en su sitio de aparcar) y dónde está el reloj
+const PECK = new Set(["chick", "hen", "rooster", "duck", "turkey"]); // picotean el suelo cuando están quietos
+const LIFT = { horse: 100, donkey: 100, zebra: 100, giraffe: 155, hippo: 70, bear: 75, lion: 70 };
 const PASTURE = { x0: 1.4, x1: 6, y0: 3.6, y1: 9 };
 const LOOP = [[5.6, 5.4], [9.4, 5.4], [9.4, 9.4], [5.6, 9.4]];
 const CLOCK_AT = [5, -1]; // fuera del corral, en la colina del fondo
@@ -1216,6 +1496,7 @@ function farmEntities() {
   if (own("cerdito")) list.push({ type: "pig", s: 1, speed: 0.4 });
   if (own("caballo")) list.push({ type: "horse", s: 1, speed: 0.55 });
   if (own("pollito")) { list.push({ type: "chick", s: 1, speed: 0.6 }); list.push({ type: "chick", s: 0.85, speed: 0.6 }); }
+  for (const [id, type, , , , , s, speed] of FARM_MORE) if (own(id)) list.push({ type, s, speed });
   list.push({ type: "tractor", s: 0.95, tractor: true });
   seedN = 11;
   return list.map((e, i) => {
@@ -1368,7 +1649,7 @@ function tickFarm(now, animate) {
       else if (p.name === "tail") a = Math.sin(t * 2.2 + e.phase) * 12;
       else if (p.name === "ear") a = Math.sin(t * 1.4 + e.phase) * 7;
       else if (p.name === "trunk") a = Math.sin(t * 1.1 + e.phase) * 8 + (e.jumpAt && now - e.jumpAt < 900 ? -30 : 0);
-      else if (p.name === "head") a = e.type === "chick" && !e.walking ? Math.max(0, Math.sin(t * 3 + e.phase)) * 28 : e.walking ? 0 : Math.sin(t * 0.9 + e.phase) * 3;
+      else if (p.name === "head") a = PECK.has(e.type) && !e.walking ? Math.max(0, Math.sin(t * 3 + e.phase)) * 28 : e.walking ? 0 : Math.sin(t * 0.9 + e.phase) * 3;
       p.el.setAttribute("transform", `rotate(${a.toFixed(1)} ${p.piv})`);
     }
   }
@@ -1413,7 +1694,7 @@ function farmReact(i) {
   } else {
     e.jumpAt = now;
     const kind = e.label || e.type;
-    farmBubble(SOUNDS[kind], e.x, e.y, e.type === "elephant" ? 110 * e.s : e.type === "horse" ? 100 : 60);
+    farmBubble(SOUNDS[kind], e.x, e.y, e.type === "elephant" ? 110 * e.s : (LIFT[e.type] || 60) * e.s);
     say(SAYS[kind]);
   }
   if (!animOn()) tickFarm(now, false);
@@ -1441,6 +1722,13 @@ function finishHarvest() {
   say("¡Cosecha recogida! Has ganado dos quesitos.");
 }
 
+// El dibujo del animal en el granero (el sombrero sigue con su emoji)
+const SHOP_ART = { pollito: "chick", vaca: "cow", oveja: "sheep", cerdito: "pig", caballo: "horse" };
+function shopPic(s) {
+  if (s.id === "mama") return `<svg viewBox="-50 -104 112 110">${ART.elephant({ mama: true })}</svg>`;
+  const k = s.k || SHOP_ART[s.id];
+  return k && ART[k] ? animalPic(k) : "";
+}
 function renderGranja() {
   const l = todays().filter((t) => t.status !== "later"), d = l.filter((t) => t.status === "done").length;
   const msg = harvestedToday() ? "¡Cosecha de hoy recogida! Mañana crecerán más zanahorias." : cropsReady() ? "¡Las zanahorias están listas! Tu tractor puede salir a cosechar." : `Las zanahorias crecen con tus tareas: llevas ${d} de ${l.length}. Cuando estén listas, tu tractor saldrá a cosechar.`;
@@ -1468,7 +1756,7 @@ function renderGranja() {
       </div>
     </section>
     <section class="card" aria-labelledby="shopT"><h2 id="shopT" ${sayA("El granero. Cambia tus quesitos por animales nuevos y cosas para tu elefante.")}>El granero</h2><p class="small">Cambia tus quesitos por animales nuevos y cosas para tu elefante. Lo que consigues se queda para siempre.</p>
-      <div class="shop">${S.shop.map((s) => { const own = S.owned.includes(s.id); return `<div class="shop-item" ${sayA(own ? `${s.name}. ¡Ya es tuyo!` : `${s.name}. Cuesta ${s.cost} quesitos`)}><span class="e" aria-hidden="true">${s.e}</span><b>${esc(s.name)}</b><span class="cost">${SVG.cheese}${s.cost}</span><button data-buy="${s.id}" ${own || S.cheese < s.cost ? "disabled" : ""}>${own ? "¡Ya es tuyo!" : S.cheese < s.cost ? `Faltan ${s.cost - S.cheese}` : "Conseguir"}</button></div>`; }).join("")}</div>
+      <div class="shop">${S.shop.map((s) => { const own = S.owned.includes(s.id); return `<div class="shop-item" ${sayA(own ? `${s.name}. ¡Ya es tuyo!` : `${s.name}. Cuesta ${s.cost} quesitos`)}><span class="e ${shopPic(s) ? "pic" : ""}" aria-hidden="true">${shopPic(s) || s.e}</span><b>${esc(s.name)}</b><span class="cost">${SVG.cheese}${s.cost}</span><button data-buy="${s.id}" ${own || S.cheese < s.cost ? "disabled" : ""}>${own ? "¡Ya es tuyo!" : S.cheese < s.cost ? `Faltan ${s.cost - S.cheese}` : "Conseguir"}</button></div>`; }).join("")}</div>
     </section>`;
 }
 function renderPremios() {
@@ -1751,7 +2039,30 @@ const WORDS = {
   pig: { es: "cerdito", en: "pig", de: "das Schwein", it: "il maiale", zh: "猪", py: "zhū" },
   horse: { es: "caballo", en: "horse", de: "das Pferd", it: "il cavallo", zh: "马", py: "mǎ" },
   mouse: { es: "ratón", en: "mouse", de: "die Maus", it: "il topo", zh: "老鼠", py: "lǎo shǔ" },
+  hen: { es: "gallina", en: "hen", de: "das Huhn", it: "la gallina", zh: "母鸡", py: "mǔ jī" },
+  rooster: { es: "gallo", en: "rooster", de: "der Hahn", it: "il gallo", zh: "公鸡", py: "gōng jī" },
+  duck: { es: "pato", en: "duck", de: "die Ente", it: "l'anatra", zh: "鸭子", py: "yā zi" },
+  turkey: { es: "pavo", en: "turkey", de: "der Truthahn", it: "il tacchino", zh: "火鸡", py: "huǒ jī" },
+  rabbit: { es: "conejo", en: "rabbit", de: "das Kaninchen", it: "il coniglio", zh: "兔子", py: "tù zi" },
+  goat: { es: "cabra", en: "goat", de: "die Ziege", it: "la capra", zh: "山羊", py: "shān yáng" },
+  dog: { es: "perro", en: "dog", de: "der Hund", it: "il cane", zh: "狗", py: "gǒu" },
+  cat: { es: "gato", en: "cat", de: "die Katze", it: "il gatto", zh: "猫", py: "māo" },
+  donkey: { es: "burro", en: "donkey", de: "der Esel", it: "l'asino", zh: "驴", py: "lǘ" },
+  frog: { es: "rana", en: "frog", de: "der Frosch", it: "la rana", zh: "青蛙", py: "qīng wā" },
+  turtle: { es: "tortuga", en: "turtle", de: "die Schildkröte", it: "la tartaruga", zh: "乌龟", py: "wū guī" },
+  owl: { es: "búho", en: "owl", de: "die Eule", it: "il gufo", zh: "猫头鹰", py: "māo tóu yīng" },
+  penguin: { es: "pingüino", en: "penguin", de: "der Pinguin", it: "il pinguino", zh: "企鹅", py: "qǐ é" },
+  fox: { es: "zorro", en: "fox", de: "der Fuchs", it: "la volpe", zh: "狐狸", py: "hú li" },
+  monkey: { es: "mono", en: "monkey", de: "der Affe", it: "la scimmia", zh: "猴子", py: "hóu zi" },
+  zebra: { es: "cebra", en: "zebra", de: "das Zebra", it: "la zebra", zh: "斑马", py: "bān mǎ" },
+  bear: { es: "oso", en: "bear", de: "der Bär", it: "l'orso", zh: "熊", py: "xióng" },
+  lion: { es: "león", en: "lion", de: "der Löwe", it: "il leone", zh: "狮子", py: "shī zi" },
+  hippo: { es: "hipopótamo", en: "hippo", de: "das Nilpferd", it: "l'ippopotamo", zh: "河马", py: "hé mǎ" },
+  giraffe: { es: "jirafa", en: "giraffe", de: "die Giraffe", it: "la giraffa", zh: "长颈鹿", py: "cháng jǐng lù" },
 };
+// Femeninos (para «la/el», «una/un» y «contenta/contento»)
+const FEM = { es: new Set(["cow", "sheep", "hen", "goat", "frog", "turtle", "zebra", "giraffe"]), it: new Set(["cow", "sheep", "hen", "duck", "goat", "frog", "turtle", "fox", "monkey", "zebra", "giraffe"]) };
+const artEs = (k) => (FEM.es.has(k) ? "la" : "el");
 const ANIMAL_KEYS = Object.keys(WORDS);
 // Temas nuevos (se encienden en Ajustes › «Idiomas: más temas»). c = color, n = número, e = dibujo emoji.
 const W2 = {
@@ -1829,7 +2140,8 @@ function pickWordQ(last, l = lvOf("idiomas")) {
   return { k, opts: [k, ...others].sort(() => Math.random() - 0.5) };
 }
 const WKEYS = ANIMAL_KEYS;
-const PIC_VB = { chick: "-26 -44 52 47", sheep: "-38 -60 80 66", pig: "-38 -60 82 66" };
+const PIC_VB = { chick: "-26 -44 52 47", sheep: "-38 -60 80 66", pig: "-38 -60 82 66", hen: "-30 -52 62 56", rooster: "-34 -62 66 66", duck: "-30 -44 62 48", turkey: "-40 -70 70 74", rabbit: "-26 -62 52 66", goat: "-32 -70 68 74", dog: "-36 -66 76 70", cat: "-32 -62 72 66",
+  donkey: "-50 -100 112 106", zebra: "-50 -92 112 98", giraffe: "-42 -146 100 152", lion: "-48 -70 98 74", bear: "-34 -72 80 76", monkey: "-32 -60 52 64", hippo: "-38 -62 90 66", frog: "-28 -42 56 46", turtle: "-30 -30 62 34", penguin: "-24 -54 48 58", owl: "-22 -58 44 62", fox: "-52 -66 96 70" };
 
 // ---------- Caras de personas para las emociones (para aprender a reconocer expresiones en caras reales)
 // Varias personas distintas: así reconoce la emoción en cualquier cara, no solo en un dibujo.
@@ -2049,7 +2361,7 @@ const PRAISE = ["¡Muy bien!", "¡Genial!", "¡Bravo!", "¡Lo has conseguido!", 
 const TRYAGAIN = ["¡Casi! Prueba otra.", "¡Buen intento! Mira otra vez.", "Vamos a probar otra."];
 
 // ---- Matemáticas ----
-const PLURAL = { elephant: "elefantes", cow: "vacas", sheep: "ovejas", chick: "pollitos", pig: "cerditos", horse: "caballos", mouse: "ratones" };
+const PLURAL = { elephant: "elefantes", cow: "vacas", sheep: "ovejas", chick: "pollitos", pig: "cerditos", horse: "caballos", mouse: "ratones", hen: "gallinas", rooster: "gallos", duck: "patos", turkey: "pavos", rabbit: "conejos", goat: "cabras", dog: "perros", cat: "gatos", donkey: "burros", frog: "ranas", turtle: "tortugas", owl: "búhos", penguin: "pingüinos", fox: "zorros", monkey: "monos", zebra: "cebras", bear: "osos", lion: "leones", hippo: "hipopótamos", giraffe: "jirafas" };
 const icons = (n, k, gone = 0) => `<div class="count-grid">${Array.from({ length: n }, (_, i) => `<span class="${i >= n - gone ? "gone" : ""}">${k === "cheese" ? SVG.cheese : animalPic(k)}</span>`).join("")}</div>`;
 const horaTxt = (h, m) => { const nx = m > 30, hh = nx ? (h % 12) + 1 : h, art = hh === 1 ? "La 1" : `Las ${hh}`; return `${art} ${m === 0 ? "en punto" : m === 30 ? "y media" : m === 15 ? "y cuarto" : m === 45 ? "menos cuarto" : nx ? `menos ${60 - m}` : `y ${m}`}`; };
 function miniClock(h, m) {
@@ -2093,7 +2405,7 @@ const bigN = (lo, hi) => { const v = rint(lo, hi), d = String(v).length; if (d >
 const MATH = {
   contar() {
     const k = pick(["cheese", ...WKEYS]), n = rint(1, Math.min(mMax(), 12)), name = k === "cheese" ? "quesitos" : PLURAL[k];
-    const fem = /^(vacas|ovejas)$/.test(name), one = k === "cheese" ? "quesito" : WORDS[k].es;
+    const fem = FEM.es.has(k), one = k === "cheese" ? "quesito" : WORDS[k].es;
     return { ask: `¿${fem ? "Cuántas" : "Cuántos"} ${name} hay?`, pic: icons(n, k), opts: numOpts(n, 12), ok: String(n), fact: n === 1 ? `Hay ${fem ? "una" : "un"} ${one}.` : `Hay ${n} ${name}.` };
   },
   sumar() {
@@ -3042,7 +3354,7 @@ function renderAprender() {
 
 // =================== Mi canción del reloj ===================
 // El niño inventa su versión de Hickory Dickory Dock eligiendo quién, qué hace, la hora y el final, y la ve cantada.
-const SONG_WHO = ANIMAL_KEYS.map((k) => ({ k, es: WORDS[k].es, en: WORDS[k].en, art: ["vaca", "oveja"].includes(WORDS[k].es) ? "la" : "el" }));
+const SONG_WHO = ANIMAL_KEYS.map((k) => ({ k, es: WORDS[k].es, en: WORDS[k].en, art: artEs(k) }));
 const SONG_ACT = [
   { k: "up", ico: "⬆️", es: "subió al reloj", en: "ran up the clock" },
   { k: "broke", ico: "💥", es: "rompió el reloj", en: "broke the clock" },
@@ -3212,7 +3524,7 @@ function renderCancion() {
 // =================== Frases (constructor de frases) ===================
 // Frases cortas y correctas en 5 idiomas: «El elefante come una manzana», «La vaca está contenta».
 // Se arman en 3 piezas (quién · verbo · qué/cómo) para inventarlas o para ordenarlas.
-const PH_FEM = { es: ["cow", "sheep"], it: ["cow", "sheep"] };
+const PH_FEM = { es: [...FEM.es], it: [...FEM.it] };
 const PH_OBJ = {
   f_apple: { v: "eat", es: "una manzana", en: "an apple", de: "einen Apfel", it: "una mela" },
   f_banana: { v: "eat", es: "un plátano", en: "a banana", de: "eine Banane", it: "una banana" },
@@ -3245,7 +3557,7 @@ function phrase(who, what, lang) {
   const fem = (PH_FEM[lang] || []).includes(who) ? 1 : 0;
   let subj, obj;
   if (lang === "zh") { subj = WORDS[who].zh; obj = WORDS[what].zh; }
-  else if (lang === "es") { subj = `${["cow", "sheep"].includes(who) ? "la" : "el"} ${WORDS[who].es}`; obj = feel ? PH_FEEL[what].es[fem] : PH_OBJ[what].es; }
+  else if (lang === "es") { subj = `${artEs(who)} ${WORDS[who].es}`; obj = feel ? PH_FEEL[what].es[fem] : PH_OBJ[what].es; }
   else if (lang === "en") { subj = `the ${WORDS[who].en}`; obj = feel ? PH_FEEL[what].en : PH_OBJ[what].en; }
   else { subj = WORDS[who][lang]; obj = feel ? (lang === "it" ? PH_FEEL[what].it[fem] : PH_FEEL[what][lang]) : PH_OBJ[what][lang]; }
   const parts = [cap(subj), verb[lang], obj];
