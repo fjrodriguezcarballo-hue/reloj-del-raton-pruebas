@@ -237,6 +237,18 @@ body.no-anim .tour-spot { animation: none; transition: none; }
 .cg-winbtns .big-btn { width: min(320px, 100%); }
 .cg-mine { display: inline-flex; gap: 4px; }
 @media (prefers-reduced-motion: reduce) { .cg-mouse { transition: none; } }
+/* Niveles y retos */
+@media (max-width: 700px) { .lmodes.topics { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; } .lmodes.topics .soft-btn { flex: 0 0 auto; } }
+.lv-bar { display: flex; align-items: center; gap: 8px; margin: 8px 0; padding: 8px 12px; border-radius: 14px; background: #f3f7fa; font-size: 14px; flex-wrap: wrap; }
+.lv-bar b { font-size: 15px; }
+.lv-steps { display: flex; gap: 3px; flex: 1; min-width: 120px; }
+.lv-steps span { flex: 1; height: 10px; border-radius: 4px; background: #dfe6ee; }
+.lv-steps span.on { background: var(--cheese); }
+.reto-tag { display: inline-block; font-size: 13px; font-weight: 800; background: #fff1d6; border: 2px solid var(--cheese); border-radius: 999px; padding: 2px 10px; margin-bottom: 6px; }
+.soft-btn.locked { opacity: 0.55; }
+.soft-btn.locked small { font-size: 11px; }
+.rev-word { font-size: clamp(30px, 7vw, 44px); font-weight: 800; text-align: center; margin: 8px 0; cursor: pointer; }
+.read-word.low { text-transform: none; }
 /* Tiempo de juegos */
 .play-info { margin: 8px 0 0; padding: 10px 12px; border-radius: 16px; background: #eef6ea; display: grid; gap: 6px; }
 .play-info.out { background: #eef0fb; font-weight: 700; text-align: center; }
@@ -260,7 +272,7 @@ body.no-anim .tour-spot { animation: none; transition: none; }
 .mm-pic svg { width: 100%; height: auto; display: block; }
 .mm-word { font-weight: 800; font-size: clamp(13px, 3.6vw, 18px); line-height: 1.15; text-align: center; overflow-wrap: anywhere; display: grid; gap: 2px; }
 .mm-word small { font-weight: 600; font-size: 0.75em; opacity: 0.75; }
-@keyframes mmFlip { from { transform: scaleX(0.2); } to { transform: none; } }
+@keyframes mmFlip { from { opacity: 0.3; } to { opacity: 1; } }
 body.no-anim .mm-card.up { animation: none; }
 body.no-anim .ec-pad { transition: none; }
 /* Eco de la granja */
@@ -271,6 +283,12 @@ body.no-anim .ec-pad { transition: none; }
 .ec-pic { width: 62%; display: block; }
 .ec-pic svg { width: 100%; height: auto; display: block; }
 .ec-pad b { font-size: 18px; }
+.ec-grid.six { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ec-grid.six .ec-pad b { font-size: 14px; }
+.mm-word.es { color: #3b5f7f; }
+.cg-item { font-size: calc(min(380px, 82vw) / var(--n) * 0.5); line-height: 1; }
+.cg-item.got { visibility: hidden; }
+.cg-goal.locked { opacity: 0.45; filter: grayscale(0.7); }
 .ec-pad.lit { transform: scale(1.06); box-shadow: 0 0 0 6px var(--cheese), 0 0 26px var(--cheese); filter: brightness(1.08); }
 @media (prefers-reduced-motion: reduce) { .ec-pad { transition: none; } .ec-pad.lit { transform: none; } .mm-card.up { animation: none; } .play-bar i { transition: none; } }
 /* Frases */
@@ -675,7 +693,7 @@ const secOn = (id) => { const sec = SECTIONS.find((x) => x.id === id); if (!sec)
 function seed() {
   return {
     v: 1, reset: RESET, name: "", actor: "Mamá",
-    settings: { sound: false, voice: true, anim: true, hardDay: false, autoRead: true, voiceName: "", rate: 0.82, songChance: 0.25, mathMax: 10, geoLevel: "facil", pin: DEFAULT_PIN, tapSound: true, hourChime: true, clockNums: "arabe", showTime: true, sections: {}, roundLen: 5, moveBreaks: true, langTopics: true, langPhrases: true, codeGame: true, readGame: true, feelGame: true, seqGame: true, allOn1: true, memGame: true, echoGame: true, gameMins: 10, gameBonus: true },
+    settings: { sound: false, voice: true, anim: true, hardDay: false, autoRead: true, voiceName: "", rate: 0.82, songChance: 0.25, mathMax: 10, geoLevel: "facil", pin: DEFAULT_PIN, tapSound: true, hourChime: true, clockNums: "arabe", showTime: true, sections: {}, roundLen: 5, moveBreaks: true, langTopics: true, langPhrases: true, codeGame: true, readGame: true, feelGame: true, seqGame: true, allOn1: true, memGame: true, echoGame: true, gameMins: 10, gameBonus: true, challenge: 1 },
     tractor: { body: "#b8604a", rim: "#efc25a", owned: [], on: {} },
     harvested: null,
     cheese: 0, earned: 0, board: 0, boardSize: 5,
@@ -878,7 +896,7 @@ function chime(kind) {
     else if (kind === "squeak") { tone(a, 900, t, 0.12, 0.05, "triangle", 1500); tone(a, 1000, t + 0.16, 0.14, 0.05, "triangle", 1800); }
     else if (kind === "climb") { [0, 0.22, 0.44, 0.66, 0.88].forEach((d, i) => tone(a, i % 2 ? 1500 : 1900, t + d, 0.04, 0.045, "square")); tone(a, 700, t + 0.2, 1.0, 0.045, "triangle", 1600); }
     else if (kind === "trumpet") { tone(a, 220, t, 0.7, 0.07, "sawtooth", 440); tone(a, 330, t + 0.05, 0.6, 0.04, "sawtooth", 600); }
-    else if (/^p\d$/.test(kind)) tone(a, [392, 494, 587, 698][+kind[1]], t, 0.4, 0.07, "triangle");
+    else if (/^p\d$/.test(kind)) tone(a, [392, 494, 587, 698, 784, 880][+kind[1]], t, 0.4, 0.07, "triangle");
     else { [523, 659, 784, 1047].forEach((f, i) => tone(a, f, t + i * 0.07, 0.35, 0.06, "triangle")); }
   } catch {}
 }
@@ -1492,8 +1510,13 @@ function renderAdult() {
       <label class="switch">Juegos: cada ronda o historia terminada da +2 min (hasta +10 por hora)<input type="checkbox" id="sGameBonus" ${S.settings.gameBonus ? "checked" : ""}></label>
       <p class="small" style="margin:0">Juegos usados esta hora: ${Math.floor(play().used / 60)} min ${play().used % 60} s${play().bonus ? ` · regalo: +${play().bonus / 60} min` : ""}.</p>
       <label class="switch">Aprender: pausa para moverse a mitad de ronda<input type="checkbox" id="sMoveBreaks" ${S.settings.moveBreaks ? "checked" : ""}></label>
-      <label>Mates: números hasta<select id="sMathMax">${[10, 20, 100].map((n) => `<option value="${n}" ${n === S.settings.mathMax ? "selected" : ""}>${n}${n === 10 ? " (para empezar)" : ""}</option>`).join("")}</select></label>
-      <label>Geografía: países<select id="sGeo"><option value="facil" ${S.settings.geoLevel === "facil" ? "selected" : ""}>Los más conocidos</option><option value="todos" ${S.settings.geoLevel === "todos" ? "selected" : ""}>Todos</option></select></label>
+      <h3 style="margin:10px 0 0">📈 Niveles (suben solos)</h3>
+      <p class="small" style="margin:0">Con ${LVL_NEED} aciertos a la primera (cada fallo resta 1) se desbloquea el siguiente nivel. Aquí podéis ponerlo a mano.</p>
+      <label>Mates: nivel<select id="sLvMates">${MLV.slice(1).map((v, i) => `<option value="${i + 1}" ${lvOf("mates") === i + 1 ? "selected" : ""}>${i + 1} · hasta ${fmtN(v.max)}${i + 1 === 3 ? " · tablas" : i + 1 === 4 ? " · dividir" : i + 1 === 5 ? " · cifras y letras" : i + 1 === 6 ? " · problemas" : i + 1 === 8 ? " · más difícil" : ""}</option>`).join("")}</select></label>
+      <label>Geografía: nivel<select id="sLvGeo">${GEO_LABEL.slice(1).map((t, i) => `<option value="${i + 1}" ${lvOf("geo") === i + 1 ? "selected" : ""}>${i + 1} · ${t}</option>`).join("")}</select></label>
+      <label>Lectura: nivel<select id="sLvRead">${RLV_LABEL.slice(1).map((t, i) => `<option value="${i + 1}" ${lvOf("lectura") === i + 1 ? "selected" : ""}>${i + 1} · ${t}</option>`).join("")}</select></label>
+      ${Object.entries(LANGS).map(([c, l]) => `<label>Idiomas: nivel de ${l.name.toLowerCase()}<select data-lvlang="${c}">${ILV_LABEL.slice(1).map((t, i) => `<option value="${i + 1}" ${lvOf("idiomas", c) === i + 1 ? "selected" : ""}>${i + 1} · ${t}</option>`).join("")}</select></label>`).join("")}
+      <label>Preguntas de reto (del nivel siguiente, mezcladas)<select id="sChallenge">${[[0, "Ninguna"], [1, "Algunas (1 de cada 4)"], [2, "Bastantes (casi 1 de cada 2)"]].map(([v, t]) => `<option value="${v}" ${S.settings.challenge === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
       <button class="soft-btn" data-tour>🧭 Ver la guía otra vez</button>
       <button class="soft-btn" data-pinchange>🔒 Cambiar el PIN de adultos</button>
       ${S.settings.pin === DEFAULT_PIN ? `<p class="small" style="margin:0">Ahora se usa el PIN de fábrica (${DEFAULT_PIN}). Mejor cámbialo por uno que el niño no conozca.</p>` : ""}
@@ -1737,18 +1760,18 @@ const missOf = (lang) => { S.lang.miss = S.lang.miss || {}; return (S.lang.miss[
 const missKeys = (lang) => Object.keys(missOf(lang)).filter((k) => k in WORDS);
 function noteMiss(k, lang) { const m = missOf(lang); m[k] = Math.min(3, (m[k] || 0) + 1); }
 function noteHit(k, lang) { const m = missOf(lang); if (m[k]) { m[k]--; if (!m[k]) delete m[k]; } }
-const langTopic = () => { const t = S.settings.langTopics ? S.lang.topic || "animales" : "animales"; return t === "repaso" && !missKeys(S.lang.cur).length ? S.lang.prevTopic || "animales" : t; };
+const langTopic = () => { let t = S.settings.langTopics ? S.lang.topic || "animales" : "animales"; if (t !== "repaso" && !ILV[lvOf("idiomas")].t.includes(t)) t = "animales"; return t === "repaso" && !missKeys(S.lang.cur).length ? S.lang.prevTopic || "animales" : t; };
 // Al acertar la última palabra pendiente de repasar: fiesta y vuelta al tema de antes
 function repasoDone() {
   if (S.lang.topic === "repaso" && !missKeys(S.lang.cur).length) { S.lang.topic = S.lang.prevTopic || "animales"; setTimeout(() => { toast("¡Lo has repasado todo! 🎉"); chime("trumpet"); }, 900); }
 }
 const curKeys = () => { const t = langTopic(); return t === "repaso" ? missKeys(S.lang.cur) : TOPIC_KEYS[t] || ANIMAL_KEYS; };
 // Elige palabra y dos opciones más del mismo tema (nunca la misma dos veces seguidas)
-function pickWordQ(last) {
+function pickWordQ(last, l = lvOf("idiomas")) {
   const keys = curKeys(), lang = S.lang.cur, miss = S.settings.langTopics ? missKeys(lang).filter((k) => keys.includes(k) && k !== last) : [];
   const pool = keys.filter((k) => k !== last);
   const k = miss.length && Math.random() < 0.35 ? pick(miss) : pick(pool.length ? pool : keys);
-  const others = TOPIC_KEYS[WORDS[k].t].filter((x) => x !== k).sort(() => Math.random() - 0.5).slice(0, 2);
+  const others = TOPIC_KEYS[WORDS[k].t].filter((x) => x !== k).sort(() => Math.random() - 0.5).slice(0, ILV[l].n - 1);
   return { k, opts: [k, ...others].sort(() => Math.random() - 0.5) };
 }
 const WKEYS = ANIMAL_KEYS;
@@ -1800,13 +1823,15 @@ async function speakWord(k, lang = S.lang.cur, queue = false) {
 // Preguntas: una palabra y tres opciones (nunca la misma dos veces seguidas)
 let Q = null;
 function newQ() {
-  Q = { ...pickWordQ(Q && Q.k), wrong: [], solved: false };
+  const g = genLevel("idiomas");
+  Q = { ...pickWordQ(Q && Q.k, g.l), rev: g.l >= 3 && Math.random() < Math.max(ILV[g.l].rev, g.reto ? 0.5 : 0), reto: g.reto, wrong: [], solved: false };
 }
 function answer(k) {
   if (!Q || Q.solved) return;
   const lang = S.lang.cur;
   if (k === Q.k) {
     Q.solved = true;
+    lvNote("idiomas", lang, !Q.wrong.length, Q.reto);
     chime("hi");
     if (!Q.wrong.length) {
       noteHit(Q.k, lang);
@@ -1897,14 +1922,16 @@ const shuffle = (a) => a.map((x) => [Math.random(), x]).sort((x, y) => x[0] - y[
 const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const listSay = (l) => l.length > 1 ? `${l.slice(0, -1).join(", ")} o ${l[l.length - 1]}` : l[0];
 // Opciones de texto: la buena y otras distintas sacadas de una lista
-function textOpts(ok, pool, n = 2) {
+function textOpts(ok, pool, n = GL >= 4 ? 3 : 2) {
   const others = shuffle([...new Set(pool.filter((x) => x && x !== ok))]).slice(0, n);
   return shuffle([ok, ...others]).map((x) => ({ k: x, html: esc(x), label: x }));
 }
 // Opciones de números: la buena y vecinas (nunca negativas)
-function numOpts(ok, hi, n = 2) {
-  const c = shuffle([ok + 1, ok - 1, ok + 2, ok - 2, ok + 10, ok - 10, ok + 3].filter((x) => x >= 0 && x <= Math.max(hi, ok + 3) && x !== ok));
-  return shuffle([ok, ...[...new Set(c)].slice(0, n)]).map((x) => ({ k: String(x), html: String(x), label: String(x) }));
+function numOpts(ok, hi, n) {
+  n = n ?? (ML >= 4 ? 3 : 2);
+  const mag = 10 ** Math.max(0, String(Math.abs(ok)).length - 2), ds = [...new Set([1, 2, 10, mag, 2 * mag, 10 * mag, 3])];
+  const c = shuffle(ds.flatMap((d) => [ok + d, ok - d]).filter((x) => x >= 0 && x !== ok && x <= Math.max(hi, ok + 3 * mag)));
+  return shuffle([ok, ...[...new Set(c)].slice(0, n)]).map(nOpt);
 }
 const PRAISE = ["¡Muy bien!", "¡Genial!", "¡Bravo!", "¡Lo has conseguido!", "¡Fenomenal!"];
 const TRYAGAIN = ["¡Casi! Prueba otra.", "¡Buen intento! Mira otra vez.", "Vamos a probar otra."];
@@ -1912,7 +1939,7 @@ const TRYAGAIN = ["¡Casi! Prueba otra.", "¡Buen intento! Mira otra vez.", "Vam
 // ---- Matemáticas ----
 const PLURAL = { elephant: "elefantes", cow: "vacas", sheep: "ovejas", chick: "pollitos", pig: "cerditos", horse: "caballos", mouse: "ratones" };
 const icons = (n, k, gone = 0) => `<div class="count-grid">${Array.from({ length: n }, (_, i) => `<span class="${i >= n - gone ? "gone" : ""}">${k === "cheese" ? SVG.cheese : animalPic(k)}</span>`).join("")}</div>`;
-const horaTxt = (h, m) => { const hh = m === 45 ? (h % 12) + 1 : h; const art = hh === 1 ? "La 1" : `Las ${hh}`; return `${art} ${m === 0 ? "en punto" : m === 30 ? "y media" : m === 15 ? "y cuarto" : "menos cuarto"}`; };
+const horaTxt = (h, m) => { const nx = m > 30, hh = nx ? (h % 12) + 1 : h, art = hh === 1 ? "La 1" : `Las ${hh}`; return `${art} ${m === 0 ? "en punto" : m === 30 ? "y media" : m === 15 ? "y cuarto" : m === 45 ? "menos cuarto" : nx ? `menos ${60 - m}` : `y ${m}`}`; };
 function miniClock(h, m) {
   const ha = ((h % 12) + m / 60) * 30 * Math.PI / 180, ma = m * 6 * Math.PI / 180;
   const nums = Array.from({ length: 12 }, (_, i) => { const n = i + 1, a = n * 30 * Math.PI / 180; return `<text x="${(60 + Math.sin(a) * 40).toFixed(1)}" y="${(60 - Math.cos(a) * 40).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-family="var(--font-display)" font-weight="800" font-size="13" fill="#6b4630">${n}</text>`; }).join("");
@@ -1920,38 +1947,130 @@ function miniClock(h, m) {
     <line x1="60" y1="60" x2="${(60 + Math.sin(ha) * 24).toFixed(1)}" y2="${(60 - Math.cos(ha) * 24).toFixed(1)}" stroke="${OL}" stroke-width="6" stroke-linecap="round"/>
     <line x1="60" y1="60" x2="${(60 + Math.sin(ma) * 36).toFixed(1)}" y2="${(60 - Math.cos(ma) * 36).toFixed(1)}" stroke="#d0584a" stroke-width="3.5" stroke-linecap="round"/><circle cx="60" cy="60" r="5" fill="#f2c95e" ${ol(1.5)}/></svg>`;
 }
+// Niveles de mates: cada nivel sube el tope de los números y añade tipos de pregunta.
+const MLV = [null,
+  { max: 10, ops: ["contar", "sumar", "restar", "comparar", "series", "hora"] },
+  { max: 20, ops: ["contar", "sumar", "restar", "comparar", "series", "hora"] },
+  { max: 100, ops: ["contar", "sumar", "restar", "comparar", "series", "hora", "multiplicar"] },
+  { max: 1000, ops: ["sumar", "restar", "comparar", "series", "hora", "multiplicar", "dividir", "doble"] },
+  { max: 10000, ops: ["sumar", "restar", "comparar", "series", "hora", "multiplicar", "dividir", "doble", "cifras", "letras"] },
+  { max: 100000, ops: ["sumar", "restar", "comparar", "series", "multiplicar", "dividir", "doble", "cifras", "letras", "problema"] },
+  { max: 1000000, ops: ["sumar", "restar", "comparar", "series", "multiplicar", "dividir", "doble", "cifras", "letras", "problema"] },
+  { max: 1000000, ops: ["sumar", "restar", "comparar", "series", "multiplicar", "dividir", "doble", "cifras", "letras", "problema", "hora"] },
+];
+let ML = 1;
+const mMax = () => MLV[ML].max;
+const fmtN = (n) => Number(n).toLocaleString("es-ES");
+// Números en letras (hasta un millón)
+function numToEs(n) {
+  const U = ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once", "doce", "trece", "catorce", "quince", "dieciséis", "diecisiete", "dieciocho", "diecinueve", "veinte", "veintiuno", "veintidós", "veintitrés", "veinticuatro", "veinticinco", "veintiséis", "veintisiete", "veintiocho", "veintinueve"];
+  const D = ["", "", "", "treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"];
+  const C = ["", "ciento", "doscientos", "trescientos", "cuatrocientos", "quinientos", "seiscientos", "setecientos", "ochocientos", "novecientos"];
+  const lt100 = (x) => (x < 30 ? U[x] : D[Math.floor(x / 10)] + (x % 10 ? " y " + U[x % 10] : ""));
+  const lt1000 = (x) => (x === 100 ? "cien" : x < 100 ? lt100(x) : C[Math.floor(x / 100)] + (x % 100 ? " " + lt100(x % 100) : ""));
+  if (n === 0) return "cero";
+  if (n === 1000000) return "un millón";
+  const th = Math.floor(n / 1000), r = n % 1000;
+  let s = th ? (th === 1 ? "mil" : lt1000(th).replace(/veintiuno$/, "veintiún").replace(/uno$/, "un") + " mil") : "";
+  if (r) s += (s ? " " : "") + lt1000(r);
+  return s;
+}
+const nOpt = (x) => ({ k: String(x), html: fmtN(x), label: String(x) });
+// Números "redondos" a veces, para que los grandes no sean siempre ilegibles
+const bigN = (lo, hi) => { const v = rint(lo, hi), d = String(v).length; if (d >= 4 && Math.random() < 0.5) { const p = 10 ** rint(1, d - 2); return Math.max(lo, Math.round(v / p) * p); } return v; };
 const MATH = {
   contar() {
-    const k = pick(["cheese", ...WKEYS]), n = rint(1, Math.min(S.settings.mathMax, 12)), name = k === "cheese" ? "quesitos" : PLURAL[k];
+    const k = pick(["cheese", ...WKEYS]), n = rint(1, Math.min(mMax(), 12)), name = k === "cheese" ? "quesitos" : PLURAL[k];
     const fem = /^(vacas|ovejas)$/.test(name), one = k === "cheese" ? "quesito" : WORDS[k].es;
     return { ask: `¿${fem ? "Cuántas" : "Cuántos"} ${name} hay?`, pic: icons(n, k), opts: numOpts(n, 12), ok: String(n), fact: n === 1 ? `Hay ${fem ? "una" : "un"} ${one}.` : `Hay ${n} ${name}.` };
   },
   sumar() {
-    const max = S.settings.mathMax, a = rint(1, max - 1), b = rint(1, max - a), k = pick(["cheese", "chick", "elephant", "pig"]);
-    return { ask: `¿Cuánto es ${a} + ${b}?`, say: `¿Cuánto es ${a} más ${b}?`, pic: a + b <= 10 ? `<div class="sum-pic">${icons(a, k)}<b>+</b>${icons(b, k)}</div>` : `<div class="eq">${a} + ${b} = ?</div>`, opts: numOpts(a + b, max), ok: String(a + b), fact: `${a} más ${b} son ${a + b}.` };
+    const max = mMax(), a = bigN(1, max - 1), b = bigN(1, Math.max(1, max - a)), k = pick(["cheese", "chick", "elephant", "pig"]);
+    return { ask: `¿Cuánto es ${fmtN(a)} + ${fmtN(b)}?`, say: `¿Cuánto es ${a} más ${b}?`, pic: a + b <= 10 ? `<div class="sum-pic">${icons(a, k)}<b>+</b>${icons(b, k)}</div>` : `<div class="eq">${fmtN(a)} + ${fmtN(b)} = ?</div>`, opts: numOpts(a + b, max), ok: String(a + b), fact: `${fmtN(a)} más ${fmtN(b)} son ${fmtN(a + b)}.` };
   },
   restar() {
-    const max = S.settings.mathMax, a = rint(2, max), b = rint(1, a - 1);
+    const max = mMax(), a = bigN(2, max), b = bigN(1, a - 1);
     if (a <= 10 && Math.random() < 0.6) return { ask: `El ratón tiene ${a} quesitos y se come ${b}. ¿Cuántos le quedan?`, pic: icons(a, "cheese", b), opts: numOpts(a - b, max), ok: String(a - b), fact: `${a} menos ${b} son ${a - b}. ¡Qué ratón tan comilón!` };
-    return { ask: `¿Cuánto es ${a} − ${b}?`, say: `¿Cuánto es ${a} menos ${b}?`, pic: `<div class="eq">${a} − ${b} = ?</div>`, opts: numOpts(a - b, max), ok: String(a - b), fact: `${a} menos ${b} son ${a - b}.` };
+    return { ask: `¿Cuánto es ${fmtN(a)} − ${fmtN(b)}?`, say: `¿Cuánto es ${a} menos ${b}?`, pic: `<div class="eq">${fmtN(a)} − ${fmtN(b)} = ?</div>`, opts: numOpts(a - b, max), ok: String(a - b), fact: `${fmtN(a)} menos ${fmtN(b)} son ${fmtN(a - b)}.` };
   },
   comparar() {
-    const max = S.settings.mathMax, set = new Set();
-    while (set.size < 3) set.add(rint(0, max));
+    const max = mMax(), set = new Set(), n = ML >= 4 ? 4 : 3;
+    // Desde el nivel 4, números parecidos (cambia una cifra): hay que leerlos bien
+    const base = rint(Math.floor(max / 10), max);
+    while (set.size < n) set.add(ML >= 4 ? Math.max(0, Math.min(max, base + (Math.random() < 0.5 ? -1 : 1) * 10 ** rint(0, String(base).length - 1) * rint(1, 9))) : rint(0, max));
     const nums = [...set], big = Math.random() < 0.5, ok = big ? Math.max(...nums) : Math.min(...nums);
-    return { ask: `¿Cuál es el número más ${big ? "grande" : "pequeño"}?`, say: `¿Cuál es el número más ${big ? "grande" : "pequeño"}: ${listSay(nums.map(String))}?`, pic: "", opts: shuffle(nums).map((x) => ({ k: String(x), html: String(x), label: String(x) })), ok: String(ok), fact: `El ${ok} es el más ${big ? "grande" : "pequeño"}.` };
+    return { ask: `¿Cuál es el número más ${big ? "grande" : "pequeño"}?`, say: `¿Cuál es el número más ${big ? "grande" : "pequeño"}: ${listSay(nums.map(String))}?`, pic: "", opts: shuffle(nums).map(nOpt), ok: String(ok), fact: `El ${fmtN(ok)} es el más ${big ? "grande" : "pequeño"}.` };
   },
   series() {
-    const max = S.settings.mathMax, step = pick(max <= 10 ? [1, 1, 2] : max <= 20 ? [1, 2, 2, 5] : [2, 5, 10, 10]);
-    const start = rint(0, Math.max(0, max - step * 3)), seq = [0, 1, 2].map((i) => start + i * step), ok = start + 3 * step;
-    return { ask: `¿Qué número sigue? ${seq.join(", ")}, …`, say: `¿Qué número sigue? ${seq.join(", ")}…`, pic: `<div class="eq">${seq.join(" · ")} · ?</div>`, opts: numOpts(ok, max + step, 2), ok: String(ok), fact: `Va de ${step} en ${step}: después del ${seq[2]} viene el ${ok}.` };
+    const max = mMax(), steps = [null, [1, 1, 2], [1, 2, 2, 5], [2, 3, 5, 10], [10, 25, 50, 100], [100, 250, 500, 1000], [1000, 2500, 5000, 10000], [10000, 25000, 50000, 100000], [1500, 12500, 75000, 125000]][ML];
+    const step = pick(steps), down = ML >= 4 && Math.random() < 0.35;
+    const start = down ? rint(step * 4, Math.max(step * 4, max)) : rint(0, Math.max(0, max - step * 3)), sgn = down ? -1 : 1;
+    const seq = [0, 1, 2].map((i) => start + sgn * i * step), ok = start + sgn * 3 * step;
+    return { ask: `¿Qué número sigue? ${seq.map(fmtN).join(", ")}, …`, say: `¿Qué número sigue? ${seq.join(", ")}…`, pic: `<div class="eq">${seq.map(fmtN).join(" · ")} · ?</div>`, opts: numOpts(ok, max + step), ok: String(ok), fact: `Va ${down ? "bajando" : "subiendo"} de ${fmtN(step)} en ${fmtN(step)}: después del ${fmtN(seq[2])} viene el ${fmtN(ok)}.` };
   },
   hora() {
-    const ms = S.settings.mathMax >= 20 ? [0, 30, 15, 45] : [0, 30], h = rint(1, 12), m = pick(ms), ok = horaTxt(h, m);
-    const pool = [horaTxt(h, pick(ms.filter((x) => x !== m))), horaTxt((h % 12) + 1, m), horaTxt(((h + 10) % 12) + 1, m), horaTxt(rint(1, 12), pick(ms))];
-    return { ask: "¿Qué hora marca el reloj?", pic: miniClock(h, m), opts: textOpts(ok, pool), ok, fact: `${ok.startsWith("La 1 ") ? "Es la" : "Son las"} ${ok.replace(/^Las? /, "")}. La aguja pequeña marca la hora y la grande, los minutos.`, wide: true };
+    // Nivel 1: en punto y media · 2: y cuarto / menos cuarto · 3+: de 5 en 5 · 5+: ¿qué hora será dentro de…?
+    const ms = ML <= 1 ? [0, 30] : ML === 2 ? [0, 30, 15, 45] : Array.from({ length: 12 }, (_, i) => i * 5);
+    const h = rint(1, 12), m = pick(ms);
+    if (ML >= 5 && Math.random() < 0.5) {
+      const add = pick([15, 20, 30, 45, 50, 90]), t = h * 60 + m + add, h2 = ((Math.floor(t / 60) - 1) % 12) + 1, m2 = t % 60, ok = horaTxt(h2, m2);
+      const pool = [horaTxt(h2, (m2 + 10) % 60), horaTxt((h2 % 12) + 1, m2), horaTxt(h, m), horaTxt(((h2 + 10) % 12) + 1, m2)];
+      const dur = add === 90 ? "hora y media" : add === 30 ? "media hora" : add === 45 ? "tres cuartos de hora" : add === 15 ? "un cuarto de hora" : `${add} minutos`;
+      return { ask: `El reloj marca esta hora. ¿Qué hora será dentro de ${dur}?`, pic: miniClock(h, m), opts: textOpts(ok, pool, 3), ok, fact: `Dentro de ${dur} serán ${ok.startsWith("La 1 ") ? "la" : "las"} ${ok.replace(/^Las? /, "")}.`, wide: true };
+    }
+    const ok = horaTxt(h, m);
+    const pool = [horaTxt(h, pick(ms.filter((x) => x !== m))), horaTxt((h % 12) + 1, m), horaTxt(((h + 10) % 12) + 1, m), horaTxt(rint(1, 12), pick(ms)), horaTxt(h, (m + 30) % 60)];
+    return { ask: "¿Qué hora marca el reloj?", pic: miniClock(h, m), opts: textOpts(ok, pool, ML >= 3 ? 3 : 2), ok, fact: `${ok.startsWith("La 1 ") ? "Es la" : "Son las"} ${ok.replace(/^Las? /, "")}. La aguja pequeña marca la hora y la grande, los minutos.`, wide: true };
+  },
+  multiplicar() {
+    const [a, b] = ML <= 3 ? [pick([2, 5, 10]), rint(1, 10)] : ML <= 5 ? [rint(2, 10), rint(2, 10)] : ML === 6 ? [rint(11, 99), rint(2, 9)] : ML === 7 ? [rint(101, 999), rint(2, 9)] : [rint(12, 99), rint(11, 30)];
+    const ok = a * b;
+    return { ask: `¿Cuánto es ${fmtN(a)} × ${fmtN(b)}?`, say: `¿Cuánto es ${a} por ${b}?`, pic: `<div class="eq">${fmtN(a)} × ${fmtN(b)} = ?</div>`, opts: numOpts(ok, ok * 2), ok: String(ok), fact: `${fmtN(a)} por ${fmtN(b)} son ${fmtN(ok)}.` };
+  },
+  dividir() {
+    const b = ML <= 5 ? rint(2, 10) : rint(2, 9), c = ML <= 5 ? rint(1, 10) : ML === 6 ? rint(11, 99) : rint(101, 999), a = b * c;
+    return { ask: `¿Cuánto es ${fmtN(a)} ÷ ${b}?`, say: `¿Cuánto es ${a} entre ${b}?`, pic: `<div class="eq">${fmtN(a)} ÷ ${b} = ?</div>`, opts: numOpts(c, c * 2), ok: String(c), fact: `${fmtN(a)} entre ${b} son ${fmtN(c)}, porque ${b} por ${fmtN(c)} son ${fmtN(a)}.` };
+  },
+  doble() {
+    const kind = pick(ML >= 5 ? ["doble", "mitad", "triple", "cuarto"] : ["doble", "mitad"]), max = mMax();
+    const base = kind === "cuarto" ? rint(1, Math.floor(max / 8)) * 4 : kind === "mitad" ? rint(1, Math.floor(max / 4)) * 2 : rint(1, Math.floor(max / 3));
+    const ok = kind === "doble" ? base * 2 : kind === "triple" ? base * 3 : kind === "mitad" ? base / 2 : base / 4;
+    const what = { doble: "el doble", triple: "el triple", mitad: "la mitad", cuarto: "la cuarta parte" }[kind];
+    return { ask: `¿Cuánto es ${what} de ${fmtN(base)}?`, say: `¿Cuánto es ${what} de ${base}?`, pic: `<div class="eq">${kind === "doble" ? "×2" : kind === "triple" ? "×3" : kind === "mitad" ? "½" : "¼"} de ${fmtN(base)}</div>`, opts: numOpts(ok, ok * 2), ok: String(ok), fact: `${cap(what)} de ${fmtN(base)} es ${fmtN(ok)}.` };
+  },
+  cifras() {
+    const max = mMax(), n = rint(Math.min(1000, max / 10), max - 1), s = String(n), names = ["unidades", "decenas", "centenas", "unidades de millar", "decenas de millar", "centenas de millar"];
+    const pos = rint(0, Math.min(s.length, 6) - 1), digit = Number(s[s.length - 1 - pos]);
+    if (Math.random() < 0.5 && digit) {
+      const ok = digit * 10 ** pos, opts = shuffle([0, 1, 2, 3, 4, 5].filter((e) => e !== pos && Math.abs(e - pos) <= 2).map((e) => digit * 10 ** e)).slice(0, ML >= 6 ? 3 : 2);
+      return { ask: `¿Cuánto vale el ${digit} en el número ${fmtN(n)}?`, say: `¿Cuánto vale el ${digit} en el número ${n}?`, pic: `<div class="eq">${fmtN(n)}</div>`, opts: shuffle([ok, ...opts]).map(nOpt), ok: String(ok), fact: `El ${digit} está en las ${names[pos]}: vale ${fmtN(ok)}.` };
+    }
+    const others = shuffle([...new Set(s.split("").map(Number).filter((x) => x !== digit))].concat(shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter((x) => x !== digit)))).filter((x, i, a) => a.indexOf(x) === i).slice(0, 2);
+    return { ask: `En el número ${fmtN(n)}, ¿qué cifra está en las ${names[pos]}?`, say: `En el número ${n}, ¿qué cifra está en las ${names[pos]}?`, pic: `<div class="eq">${fmtN(n)}</div>`, opts: shuffle([digit, ...others]).map(nOpt), ok: String(digit), fact: `En ${fmtN(n)}, las ${names[pos]} son ${digit}.` };
+  },
+  letras() {
+    const max = mMax(), n = bigN(Math.min(1000, Math.floor(max / 10)), max), s = String(n), set = new Set([n]);
+    for (let t = 0; set.size < 3 && t < 30; t++) {
+      const i = rint(0, s.length - 2), sw = s.slice(0, i) + s[i + 1] + s[i] + s.slice(i + 2), alt = Number(sw);
+      const v = Math.random() < 0.5 && sw[0] !== "0" ? alt : n + (Math.random() < 0.5 ? -1 : 1) * 10 ** rint(1, s.length - 1);
+      if (v > 0 && v <= 1000000) set.add(v);
+    }
+    const w = numToEs(n);
+    return { ask: `¿Qué número es «${w}»?`, say: `¿Qué número es ${w}?`, pic: "", opts: shuffle([...set]).map(nOpt), ok: String(n), fact: `«${cap(w)}» se escribe ${fmtN(n)}.`, wide: true };
+  },
+  problema() {
+    const max = Math.min(mMax(), 100000), T = [
+      () => { const a = bigN(100, max / 2), b = bigN(10, max / 4), c = bigN(1, a); return [`En la granja hay ${fmtN(a)} kilos de paja. Llegan ${fmtN(b)} kilos más y el tractor se lleva ${fmtN(c)}. ¿Cuántos kilos quedan?`, a + b - c, `${fmtN(a)} + ${fmtN(b)} − ${fmtN(c)} = ${fmtN(a + b - c)}.`]; },
+      () => { const a = rint(12, 250), b = rint(3, 30); return [`Un elefante come ${a} kilos de comida al día. ¿Cuántos kilos come en ${b} días?`, a * b, `${a} × ${b} = ${fmtN(a * b)}.`]; },
+      () => { const b = rint(3, 12), c = rint(5, 300), a = b * c; return [`Hay ${fmtN(a)} quesitos para repartir entre ${b} ratones, todos lo mismo. ¿Cuántos le tocan a cada uno?`, c, `${fmtN(a)} ÷ ${b} = ${fmtN(c)}.`]; },
+      () => { const a = bigN(1000, max), b = bigN(500, max); return [`Un tren lleva ${fmtN(a)} pasajeros y otro ${fmtN(b)}. ¿Cuántos llevan entre los dos?`, a + b, `${fmtN(a)} + ${fmtN(b)} = ${fmtN(a + b)}.`]; },
+      () => { const p = rint(2, 9), n = rint(3, 25), d = rint(1, n - 1); return [`Un paquete tiene ${p} quesitos. El ratón compra ${n} paquetes y regala ${d} paquetes. ¿Cuántos quesitos le quedan?`, p * (n - d), `${n} − ${d} = ${n - d} paquetes, y ${n - d} × ${p} = ${p * (n - d)}.`]; },
+    ];
+    const [ask, ok, fact] = pick(T)();
+    return { ask, pic: `<div class="emoji-pic">🧮</div>`, opts: numOpts(ok, ok * 2, 3), ok: String(ok), fact, wide: true };
   },
 };
+const MATH_NAMES = { contar: "🔢 Contar", sumar: "➕ Sumar", restar: "➖ Restar", comparar: "⚖️ Comparar", series: "🔁 Series", hora: "🕰️ La hora", multiplicar: "✖️ Multiplicar", dividir: "➗ Dividir", doble: "½ Doble y mitad", cifras: "🔟 Cifras", letras: "📝 En letras", problema: "🧮 Problemas" };
 
 // ---- Geografía ----
 // [nombre, artículo, capital, continente, idioma, bandera, fácil]
@@ -1969,11 +2088,17 @@ const COUNTRIES = [
   ["Cuba", "", "La Habana", "América", "español", "", 0], ["Egipto", "", "El Cairo", "África", "árabe", "", 1], ["Marruecos", "", "Rabat", "África", "", "", 1],
   ["Kenia", "", "Nairobi", "África", "", "", 0], ["Nigeria", "", "Abuya", "África", "", "", 0], ["Australia", "", "Canberra", "Oceanía", "inglés", "", 1],
   ["Nueva Zelanda", "", "Wellington", "Oceanía", "", "", 0],
+  ["Polonia", "", "Varsovia", "Europa", "polaco", "", -1], ["Hungría", "", "Budapest", "Europa", "húngaro", "", -1], ["Chequia", "", "Praga", "Europa", "checo", "", -1],
+  ["Islandia", "", "Reikiavik", "Europa", "islandés", "", -1], ["Ucrania", "", "Kiev", "Europa", "ucraniano", "", -1], ["Turquía", "", "Ankara", "", "turco", "", -1],
+  ["Arabia Saudí", "", "Riad", "Asia", "árabe", "", -1], ["Irán", "", "Teherán", "Asia", "persa", "", -1], ["Indonesia", "", "Yakarta", "Asia", "indonesio", "", -1],
+  ["Vietnam", "", "Hanói", "Asia", "vietnamita", "", -1], ["Mongolia", "", "Ulán Bator", "Asia", "mongol", "", -1], ["Sudáfrica", "", "Pretoria", "África", "", "", -1],
+  ["Etiopía", "", "Adís Abeba", "África", "", "", -1], ["Ghana", "", "Acra", "África", "inglés", "", -1], ["Venezuela", "", "Caracas", "América", "español", "", -1],
+  ["Uruguay", "", "Montevideo", "América", "español", "", -1], ["Ecuador", "", "Quito", "América", "español", "", -1],
 ].map(([n, art, cap, cont, lang, flag, easy]) => ({ n, art, cap, cont, lang, flag, easy }));
 const CONTS = ["Europa", "Asia", "África", "América", "Oceanía", "Antártida"];
 const deN = (c) => c.art === "el" ? `del ${c.n}` : c.art ? `de ${c.art} ${c.n}` : `de ${c.n}`;
 const enN = (c) => c.art ? `en ${c.art} ${c.n}` : `en ${c.n}`;
-const geoPool = () => COUNTRIES.filter((c) => S.settings.geoLevel === "todos" || c.easy);
+const geoPool = () => COUNTRIES.filter((c) => GL >= 5 || (GL >= 3 ? c.easy >= 0 : c.easy === 1));
 const LANG_LINK = { inglés: "en", alemán: "de", italiano: "it", chino: "zh" };
 // Banderas sencillas dibujadas (sin escudos)
 function flagSvg(code) {
@@ -2009,27 +2134,97 @@ const FACTS = [
   ["¿Qué mar baña la playa de Valencia?", "el Mediterráneo", ["el Cantábrico", "el mar del Norte"], "🏖️", "Valencia está a orillas del mar Mediterráneo."],
   ["¿Cuál es el desierto cálido más grande del mundo?", "el Sáhara", ["el de Tabernas", "el de Atacama"], "🏜️", "El Sáhara está en África."],
 ];
+const FACTS2 = [
+  ["¿Por qué ciudad pasa el río Támesis?", "Londres", ["París", "Berlín", "Roma"], "🌉", "El Támesis pasa por Londres."],
+  ["¿Por qué ciudad pasa el río Sena?", "París", ["Madrid", "Lisboa", "Viena"], "🌉", "El Sena pasa por París."],
+  ["¿Cuántos continentes hay?", "6", ["4", "5", "8"], "🌍", "Hay 6 continentes: Europa, Asia, África, América, Oceanía y la Antártida."],
+  ["¿Cuál es el río más largo de España?", "el Tajo", ["el Ebro", "el Duero", "el Guadalquivir"], "🏞️", "El Tajo es el río más largo de la península: llega hasta Lisboa."],
+  ["¿Cuál es la montaña más alta de España?", "el Teide", ["el Mulhacén", "el Aneto", "el Everest"], "🌋", "El Teide, en Tenerife, es la más alta de España."],
+  ["¿Qué país tiene más habitantes?", "India", ["Rusia", "Brasil", "Australia"], "👨‍👩‍👧", "India es el país con más habitantes del mundo."],
+  ["¿En qué continente está el desierto de Atacama?", "América", ["África", "Asia", "Oceanía"], "🏜️", "El desierto de Atacama está en Chile, en América."],
+  ["¿Qué océano está entre Europa y América?", "el Atlántico", ["el Pacífico", "el Índico", "el Ártico"], "🌊", "El océano Atlántico separa Europa y América."],
+  ["¿Cuál es el país más pequeño del mundo?", "el Vaticano", ["Andorra", "Mónaco", "Portugal"], "⛪", "El Vaticano está dentro de Roma y es el país más pequeño."],
+  ["¿En qué país está Machu Picchu?", "Perú", ["México", "Chile", "Colombia"], "⛰️", "Machu Picchu está en los Andes, en Perú."],
+];
 const GEO = {
   capital() { const c = pick(geoPool()); return { ask: `¿Cuál es la capital ${deN(c)}?`, pic: c.flag ? flagSvg(c.flag) : `<div class="emoji-pic">🏛️</div>`, opts: textOpts(c.cap, COUNTRIES.map((x) => x.cap)), ok: c.cap, fact: `${c.cap} es la capital ${deN(c)}.` }; },
   continente() { const c = pick(geoPool().filter((x) => x.cont)); return { ask: `¿En qué continente está ${c.art ? c.art + " " : ""}${c.n}?`, pic: c.flag ? flagSvg(c.flag) : `<div class="emoji-pic">🌍</div>`, opts: textOpts(c.cont, CONTS), ok: c.cont, fact: `${c.art ? (c.art === "el" ? "El" : "Los") + " " : ""}${c.n} ${c.art === "los" ? "están" : "está"} en ${c.cont}.` }; },
-  bandera() { const pool = COUNTRIES.filter((x) => x.flag), c = pick(pool.filter((x) => S.settings.geoLevel === "todos" || x.easy)); return { ask: "¿De qué país es esta bandera?", pic: flagSvg(c.flag), opts: textOpts(c.n, pool.map((x) => x.n)), ok: c.n, fact: `Es la bandera ${deN(c)}.` }; },
+  bandera() { const pool = COUNTRIES.filter((x) => x.flag), c = pick(pool.filter((x) => GL >= 5 || (GL >= 3 ? x.easy >= 0 : x.easy === 1))); return { ask: "¿De qué país es esta bandera?", pic: flagSvg(c.flag), opts: textOpts(c.n, pool.map((x) => x.n)), ok: c.n, fact: `Es la bandera ${deN(c)}.` }; },
   idioma() { const c = pick(geoPool().filter((x) => x.lang)); return { ask: `¿Qué idioma se habla ${enN(c)}?`, pic: c.flag ? flagSvg(c.flag) : `<div class="emoji-pic">🗣️</div>`, opts: textOpts(c.lang, COUNTRIES.map((x) => x.lang)), ok: c.lang, fact: `${enN(c).replace(/^en/, "En")} se habla ${c.lang}.`, link: LANG_LINK[c.lang] }; },
   animales() {
     if (Math.random() < 0.2) return { ask: "¿En qué dos continentes viven elefantes en libertad?", pic: `<div class="qpic">${SVG.elephant("happy")}</div>`, opts: shuffle(["África y Asia", "Europa y Oceanía", "América y la Antártida"]).map((x) => ({ k: x, html: esc(x), label: x })), ok: "África y Asia", fact: "Los elefantes viven en África y en Asia. ¡Los de África tienen las orejas más grandes!" };
     const [e, who, cont] = pick(WILD);
     return { ask: `¿En qué continente viven ${who} en libertad?`, pic: `<div class="emoji-pic">${e}</div>`, opts: textOpts(cont, CONTS), ok: cont, fact: `${who[0].toUpperCase() + who.slice(1)} viven en ${cont}.` };
   },
-  curiosidades() { const [q, ok, bad, e, fact] = pick(FACTS); return { ask: q, pic: `<div class="emoji-pic">${e}</div>`, opts: shuffle([ok, ...bad]).map((x) => ({ k: x, html: esc(x), label: x })), ok, fact }; },
+  pais() { const c = pick(geoPool()); return { ask: `¿De qué país es capital ${c.cap}?`, pic: `<div class="emoji-pic">🏙️</div>`, opts: textOpts(c.n, geoPool().map((x) => x.n)), ok: c.n, fact: `${c.cap} es la capital ${deN(c)}.` }; },
+  curiosidades() { if (GL >= 4 && Math.random() < 0.6) { const [q, ok, bad, e, fact] = pick(FACTS2); return { ask: q, pic: `<div class="emoji-pic">${e}</div>`, opts: shuffle([ok, ...bad]).map((x) => ({ k: x, html: esc(x), label: x })), ok, fact }; }
+    const [q, ok, bad, e, fact] = pick(FACTS); return { ask: q, pic: `<div class="emoji-pic">${e}</div>`, opts: shuffle([ok, ...bad]).map((x) => ({ k: x, html: esc(x), label: x })), ok, fact }; },
 };
 const TOPICS = {
   mates: [["mezcla", "🔀 Mezcla"], ["contar", "🔢 Contar"], ["sumar", "➕ Sumar"], ["restar", "➖ Restar"], ["comparar", "⚖️ Comparar"], ["series", "🔁 Series"], ["hora", "🕰️ La hora"]],
-  geo: [["mezcla", "🔀 Mezcla"], ["capital", "🏛️ Capitales"], ["continente", "🌍 Continentes"], ["bandera", "🚩 Banderas"], ["idioma", "🗣️ Idiomas"], ["animales", "🐘 Animales"], ["curiosidades", "⭐ Curiosidades"]],
+  geo: [["mezcla", "🔀 Mezcla"], ["capital", "🏛️ Capitales"], ["continente", "🌍 Continentes"], ["bandera", "🚩 Banderas"], ["idioma", "🗣️ Idiomas"], ["animales", "🐘 Animales"], ["curiosidades", "⭐ Curiosidades"], ["pais", "🏙️ ¿De qué país?"]],
 };
 const QS = { geo: null, mates: null };
-function newStudyQ(sub) {
-  const gens = sub === "mates" ? MATH : GEO, topic = S.study[sub].topic, last = QS[sub] && QS[sub].ask;
+// =================== Niveles que se desbloquean ===================
+// Cada materia (y cada idioma por separado) tiene su nivel. Acertar a la primera suma 1 punto (2 si es de reto) y
+// fallar resta 1. Con 12 puntos se desbloquea el siguiente nivel. Las «preguntas de reto» son del nivel siguiente y
+// salen mezcladas con las normales (según Ajustes), para que haya desafío sin que todo se vuelva difícil.
+const LVL_NEED = 12;
+const LV_MAX = { mates: 8, geo: 5, idiomas: 6, lectura: 4 };
+const LV_NAME = { mates: "mates", geo: "geografía", lectura: "lectura" };
+const GLV = [null, ["capital", "continente", "bandera", "animales"], ["capital", "continente", "bandera", "animales", "idioma", "curiosidades"],
+  ["capital", "continente", "bandera", "animales", "idioma", "curiosidades", "pais"], ["capital", "continente", "bandera", "animales", "idioma", "curiosidades", "pais"],
+  ["capital", "continente", "bandera", "animales", "idioma", "curiosidades", "pais"]];
+const GEO_LABEL = [null, "países conocidos", "+ idiomas y curiosidades", "todos los países", "4 opciones y más difícil", "+ países difíciles"];
+const ILV = [null, { t: ["animales"], n: 3, rev: 0 }, { t: ["animales", "colores", "numeros"], n: 3, rev: 0 }, { t: ["animales", "colores", "numeros", "comida", "cuerpo"], n: 4, rev: 0.2 },
+  { t: ["animales", "colores", "numeros", "comida", "cuerpo", "emociones"], n: 4, rev: 0.35 }, { t: ["animales", "colores", "numeros", "comida", "cuerpo", "emociones"], n: 4, rev: 0.45 },
+  { t: ["animales", "colores", "numeros", "comida", "cuerpo", "emociones"], n: 4, rev: 0.55 }];
+const ILV_LABEL = [null, "animales", "+ colores y números", "+ comida y cuerpo, 4 opciones", "+ emociones, «¿qué significa?»", "más «¿qué significa?»", "todo mezclado"];
+const RLV_LABEL = [null, "leer palabras y primera letra", "+ elegir la palabra escrita", "minúsculas, sílabas y 4 opciones", "+ ¿cuál está bien escrita?"];
+let GL = 1;
+const lvKey = (sub, lang) => (sub === "idiomas" ? "idiomas:" + (lang || S.lang.cur) : sub);
+function lvGet(sub, lang) {
+  S.lv = S.lv || {};
+  const k = lvKey(sub, lang);
+  if (!S.lv[k]) S.lv[k] = { l: sub === "mates" ? { 20: 2, 100: 3 }[S.settings.mathMax] || 1 : sub === "geo" ? (S.settings.geoLevel === "todos" ? 3 : 1) : 1, p: 0 };
+  return S.lv[k];
+}
+const lvOf = (sub, lang) => lvGet(sub, lang).l;
+const RETO_P = () => [0, 0.25, 0.45][S.settings.challenge] || 0;
+function genLevel(sub, lang) {
+  const l = lvOf(sub, lang);
+  return l < LV_MAX[sub] && Math.random() < RETO_P() ? { l: l + 1, reto: true } : { l, reto: false };
+}
+function lvNote(sub, lang, first, reto) {
+  if (!LV_MAX[sub]) return;
+  const d = lvGet(sub, lang);
+  if (d.l >= LV_MAX[sub]) return;
+  d.p = Math.max(0, d.p + (first ? (reto ? 2 : 1) : -1));
+  if (d.p < LVL_NEED) return;
+  d.l++; d.p = 0;
+  const name = sub === "idiomas" ? LANGS[lang || S.lang.cur].name.toLowerCase() : LV_NAME[sub];
+  setTimeout(() => { chime("trumpet"); toast(`🔓 ¡Nivel ${d.l} de ${name} desbloqueado!`); say(`¡Has desbloqueado el nivel ${d.l} de ${name}${nm()}!`, true); }, 1600);
+}
+function lvBar(sub, lang) {
+  const d = lvGet(sub, lang);
+  if (d.l >= LV_MAX[sub]) return `<div class="lv-bar" ${sayA(`Nivel ${d.l}, el más alto`)}><b>Nivel ${d.l}</b><span>¡el más alto! 🏆</span></div>`;
+  return `<div class="lv-bar" ${sayA(`Nivel ${d.l}. Te faltan ${LVL_NEED - d.p} aciertos para el nivel ${d.l + 1}`)}><b>Nivel ${d.l}</b><div class="lv-steps">${Array.from({ length: LVL_NEED }, (_, i) => `<span class="${i < d.p ? "on" : ""}"></span>`).join("")}</div><small>🔓 ${d.l + 1}</small></div>`;
+}
+const RETO_TAG = '<span class="reto-tag">⭐ Reto</span>';
+function genStudy(sub, topic, last) {
+  const avail = sub === "mates" ? MLV[lvOf("mates")].ops : GLV[lvOf("geo")], tp = avail.includes(topic) ? topic : "mezcla";
+  const g = genLevel(sub), gens = sub === "mates" ? MATH : GEO, ops = sub === "mates" ? MLV[g.l].ops : GLV[g.l];
+  if (sub === "mates") ML = g.l; else GL = g.l;
   let q;
-  for (let i = 0; i < 8; i++) { const t = topic === "mezcla" ? pick(Object.keys(gens)) : topic; q = gens[t](); if (q.ask !== last) break; }
+  for (let i = 0; i < 8; i++) { const t = tp === "mezcla" ? pick(ops) : tp; q = gens[t](); if (q.ask !== last) break; }
+  ML = lvOf("mates"); GL = lvOf("geo");
+  q.reto = g.reto;
+  return q;
+}
+const studyTopics = (sub) => sub === "mates" ? [["mezcla", "🔀 Mezcla"], ...MLV[lvOf("mates")].ops.map((o) => [o, MATH_NAMES[o]])] : TOPICS.geo.filter(([k]) => k === "mezcla" || GLV[lvOf("geo")].includes(k));
+
+function newStudyQ(sub) {
+  const q = genStudy(sub, S.study[sub].topic, QS[sub] && QS[sub].ask);
   q.say = `${q.say || q.ask} ¿${listSay(q.opts.map((o) => o.label))}?`;
   QS[sub] = { ...q, wrong: [], solved: false };
 }
@@ -2040,6 +2235,7 @@ function studyAnswer(sub, k) {
     q.solved = true;
     q.praise = pick(PRAISE);
     chime("hi");
+    lvNote(sub, null, !q.wrong.length, q.reto);
     if (!q.wrong.length) {
       S.study[sub].hits++;
       S.study.pts++;
@@ -2058,15 +2254,17 @@ function studyAnswer(sub, k) {
 function renderStudy(sub) {
   if (!QS[sub]) newStudyQ(sub);
   const q = QS[sub], st = S.study[sub], title = sub === "mates" ? "Mates" : "Geografía";
-  const topics = TOPICS[sub].map(([k, n]) => `<button class="soft-btn" aria-pressed="${k === st.topic}" data-stopic="${k}">${n}</button>`).join("");
+  const tlist = studyTopics(sub), cur = tlist.some(([k]) => k === st.topic) ? st.topic : "mezcla";
+  const topics = tlist.map(([k, n]) => `<button class="soft-btn" aria-pressed="${k === cur}" data-stopic="${k}">${n}</button>`).join("");
   const opts = q.opts.map((o) => { const no = q.wrong.includes(o.k), yes = q.solved && o.k === q.ok; return `<button class="opt ${/^\d+$/.test(o.k) ? "num" : ""} ${no ? "no" : ""} ${yes ? "yes" : ""}" data-sans="${esc(o.k)}" ${no || q.solved ? "disabled" : ""}>${o.html}</button>`; }).join("");
   const win = q.solved ? `<div class="win" role="status"><div class="burst">${esc(q.praise)}</div><p class="fact">${esc(q.fact)}</p>
     <div class="row" style="justify-content:center">${q.link && secOn("idiomas") ? `<button class="soft-btn" data-golang="${q.link}">🌍 Aprender ${esc(LANGS[q.link].name.toLowerCase())}</button>` : ""}<button class="big-btn" data-snext>Siguiente →</button></div></div>` : "";
   return `${header()}
     <section class="card idi" aria-labelledby="stT">
       <div class="row" style="justify-content:space-between"><h2 id="stT" ${sayA(title)}>${title}</h2><span class="cheese-count" ${sayA(`Tienes ${S.cheese} quesitos`)}>${SVG.cheese}${S.cheese}</span></div>
+      ${lvBar(sub)}
       <div class="row lmodes topics">${topics}</div>
-      <div class="q">${q.pic ? `<div class="spic">${q.pic}</div>` : ""}<p>${esc(q.ask)}</p><button class="soft-btn" data-ssay>🔊 Escuchar la pregunta</button></div>
+      <div class="q">${q.reto ? RETO_TAG : ""}${q.pic ? `<div class="spic">${q.pic}</div>` : ""}<p>${esc(q.ask)}</p><button class="soft-btn" data-ssay>🔊 Escuchar la pregunta</button></div>
       <div class="opts ${q.opts.length === 2 ? "two" : ""} ${q.wide ? "wide" : ""}">${opts}</div>
       ${win}
       <p class="small" style="margin:12px 0 0">Aciertos a la primera: ${st.hits}. Cada 5 aciertos, 1 quesito. Las preguntas no se acaban nunca.</p>
@@ -2093,24 +2291,43 @@ const ROUND_FLAG = { lectura: "readGame", emociones: "feelGame" };
 // Lectura: palabras sencillas con dibujo (en mayúsculas, que es como se empieza a leer)
 const READ_KEYS = () => Object.keys(WORDS).filter((k) => /^[a-záéíóúñ]+$/i.test(WORDS[k].es) && WORDS[k].es.length <= 9 && !WORDS[k].n && !WORDS[k].c);
 const UP = (t) => t.toLocaleUpperCase("es-ES");
-function readQ(last) {
-  const keys = READ_KEYS(), k = pick(keys.filter((x) => x !== last)), w = UP(WORDS[k].es);
+function readQ(last, l = lvOf("lectura")) {
+  const keys = READ_KEYS(), k = pick(keys.filter((x) => x !== last)), low = l >= 3 && Math.random() < 0.5, w = low ? WORDS[k].es : UP(WORDS[k].es), no = l >= 3 ? 3 : 2;
   const others = (n, f) => keys.filter((x) => x !== k && f(x)).sort(() => Math.random() - 0.5).slice(0, n);
-  const kind = pick(["lee", "lee", "letra", "palabra"]);
+  const kinds = [null, ["lee", "lee", "letra"], ["lee", "letra", "palabra"], ["lee", "palabra", "silaba", "letra"], ["lee", "palabra", "silaba", "bien", "bien"]][l];
+  let kind = pick(kinds);
+  if (kind === "silaba" && !/^[^aeiouáéíóú][aeiouáéíóú]/i.test(WORDS[k].es)) kind = "palabra";
+  if (kind === "bien") {
+    const t = WORDS[k].es, bad = new Set();
+    for (let i = 0; i < 40 && bad.size < 2; i++) {
+      const j = rint(1, t.length - 2), r = Math.random();
+      const v = r < 0.4 ? t.slice(0, j) + t[j + 1] + t[j] + t.slice(j + 2) : r < 0.7 ? t.slice(0, j) + t.slice(j + 1) : t.slice(0, j) + t[j] + t.slice(j);
+      if (v !== t && v.length > 1) bad.add(v);
+    }
+    const cs = (x) => (low ? x : UP(x)), opts = shuffle([t, ...bad]);
+    return { ask: "¿Qué palabra está bien escrita?", say: "¿Qué palabra está bien escrita? Mira bien las letras.", pic: `<div class="qpic">${animalPic(k)}</div>`, ok: t, wide: true, fact: `Se escribe «${cs(t)}».`,
+      opts: opts.map((x) => ({ k: x, html: `<span class="read-opt">${esc(cs(x))}</span>`, label: x })) };
+  }
+  if (kind === "silaba") {
+    const sy = (x) => WORDS[x].es.slice(0, 2), mine = sy(k), pool = [...new Set(keys.map(sy).filter((x) => /^[^aeiouáéíóú][aeiouáéíóú]$/i.test(x) && x !== mine))];
+    const opts = shuffle([mine, ...shuffle(pool).slice(0, no)]), cs = (x) => (low ? x : UP(x));
+    return { ask: `¿Con qué sílaba empieza «${WORDS[k].es}»?`, say: `¿Con qué sílaba empieza ${WORDS[k].es}?`, pic: `<div class="qpic">${animalPic(k)}</div>`, ok: mine, fact: `«${cs(WORDS[k].es)}» empieza por ${cs(mine)}.`,
+      opts: opts.map((x) => ({ k: x, html: `<span class="read-letter">${esc(cs(x))}</span>`, label: x })) };
+  }
   if (kind === "lee") {
-    const opts = [k, ...others(2, (x) => WORDS[x].es[0] !== WORDS[k].es[0] || Math.random() < 0.3)].sort(() => Math.random() - 0.5);
-    return { ask: "¿Qué dice aquí?", say: "¿Qué dice aquí? Toca el dibujo.", pic: `<div class="read-word">${esc(w)}</div>`, ok: k, fact: `Pone «${WORDS[k].es}».`,
+    const opts = [k, ...others(no, (x) => WORDS[x].es[0] !== WORDS[k].es[0] || Math.random() < 0.3)].sort(() => Math.random() - 0.5);
+    return { ask: "¿Qué dice aquí?", say: "¿Qué dice aquí? Toca el dibujo.", pic: `<div class="read-word ${low ? "low" : ""}">${esc(w)}</div>`, ok: k, fact: `Pone «${WORDS[k].es}».`,
       opts: opts.map((x) => ({ k: x, html: animalPic(x), label: WORDS[x].es })) };
   }
   if (kind === "letra") {
     const first = UP(WORDS[k].es[0]).normalize("NFD")[0], pool = "AEIOUMPSLTNRCBDFGV".split("").filter((x) => x !== first).sort(() => Math.random() - 0.5);
-    const opts = [first, pool[0], pool[1]].sort(() => Math.random() - 0.5);
+    const opts = [first, ...pool.slice(0, no)].sort(() => Math.random() - 0.5);
     return { ask: `¿Con qué letra empieza «${WORDS[k].es}»?`, say: `¿Con qué letra empieza ${WORDS[k].es}?`, pic: `<div class="qpic">${animalPic(k)}</div>`, ok: first, fact: `«${w}» empieza por ${first}.`,
       opts: opts.map((x) => ({ k: x, html: `<span class="read-letter">${x}</span>`, label: x })) };
   }
-  const opts = [k, ...others(2, (x) => Math.abs(WORDS[x].es.length - WORDS[k].es.length) <= 3)].sort(() => Math.random() - 0.5);
-  return { ask: "¿Qué palabra es?", say: "¿Qué palabra es? Lee las tres.", pic: `<div class="qpic">${animalPic(k)}</div>`, ok: k, wide: true, fact: `Es «${WORDS[k].es}».`,
-    opts: opts.map((x) => ({ k: x, html: `<span class="read-opt">${esc(UP(WORDS[x].es))}</span>`, label: WORDS[x].es })) };
+  const opts = [k, ...others(no, (x) => Math.abs(WORDS[x].es.length - WORDS[k].es.length) <= 3)].sort(() => Math.random() - 0.5), cs = (x) => (low ? x : UP(x));
+  return { ask: "¿Qué palabra es?", say: "¿Qué palabra es? Léelas todas.", pic: `<div class="qpic">${animalPic(k)}</div>`, ok: k, wide: true, fact: `Es «${WORDS[k].es}».`,
+    opts: opts.map((x) => ({ k: x, html: `<span class="read-opt">${esc(cs(WORDS[x].es))}</span>`, label: WORDS[x].es })) };
 }
 
 // Emociones: una situación y cómo se siente el animal; después, una idea que ayuda
@@ -2145,18 +2362,18 @@ function feelQ(last) {
 let R = null, roundsToday = 0;
 // Una pregunta de cualquier materia con la misma forma: { ask, pic, opts:[{k, html, label}], ok, fact, say }
 function roundQ(sub) {
-  if (sub === "lectura") return { ...readQ(R && R.q && R.q.ok), sub };
+  if (sub === "lectura") { const g = genLevel("lectura"); return { ...readQ(R && R.q && R.q.ok, g.l), sub, reto: g.reto }; }
   if (sub === "emociones") return { ...feelQ(R && R.q && R.q.tpl), sub };
   if (sub === "idiomas") {
     const lang = S.lang.cur, Ln = LANGS[lang], last = R && R.q && R.q.ok;
-    const { k, opts: ks } = pickWordQ(last);
+    const g = genLevel("idiomas", lang), { k, opts: ks } = pickWordQ(last, g.l);
+    if (g.l >= 3 && Math.random() < Math.max(ILV[g.l].rev, g.reto ? 0.5 : 0)) return { sub, reto: g.reto, ask: `¿Qué significa «${WORDS[k][lang]}»?`, say: "¿Qué significa? Toca el dibujo.", pic: `<div class="rev-word">${wordHtml(k, lang)}</div>`, ok: k, lang, fact: `${WORDS[k][lang]} = ${WORDS[k].es}`,
+      opts: ks.map((x) => ({ k: x, html: animalPic(x), label: WORDS[x].es })) };
     const ask = `¿Cómo se dice «${WORDS[k].es}» en ${Ln.name.toLowerCase()}?`;
-    return { sub, ask, say: ask, pic: animalPic(k), ok: k, wide: true, lang, fact: `${WORDS[k].es} = ${WORDS[k][lang]}`,
+    return { sub, reto: g.reto, ask, say: ask, pic: animalPic(k), ok: k, wide: true, lang, fact: `${WORDS[k].es} = ${WORDS[k][lang]}`,
       opts: ks.map((x) => ({ k: x, html: wordHtml(x, lang), label: WORDS[x][lang] })) };
   }
-  const gens = sub === "mates" ? MATH : GEO, topic = S.study[sub].topic, last = R && R.q && R.q.ask;
-  let q;
-  for (let i = 0; i < 8; i++) { const t = topic === "mezcla" ? pick(Object.keys(gens)) : topic; q = gens[t](); if (q.ask !== last) break; }
+  const q = genStudy(sub, S.study[sub].topic, R && R.q && R.q.ask);
   return { ...q, sub, say: `${q.say || q.ask} ¿${listSay(q.opts.map((o) => o.label))}?` };
 }
 const roundSubsOn = () => ROUND_SUBS.filter(([id]) => ROUND_FLAG[id] ? !!S.settings[ROUND_FLAG[id]] : secOn(id));
@@ -2183,6 +2400,7 @@ function roundAnswer(k) {
     q.solved = true;
     q.praise = pick(PRAISE);
     R.done++;
+    lvNote(q.sub, q.lang, !q.wrong.length, q.reto);
     if (!q.wrong.length) {
       R.first++;
       if (q.sub === "idiomas") { S.lang.hits[q.lang] = (S.lang.hits[q.lang] || 0) + 1; noteHit(q.ok, q.lang); }
@@ -2241,10 +2459,10 @@ const HEROES = {
   tractor: { name: "tractor", al: "al tractor", ico: "🚜", pic: () => SVG.tractor(S.tractor), goal: () => '<span class="cg-emo">🌽</span>', goalTxt: "el maíz", wall: "🐄", bump: "Ahí hay una vaca descansando", won: "¡A cosechar!", trail: "〰️" },
 };
 let CG = null;
-const codeData = () => { S.code = S.code || { level: 1, wins: 0 }; S.code.hero = S.code.hero || "mouse"; S.code.mine = S.code.mine || []; return S.code; };
+const codeData = () => { S.code = S.code || { level: 4, wins: 0 }; S.code.hero = S.code.hero || "mouse"; S.code.mine = S.code.mine || []; return S.code; };
 const aTo = (t) => ("a " + t).replace(/^a el /, "al ");
 const hero = () => HEROES[codeData().hero] || HEROES.mouse;
-const loopsOn = () => codeData().level >= 8 || (CG && CG.custom);
+const loopsOn = () => codeData().level >= 5 || (CG && CG.custom);
 // Programa con repeticiones («r3» = derecha 3 veces) → lista de pasos
 const cmdDir = (c) => c[0], cmdTimes = (c) => Number(c.slice(1)) || 1;
 const expandProg = (prog) => prog.flatMap((c, ci) => Array.from({ length: cmdTimes(c) }, () => ({ d: cmdDir(c), ci })));
@@ -2268,8 +2486,9 @@ function codePath(n, start, goal, walls) {
   }
   return null;
 }
+const rleCount = (dirs) => { let g = 0, run = 0; dirs.forEach((d, i) => { if (i === 0 || d !== dirs[i - 1] || run >= 4) { g++; run = 1; } else run++; }); return g; };
 function codePlay(lv) {
-  CG = { open: true, ...lv, prog: [], pos: [...lv.start], running: false, msg: "", won: false, bump: false, step: -1, trail: new Set() };
+  CG = { open: true, item: null, ...lv, got: false, prog: [], pos: [...lv.start], running: false, msg: "", won: false, bump: false, step: -1, trail: new Set() };
 }
 function newCodeLevel() {
   const lv = codeData().level;
@@ -2281,12 +2500,21 @@ function newCodeLevel() {
     const rc = () => [Math.floor(Math.random() * n), Math.floor(Math.random() * n)];
     const start = rc(), goal = rc(), walls = new Set();
     while (walls.size < nWalls) { const w = rc(); if ((w[0] !== start[0] || w[1] !== start[1]) && (w[0] !== goal[0] || w[1] !== goal[1])) walls.add(w.join(",")); }
+    if (lv >= 9) {
+      // Una estrella que hay que recoger antes de llegar a la meta
+      const free = []; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const k = x + "," + y; if (!walls.has(k) && k !== start.join() && k !== goal.join()) free.push([x, y]); }
+      const item = pick(free), p1 = item && codePath(n, start, item, walls), p2 = item && codePath(n, item, goal, walls);
+      if (!p1 || !p2) continue;
+      const dirs = [...p1.dirs, ...p2.dirs], len = dirs.length, cmds = rleCount(dirs);
+      if (len >= minLen + 2 && len <= maxLen + 4 && cmds <= 10 && p1.len >= 2 && p2.len >= 2) return codePlay({ n, start, goal, walls, item, best: len, bestC: cmds, custom: false });
+      continue;
+    }
     const p = codePath(n, start, goal, walls);
-    if (p && p.len >= minLen && p.len <= maxLen && (p.len <= 10 || lv >= 8) && p.cmds <= 10) return codePlay({ n, start, goal, walls, best: p.len, bestC: p.cmds, custom: false });
+    if (p && p.len >= minLen && p.len <= maxLen && (p.len <= 10 || lv >= 5) && p.cmds <= 10) return codePlay({ n, start, goal, walls, best: p.len, bestC: p.cmds, custom: false });
   }
   codePlay({ n: 3, start: [0, 0], goal: [2, 0], walls: new Set(), best: 2, bestC: 1, custom: false });
 }
-function codeReset() { CG.pos = [...CG.start]; CG.bump = false; CG.msg = ""; CG.step = -1; CG.trail = new Set(); }
+function codeReset() { CG.pos = [...CG.start]; CG.bump = false; CG.msg = ""; CG.step = -1; CG.trail = new Set(); if (CG.got) { CG.got = false; $(".cg-item")?.classList.remove("got"); } }
 function codeRun() {
   if (!CG || CG.running || !CG.prog.length) return;
   codeReset(); CG.running = true; CG.trail.add(CG.start.join(","));
@@ -2297,7 +2525,8 @@ function codeRun() {
     if (!CG || !CG.running) return;
     if (i >= steps.length) {
       CG.running = false;
-      if (CG.pos[0] === CG.goal[0] && CG.pos[1] === CG.goal[1]) return codeWin();
+      if (CG.pos[0] === CG.goal[0] && CG.pos[1] === CG.goal[1] && (!CG.item || CG.got)) return codeWin();
+      if (CG.item && !CG.got) { CG.msg = "¡Casi! Primero hay que recoger la estrella ⭐."; render(); say(CG.msg, true); return; }
       CG.msg = `¡Casi! Le falta un poco para llegar ${aTo(H.goalTxt)}. ¡Añade más flechas!`; render(); say(CG.msg, true); return;
     }
     const { d, ci } = steps[i], [dx, dy] = DIRS[d], nx = CG.pos[0] + dx, ny = CG.pos[1] + dy;
@@ -2309,7 +2538,8 @@ function codeRun() {
       chime("squeak"); render(); say(CG.msg, true); return;
     }
     CG.pos = [nx, ny]; CG.trail.add(nx + "," + ny); chime("tick"); codeDraw();
-    if (nx === CG.goal[0] && ny === CG.goal[1]) { CG.running = false; return setTimeout(codeWin, 350); }
+    if (CG.item && !CG.got && nx === CG.item[0] && ny === CG.item[1]) { CG.got = true; chime("coin"); $(".cg-item")?.classList.add("got"); $(".cg-goal")?.classList.remove("locked"); }
+    if (nx === CG.goal[0] && ny === CG.goal[1] && (!CG.item || CG.got)) { CG.running = false; return setTimeout(codeWin, 350); }
     i++;
     setTimeout(tick, animOn() ? 520 : 260);
   };
@@ -2387,8 +2617,8 @@ function renderCode() {
   const c = codeData(), g = CG, H = hero(), cell = 100 / g.n, loops = loopsOn();
   let cells = "";
   for (let y = 0; y < g.n; y++) for (let x = 0; x < g.n; x++) {
-    const k = x + "," + y, isGoal = x === g.goal[0] && y === g.goal[1];
-    cells += `<div class="cg-cell ${(x + y) % 2 ? "alt" : ""} ${g.trail.has(k) ? "trail" : ""}">${g.walls.has(k) ? `<span class="cg-hay">${H.wall}</span>` : isGoal && !g.won ? `<span class="cg-goal">${H.goal()}</span>` : ""}</div>`;
+    const k = x + "," + y, isGoal = x === g.goal[0] && y === g.goal[1], isItem = g.item && x === g.item[0] && y === g.item[1];
+    cells += `<div class="cg-cell ${(x + y) % 2 ? "alt" : ""} ${g.trail.has(k) ? "trail" : ""}">${g.walls.has(k) ? `<span class="cg-hay">${H.wall}</span>` : isGoal && !g.won ? `<span class="cg-goal ${g.item && !g.got ? "locked" : ""}">${H.goal()}</span>` : isItem ? `<span class="cg-item ${g.got ? "got" : ""}">⭐</span>` : ""}</div>`;
   }
   const prog = g.prog.map((cmd, i) => `<span class="cg-cmd" data-n="${i + 1}"><span class="cg-cmdin ${g.step === i && (g.running || g.bump) ? "now" : ""} ${g.bump && g.step === i ? "bad" : ""}">${DIRS[cmdDir(cmd)][2]}${cmdTimes(cmd) > 1 ? `<b>×${cmdTimes(cmd)}</b>` : ""}</span></span>`).join("") || '<span class="small">Pon flechas aquí abajo 👇</span>';
   const heroes = Object.entries(HEROES).map(([k, h]) => `<button class="soft-btn cg-heroBtn" aria-pressed="${c.hero === k}" data-cghero="${k}" aria-label="${h.name}" ${g.running ? "disabled" : ""}>${h.ico}</button>`).join("");
@@ -2396,7 +2626,7 @@ function renderCode() {
   return `${header()}
     <section class="card idi" aria-labelledby="cgT">
       <div class="cg-head"><h2 id="cgT" ${sayA(`Programa ${H.al}. Pon flechas para llevarlo ${aTo(H.goalTxt)}.`)}>${H.ico} Programa ${H.al}</h2><button class="soft-btn" data-cgexit>Salir</button></div>
-      ${playMini()}<div class="cg-sub"><span class="cg-lv">${g.custom ? "🛠️ Tu nivel" : `Nivel ${c.level}`}</span><div class="cg-heroes" role="group" aria-label="Personaje">${heroes}</div></div>
+      ${playMini()}<div class="cg-sub"><span class="cg-lv">${g.custom ? "🛠️ Tu nivel" : `Nivel ${c.level}`}</span>${g.item ? '<span class="small">⭐ Recoge la estrella y luego ve a la meta</span>' : ""}<div class="cg-heroes" role="group" aria-label="Personaje">${heroes}</div></div>
       <div class="cg-board" style="--n:${g.n};--trail:'${H.trail}'">${cells}<div class="cg-mouse ${g.bump ? "shake" : ""} ${g.won ? "won" : ""}" style="left:${g.pos[0] * cell}%;top:${g.pos[1] * cell}%;width:${cell}%;height:${cell}%">${H.pic()}${g.won ? `<span class="cg-got">${H.goal()}</span>` : ""}</div></div>
       <div class="cg-prog" aria-label="Tu programa">${prog}</div>
       ${g.msg ? `<p class="cg-msg" role="status">${esc(g.msg)}</p>` : ""}
@@ -2488,11 +2718,12 @@ function renderRest() {
 let MM = null;
 const memData = () => (S.mem = S.mem || { level: 1, wins: 0 });
 function newMem() {
-  const lv = memData().level, pairs = lv <= 2 ? 3 : lv <= 4 ? 4 : lv <= 7 ? 6 : 8;
-  const lang = S.lang.cur || "en", mixed = lv >= 3 && secOn("idiomas");
-  const pool = [...ANIMAL_KEYS, ...(TOPIC_KEYS.comida || []), ...(TOPIC_KEYS.colores || [])].filter((k) => WORDS[k] && WORDS[k][lang]);
+  const lv = memData().level, pairs = lv <= 1 ? 4 : lv <= 3 ? 6 : lv <= 6 ? 8 : 10;
+  const lang = S.lang.cur || "en", mixed = lv >= 2 && secOn("idiomas");
+  const pool = [...ANIMAL_KEYS, ...(TOPIC_KEYS.comida || []), ...(TOPIC_KEYS.colores || []), ...(lv >= 4 ? [...(TOPIC_KEYS.cuerpo || []), ...(TOPIC_KEYS.emociones || [])] : [])].filter((k) => WORDS[k] && WORDS[k][lang]);
   const keys = pool.slice().sort(() => Math.random() - 0.5).slice(0, pairs);
-  const cards = keys.flatMap((k) => [{ k, f: "pic" }, { k, f: mixed ? "word" : "pic" }]).sort(() => Math.random() - 0.5);
+  // Desde el nivel 5, la mitad de las parejas son palabra en español + palabra en el idioma (sin dibujo)
+  const cards = keys.flatMap((k, i) => mixed && lv >= 5 && i % 2 ? [{ k, f: "es" }, { k, f: "word" }] : [{ k, f: "pic" }, { k, f: mixed ? "word" : "pic" }]).sort(() => Math.random() - 0.5);
   MM = { open: true, cards, up: [], done: [], tries: 0, pairs, lang, mixed, won: false, lock: false };
 }
 const memWord = (k, lang) => `${esc(WORDS[k][lang])}${lang === "zh" && WORDS[k].py ? `<small>${esc(WORDS[k].py)}</small>` : ""}`;
@@ -2500,7 +2731,7 @@ function memTap(i) {
   if (!MM || MM.lock || MM.won || MM.up.includes(i) || MM.done.includes(MM.cards[i].k)) return;
   const c = MM.cards[i];
   MM.up.push(i); chime("pop");
-  if (MM.mixed) speakText(WORDS[c.k][MM.lang], MM.lang); else say(WORDS[c.k].es, true);
+  if (c.f === "es" || !MM.mixed) say(WORDS[c.k].es, true); else speakText(WORDS[c.k][MM.lang], MM.lang);
   if (MM.up.length < 2) return render();
   MM.tries++;
   const [a, b] = MM.up.map((j) => MM.cards[j]);
@@ -2515,24 +2746,24 @@ function memTap(i) {
 }
 function memWin() {
   const m = memData();
-  MM.won = true; MM.star = MM.tries <= MM.pairs + 2;
+  MM.won = true; MM.star = MM.tries <= Math.round(MM.pairs * 1.5);
   m.wins++; m.level++;
   if (m.wins % 3 === 0) { S.cheese += 1; S.earned += 1; setTimeout(() => toast("¡3 parejas completas! +1 quesito"), 900); }
   save(); chime("hi"); render();
   say(`¡Todas las parejas${nm()}!`, true);
 }
 function renderMem() {
-  const g = MM, cols = g.pairs <= 3 ? 3 : 4;
+  const g = MM, cols = g.pairs >= 10 ? 5 : 4;
   const cards = g.cards.map((c, i) => {
     const shown = g.up.includes(i) || g.done.includes(c.k);
-    const face = c.f === "pic" ? `<span class="mm-pic">${animalPic(c.k)}</span>` : `<span class="mm-word" lang="${g.lang}">${memWord(c.k, g.lang)}</span>`;
+    const face = c.f === "pic" ? `<span class="mm-pic">${animalPic(c.k)}</span>` : c.f === "es" ? `<span class="mm-word es">${esc(WORDS[c.k].es)}</span>` : `<span class="mm-word" lang="${g.lang}">${memWord(c.k, g.lang)}</span>`;
     return `<button class="mm-card ${shown ? "up" : ""} ${g.done.includes(c.k) ? "ok" : ""}" data-mmcard="${i}" aria-label="${shown ? esc(WORDS[c.k].es) : "Carta tapada"}">${shown ? face : '<span class="mm-back">🧀</span>'}</button>`;
   }).join("");
   return `${header()}
     <section class="card idi" aria-labelledby="mmT">
       <div class="cg-head"><h2 id="mmT" ${sayA("Parejas. Levanta dos cartas iguales.")}>🃏 Parejas</h2><button class="soft-btn" data-mmexit>Salir</button></div>
       ${playMini()}
-      <div class="cg-sub"><span class="cg-lv">Nivel ${memData().level}</span><span class="small">${g.mixed ? `Dibujo + palabra en ${esc(LANGS[g.lang].name.toLowerCase())}` : "Busca los dibujos iguales"} · ${g.done.length}/${g.pairs}</span></div>
+      <div class="cg-sub"><span class="cg-lv">Nivel ${memData().level}</span><span class="small">${g.mixed ? `Une cada cosa con su palabra en ${esc(LANGS[g.lang].name.toLowerCase())}` : "Busca los dibujos iguales"} · ${g.done.length}/${g.pairs} · intentos: ${g.tries}</span></div>
       <div class="mm-grid" style="--c:${cols}">${cards}</div>
       ${g.won ? `<div class="win" role="status"><div class="burst">¡Parejas!</div><p>${g.star ? "¡Con muy buena memoria! ⭐" : "¡Lo has conseguido!"}</p><div class="cg-winbtns"><button class="big-btn" data-mmnext>Siguiente nivel →</button></div></div>` : ""}
     </section>`;
@@ -2541,9 +2772,9 @@ function renderMem() {
 // =================== Eco de la granja ===================
 // Los animales cantan una secuencia (se iluminan y suenan) y él la repite. Cada acierto, la secuencia crece.
 // Si se equivoca, se repite la misma secuencia; a la segunda, termina la partida con su marca. Sin castigos.
-const ECHO = [["cow", "¡Muu!", "#f6d7d2"], ["sheep", "¡Bee!", "#e8eef8"], ["pig", "¡Oinc!", "#f9dbe6"], ["chick", "¡Pío!", "#fff1c2"]];
+const ECHO = [["cow", "¡Muu!", "#f6d7d2"], ["sheep", "¡Bee!", "#e8eef8"], ["pig", "¡Oinc!", "#f9dbe6"], ["chick", "¡Pío!", "#fff1c2"], ["horse", "¡Hiii!", "#efe3d3"], ["elephant", "¡Prrr!", "#dde9f3"]];
 let EC = null;
-const echoData = () => (S.echo = S.echo || { best: 0, ms: [] });
+const echoData = () => { S.echo = S.echo || { best: 0, ms: [] }; S.echo.bestRev = S.echo.bestRev || 0; return S.echo; };
 function ecStop() { if (EC && EC.t) { EC.t.forEach(clearTimeout); EC.t = []; } }
 function ecLight(i, ms) {
   const p = document.querySelector(`[data-ecpad="${i}"]`);
@@ -2553,43 +2784,49 @@ function ecLight(i, ms) {
 function ecShow() {
   ecStop();
   EC.phase = "show"; EC.pos = 0; render();
-  const gap = animOn() ? 750 : 950;
+  const gap = Math.max(480, (animOn() ? 780 : 950) - EC.seq.length * 30);
   EC.seq.forEach((i, n) => EC.t.push(setTimeout(() => { ecLight(i, gap - 250); if (S.settings.voice) say(ECHO[i][1], true); }, 700 + n * gap)));
   EC.t.push(setTimeout(() => { EC.phase = "input"; render(); say("¡Te toca!", true); }, 700 + EC.seq.length * gap));
 }
-function newEcho() { ecStop(); EC = { open: true, seq: [0, 1, 2, 3].sort(() => Math.random() - 0.5).slice(0, 2), pos: 0, phase: "show", miss: 0, t: [] }; }
+function newEcho(rev) {
+  ecStop();
+  const e = echoData(), np = e.best >= 6 ? 6 : 4, r = () => Math.floor(Math.random() * np);
+  EC = { open: true, np, rev: !!rev, seq: [r(), r(), r()], pos: 0, phase: "show", miss: 0, t: [] };
+}
 function ecTap(i) {
   if (!EC || EC.phase !== "input") return;
   ecLight(i, 300);
-  if (EC.seq[EC.pos] === i) {
+  const want = EC.rev ? EC.seq[EC.seq.length - 1 - EC.pos] : EC.seq[EC.pos];
+  if (want === i) {
     EC.pos++;
     if (EC.pos < EC.seq.length) return;
     EC.phase = "good"; EC.miss = 0; render();
     const len = EC.seq.length, e = echoData();
-    if ([4, 6, 8, 10, 12].includes(len) && !e.ms.includes(len)) { e.ms.push(len); S.cheese += 1; S.earned += 1; save(); setTimeout(() => toast(`¡Has recordado ${len}! +1 quesito`), 500); }
+    const mk = EC.rev ? "r" + len : len;
+    if ([4, 6, 8, 10, 12].includes(len) && !e.ms.includes(mk)) { e.ms.push(mk); S.cheese += 1; S.earned += 1; save(); setTimeout(() => toast(`¡Has recordado ${len}! +1 quesito`), 500); }
     chime("coin"); say(["¡Muy bien!", "¡Eso es!", "¡Qué memoria!"][len % 3], true);
-    EC.seq.push(Math.floor(Math.random() * 4));
+    EC.seq.push(Math.floor(Math.random() * EC.np));
     EC.t.push(setTimeout(ecShow, 1300));
     return;
   }
   EC.miss++;
   if (EC.miss < 2) { EC.phase = "miss"; render(); say("Casi. Mira otra vez con calma.", true); EC.t.push(setTimeout(ecShow, 1500)); return; }
-  const score = EC.seq.length - 1, e = echoData();
-  EC.score = score; EC.record = score > e.best; if (EC.record) e.best = score;
+  const score = EC.seq.length - 1, e = echoData(), bk = EC.rev ? "bestRev" : "best";
+  EC.score = score; EC.record = score > e[bk]; if (EC.record) e[bk] = score;
   EC.phase = "end"; save(); render();
   say(EC.record ? `¡Nuevo récord! Has recordado ${score}.` : `Has recordado ${score}. ¡Muy bien!`, true);
 }
 function renderEcho() {
   const g = EC, e = echoData();
-  const msg = { show: "👀 Mira y escucha…", input: `👆 ¡Te toca! ${g.pos}/${g.seq.length}`, good: "✅ ¡Muy bien!", miss: "🔁 Casi. Mira otra vez…", end: "" }[g.phase];
-  const pads = ECHO.map(([k, s, bg], i) => `<button class="ec-pad" data-ecpad="${i}" style="--bg:${bg}" aria-label="${esc(WORDS[k].es)}" ${g.phase === "input" ? "" : "disabled"}><span class="ec-pic">${animalPic(k)}</span><b>${s}</b></button>`).join("");
+  const msg = { show: "👀 Mira y escucha…", input: `👆 ¡Te toca${g.rev ? " al revés" : ""}! ${g.pos}/${g.seq.length}`, good: "✅ ¡Muy bien!", miss: "🔁 Casi. Mira otra vez…", end: "" }[g.phase];
+  const pads = ECHO.slice(0, g.np).map(([k, s, bg], i) => `<button class="ec-pad" data-ecpad="${i}" style="--bg:${bg}" aria-label="${esc(WORDS[k].es)}" ${g.phase === "input" ? "" : "disabled"}><span class="ec-pic">${animalPic(k)}</span><b>${s}</b></button>`).join("");
   return `${header()}
     <section class="card idi" aria-labelledby="ecT">
       <div class="cg-head"><h2 id="ecT" ${sayA("Eco de la granja. Repite lo que cantan los animales.")}>🎶 Eco de la granja</h2><button class="soft-btn" data-ecexit>Salir</button></div>
       ${playMini()}
-      <div class="cg-sub"><span class="cg-lv">Llevas ${g.phase === "end" ? g.score : g.seq.length - (g.phase === "good" ? 0 : 1)}</span><span class="small">Tu récord: ${e.best}</span></div>
-      ${g.phase === "end" ? `<div class="win" role="status"><div class="burst">${g.record ? "¡Récord!" : "¡Bien!"}</div><p>Has recordado <b>${g.score}</b> ${g.score === 1 ? "animal" : "animales"} seguidos.</p><div class="cg-winbtns"><button class="big-btn" data-ecagain>Jugar otra vez</button></div></div>`
-        : `<p class="ec-msg" role="status">${msg}</p><div class="ec-grid">${pads}</div>`}
+      <div class="cg-sub"><span class="cg-lv">Llevas ${g.phase === "end" ? g.score : g.seq.length - (g.phase === "good" ? 0 : 1)}</span><span class="small">${g.rev ? "🔄 Al revés · " : ""}Récord: ${g.rev ? e.bestRev : e.best}</span></div>
+      ${g.phase === "end" ? `<div class="win" role="status"><div class="burst">${g.record ? "¡Récord!" : "¡Bien!"}</div><p>Has recordado <b>${g.score}</b> ${g.score === 1 ? "animal" : "animales"} seguidos.</p><div class="cg-winbtns"><button class="big-btn" data-ecagain>Jugar otra vez</button>${e.best >= 5 ? `<button class="soft-btn" data-ecrev>${g.rev ? "▶ Modo normal" : "🔄 Probar al revés (el último primero)"}</button>` : ""}</div></div>`
+        : `<p class="ec-msg" role="status">${msg}</p><div class="ec-grid ${g.np > 4 ? "six" : ""}">${pads}</div>`}
     </section>`;
 }
 
@@ -2659,7 +2896,7 @@ function renderAprender() {
     return `${header()}
       <section class="card idi" aria-labelledby="apT">
         <div class="row" style="justify-content:space-between"><h2 id="apT" ${sayA("Aprender")}>🎯 Aprender</h2><span class="cheese-count" ${sayA(`Tienes ${S.cheese} quesitos`)}>${SVG.cheese}${S.cheese}</span></div>
-        ${SUBJ.some(secOn) ? `<h3 class="ap-h" ${sayA("Mis materias")}>📚 Mis materias</h3><div class="rcards subj">${[["idiomas", "🌍", "Idiomas", esc(LANGS[S.lang.cur].name)], ["geo", "🗺️", "Geografía", "países y mapas"], ["mates", "🔢", "Mates", "contar y sumar"]].filter(([id]) => secOn(id)).map(([id, i, n, sm]) => `<button class="rcard subj" data-view="${id}"><span class="i">${i}</span><b>${n}</b><small>${sm}</small></button>`).join("")}</div>
+        ${SUBJ.some(secOn) ? `<h3 class="ap-h" ${sayA("Mis materias")}>📚 Mis materias</h3><div class="rcards subj">${[["idiomas", "🌍", "Idiomas", `${esc(LANGS[S.lang.cur].name)} · nivel ${lvOf("idiomas")}`], ["geo", "🗺️", "Geografía", `nivel ${lvOf("geo")}`], ["mates", "🔢", "Mates", `nivel ${lvOf("mates")}`]].filter(([id]) => secOn(id)).map(([id, i, n, sm]) => `<button class="rcard subj" data-view="${id}"><span class="i">${i}</span><b>${n}</b><small>${sm}</small></button>`).join("")}</div>
         <h3 class="ap-h" ${sayA("Rondas y juegos")}>🎲 Rondas y juegos</h3>` : ""}
         <p class="lead" ${sayA("Elige una ronda. Son pocas preguntas y el ratón sube hasta el reloj.")}>Elige una ronda: ${S.settings.roundLen || 5} preguntas y el ratón sube hasta el reloj. Al llegar, ¡DONG! y un quesito.</p>
         ${subs.length || S.settings.codeGame || S.settings.seqGame ? `<div class="rcards">${cards}${subs.length > 1 ? '<button class="rcard" data-round="mezcla"><span class="i">🎲</span><b>Sorpresa</b><small>de todo un poco</small></button>' : ""}${S.settings.seqGame ? '<button class="rcard" data-sqopen><span class="i">🧩</span><b>Ordena la historia</b><small>primero, después…</small></button>' : ""}</div>`
@@ -2679,7 +2916,7 @@ function renderAprender() {
     const q = R.q;
     const opts = q.opts.map((o) => { const no = q.wrong.includes(o.k), yes = q.solved && o.k === q.ok; return `<button class="opt ${/^\d+$/.test(o.k) ? "num" : ""} ${no ? "no" : ""} ${yes ? "yes" : ""}" data-rans="${esc(o.k)}" ${no || q.solved ? "disabled" : ""} aria-label="${esc(o.label)}">${o.html}</button>`; }).join("");
     const win = q.solved ? `<div class="win" role="status"><div class="burst">${esc(q.praise)}</div><p class="fact">${esc(q.fact)}</p><button class="big-btn" data-rnext>${R.done >= R.n ? "¡Al reloj! 🕰️" : "Siguiente →"}</button></div>` : "";
-    body = `<div class="q">${q.pic ? `<div class="spic">${q.pic}</div>` : ""}<p>${esc(q.ask)}</p><button class="soft-btn" data-rsay>🔊 Escuchar la pregunta</button></div>
+    body = `<div class="q">${q.reto ? RETO_TAG : ""}${q.pic ? `<div class="spic">${q.pic}</div>` : ""}<p>${esc(q.ask)}</p><button class="soft-btn" data-rsay>🔊 Escuchar la pregunta</button></div>
       <div class="opts ${q.opts.length === 2 ? "two" : ""} ${q.wide ? "wide" : ""}">${opts}</div>${win}`;
   }
   return `${header()}
@@ -2922,21 +3159,24 @@ function renderIdiomas() {
         <div class="row" style="justify-content:center"><button class="big-btn" data-sayword="${f}">🔊 Escuchar</button>${micBtn(f)}</div><div id="micOut" class="mic-out" aria-live="polite"></div></div></div>
       <div class="learn-grid">${curKeys().map((k) => `<button class="lcard" aria-pressed="${k === f}" data-learn="${k}">${animalPic(k)}<span lang="${Ln.code}">${esc(WORDS[k][lang])}</span></button>`).join("")}</div>`;
   } else {
-    const opts = Q.opts.map((k) => { const no = Q.wrong.includes(k), yes = Q.solved && k === Q.k; return `<button class="opt ${no ? "no" : ""} ${yes ? "yes" : ""}" data-ans="${k}" ${no || Q.solved ? "disabled" : ""} aria-label="${L.mode === "oir" ? esc(WORDS[k].es) : esc(WORDS[k][lang])}">${L.mode === "oir" ? animalPic(k) : wordHtml(k, lang)}</button>`; }).join("");
+    const pics = L.mode === "oir" || Q.rev;
+    const opts = Q.opts.map((k) => { const no = Q.wrong.includes(k), yes = Q.solved && k === Q.k; return `<button class="opt ${no ? "no" : ""} ${yes ? "yes" : ""}" data-ans="${k}" ${no || Q.solved ? "disabled" : ""} aria-label="${pics ? esc(WORDS[k].es) : esc(WORDS[k][lang])}">${pics ? animalPic(k) : wordHtml(k, lang)}</button>`; }).join("");
     const ask = L.mode === "oir"
       ? `<button class="speak-big" data-sayword="${Q.k}" aria-label="Escuchar otra vez">🔊</button><p ${sayA("Escucha y toca el dibujo")}>Escucha y toca el dibujo</p>`
+      : Q.rev ? `<div class="rev-word" data-sayword="${Q.k}">${wordHtml(Q.k, lang)}</div><p ${sayA("¿Qué significa? Toca el dibujo.")}>¿Qué significa? Toca el dibujo.</p>`
       : `<div class="qpic">${animalPic(Q.k)}</div><p ${sayA(`¿Cómo se dice ${WORDS[Q.k].es} en ${Ln.name.toLowerCase()}?`)}>¿Cómo se dice «${esc(WORDS[Q.k].es)}» en ${Ln.name.toLowerCase()}?</p>`;
-    const win = Q.solved ? `<div class="win" role="status"><div class="burst">¡Muy bien!</div>${L.mode === "oir" ? wordHtml(Q.k, lang) : ""}
+    const win = Q.solved ? `<div class="win" role="status"><div class="burst">¡Muy bien!</div>${L.mode === "oir" ? wordHtml(Q.k, lang) : Q.rev ? `<p class="fact">«${esc(WORDS[Q.k][lang])}» = ${esc(WORDS[Q.k].es)}</p>` : ""}
       <div class="row" style="justify-content:center"><button class="soft-btn" data-sayword="${Q.k}">🔊 Otra vez</button>${micBtn(Q.k)}<button class="big-btn" data-lnext>Siguiente →</button></div>
       <div id="micOut" class="mic-out" aria-live="polite"></div></div>` : "";
-    body = `<div class="q">${ask}</div><div class="opts ${L.mode === "oir" ? "pics" : "words"}">${opts}</div>${win}`;
+    body = `<div class="q">${Q.reto && L.mode !== "oir" ? RETO_TAG : ""}${ask}</div><div class="opts ${pics ? "pics" : "words"}">${opts}</div>${win}`;
   }
   const noVoice = hasVoice(lang) ? "" : `<p class="small voice-note">Este aparato no tiene voz en ${Ln.name.toLowerCase()}. En la tablet: Ajustes › Idioma › Texto a voz (o Voz de Google) › instalar ${Ln.name.toLowerCase()}.</p>`;
   return `${header()}
     <section class="card idi" aria-labelledby="idiT">
       <div class="row" style="justify-content:space-between"><h2 id="idiT" ${sayA("Idiomas. Elige un idioma.")}>Idiomas</h2><span class="cheese-count" ${sayA(`Tienes ${S.cheese} quesitos`)}>${SVG.cheese}${S.cheese}</span></div>
       <div class="langs">${langBtns}</div>
-      ${S.settings.langTopics && L.mode !== "frases" ? `<div class="row lmodes topics">${LTOPICS.map(([k, n]) => `<button class="soft-btn" aria-pressed="${k === langTopic()}" data-ltopic="${k}">${n}</button>`).join("")}${missKeys(lang).length >= 3 || (langTopic() === "repaso" && missKeys(lang).length) ? `<button class="soft-btn" aria-pressed="${langTopic() === "repaso"}" data-ltopic="repaso">🔁 Para repasar (${missKeys(lang).length})</button>` : ""}</div>
+      ${L.mode !== "frases" ? lvBar("idiomas", lang) : ""}
+      ${S.settings.langTopics && L.mode !== "frases" ? `<div class="row lmodes topics">${LTOPICS.map(([k, n]) => ILV[lvOf("idiomas")].t.includes(k) ? `<button class="soft-btn" aria-pressed="${k === langTopic()}" data-ltopic="${k}">${n}</button>` : `<button class="soft-btn locked" disabled aria-label="${n}: se desbloquea en el nivel ${ILV.findIndex((x) => x && x.t.includes(k))}">🔒 ${n.replace(/^\S+ /, "")} <small>nivel ${ILV.findIndex((x) => x && x.t.includes(k))}</small></button>`).join("")}${missKeys(lang).length >= 3 || (langTopic() === "repaso" && missKeys(lang).length) ? `<button class="soft-btn" aria-pressed="${langTopic() === "repaso"}" data-ltopic="repaso">🔁 Para repasar (${missKeys(lang).length})</button>` : ""}</div>
       <div class="row lmodes">${modes}</div>` : `<div class="row lmodes">${L.mode === "frases" ? "" : `<span class="chip" ${sayA("Animales")}>🐾 Animales</span>`}${modes}</div>`}
       ${body}
       ${noVoice}
@@ -3048,7 +3288,8 @@ document.addEventListener("click", (e) => {
   if ("mmexit" in d) { if (MM) MM.open = false; render(); window.scrollTo(0, 0); return; }
   if ("ecopen" in d) { if (playGate()) return; newEcho(); window.scrollTo(0, 0); say("Eco de la granja. Mira y escucha, y luego repítelo.", true); ecShow(); return; }
   if (d.ecpad !== undefined) return ecTap(Number(d.ecpad));
-  if ("ecagain" in d) { if (playGate()) return; newEcho(); ecShow(); return; }
+  if ("ecagain" in d) { if (playGate()) return; newEcho(EC && EC.rev); ecShow(); return; }
+  if ("ecrev" in d) { if (playGate()) return; const rv = !(EC && EC.rev); newEcho(rv); say(rv ? "Al revés: repite empezando por el último." : "Modo normal.", true); ecShow(); return; }
   if ("ecexit" in d) { ecStop(); if (EC) EC.open = false; render(); window.scrollTo(0, 0); return; }
   if ("cgopen" in d) { if (playGate()) return; newCodeLevel(); render(); window.scrollTo(0, 0); say(`Programa ${hero().al}. Pon flechas para llevarlo ${aTo(hero().goalTxt)}.`, true); return; }
   if (d.cgadd) { if (CG && !CG.running && CG.prog.length < 10) { if (CG.bump || CG.msg || CG.trail.size) codeReset(); CG.prog.push(d.cgadd); chime("pop"); render(); say(DIRS[d.cgadd][3], true); } return; }
@@ -3203,8 +3444,11 @@ document.addEventListener("change", (e) => {
   else if (id === "sLangTopics") { S.settings.langTopics = e.target.checked; Q = null; }
   else if (id === "sRoundLen") S.settings.roundLen = Number(e.target.value);
   else if (id === "sMoveBreaks") S.settings.moveBreaks = e.target.checked;
-  else if (id === "sMathMax") { S.settings.mathMax = Number(e.target.value); QS.mates = null; }
-  else if (id === "sGeo") { S.settings.geoLevel = e.target.value; QS.geo = null; }
+  else if (id === "sLvMates") { Object.assign(lvGet("mates"), { l: Number(e.target.value), p: 0 }); QS.mates = null; }
+  else if (id === "sLvGeo") { Object.assign(lvGet("geo"), { l: Number(e.target.value), p: 0 }); QS.geo = null; }
+  else if (id === "sLvRead") Object.assign(lvGet("lectura"), { l: Number(e.target.value), p: 0 });
+  else if (e.target.dataset.lvlang) { Object.assign(lvGet("idiomas", e.target.dataset.lvlang), { l: Number(e.target.value), p: 0 }); Q = null; }
+  else if (id === "sChallenge") S.settings.challenge = Number(e.target.value);
   else return;
   save();
   render();
