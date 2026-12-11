@@ -163,6 +163,25 @@ body.no-anim .tour-spot { animation: none; transition: none; }
 .file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
 /* Secciones apagadas: su botón no se ve */
 #nav button[hidden] { display: none !important; }
+/* Programa al ratón */
+.cg-board { position: relative; display: grid; grid-template-columns: repeat(var(--n), 1fr); width: min(360px, 86vw); aspect-ratio: 1; margin: 12px auto; border-radius: 18px; overflow: hidden; border: 3px solid var(--ink); background: #e6f2d8; }
+.cg-cell { border: 1px dashed #b9d3a3; display: grid; place-items: center; }
+.cg-cell .cg-hay { font-size: clamp(28px, 8vw, 48px); line-height: 1; }
+.cg-cell .cg-goal { width: 62%; }
+.cg-goal svg, .cg-got svg { width: 100%; height: auto; display: block; }
+.cg-mouse { position: absolute; display: grid; place-items: center; transition: left 0.45s ease, top 0.45s ease; }
+.cg-mouse > svg { width: 72%; height: auto; }
+.cg-mouse .cg-got { position: absolute; right: 4%; bottom: 4%; width: 36%; }
+.cg-mouse.won > svg { animation: songJump 0.4s ease-in-out 4 alternate; }
+.cg-prog { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-height: 52px; padding: 8px; border-radius: 16px; background: #f3f7fa; margin: 6px 0; align-items: center; }
+.cg-cmd { font-size: 28px; line-height: 1; padding: 4px; border-radius: 10px; }
+.cg-cmd.now { background: #fff1d6; outline: 3px solid var(--cheese); }
+.cg-cmd.bad { background: #ffe1dc; outline-color: var(--barn); }
+.cg-msg { text-align: center; font-weight: 700; margin: 6px 0; }
+.cg-pad { display: grid; grid-template-columns: repeat(4, minmax(0, 76px)); justify-content: center; gap: 10px; margin: 10px 0; }
+.cg-arrow { font-size: 36px; padding: 10px 0; border-radius: 18px; background: #fff; border: 3px solid var(--ink); cursor: pointer; }
+.cg-arrow:disabled { opacity: 0.4; }
+@media (prefers-reduced-motion: reduce) { .cg-mouse { transition: none; } }
 /* Frases */
 .ph-scene { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 14px 0 6px; }
 .ph-pic { width: 96px; display: block; }
@@ -552,7 +571,7 @@ const secOn = (id) => { const sec = SECTIONS.find((x) => x.id === id); if (!sec)
 function seed() {
   return {
     v: 1, reset: RESET, name: "", actor: "Mamá",
-    settings: { sound: false, voice: true, anim: true, hardDay: false, autoRead: true, voiceName: "", rate: 0.82, songChance: 0.25, mathMax: 10, geoLevel: "facil", pin: DEFAULT_PIN, tapSound: true, hourChime: true, clockNums: "arabe", showTime: true, sections: {}, roundLen: 5, moveBreaks: true, langTopics: false, langPhrases: false },
+    settings: { sound: false, voice: true, anim: true, hardDay: false, autoRead: true, voiceName: "", rate: 0.82, songChance: 0.25, mathMax: 10, geoLevel: "facil", pin: DEFAULT_PIN, tapSound: true, hourChime: true, clockNums: "arabe", showTime: true, sections: {}, roundLen: 5, moveBreaks: true, langTopics: false, langPhrases: false, codeGame: false },
     tractor: { body: "#b8604a", rim: "#efc25a", owned: [], on: {} },
     harvested: null,
     cheese: 0, earned: 0, board: 0, boardSize: 5,
@@ -1356,6 +1375,7 @@ function renderAdult() {
       <label class="switch">Idiomas: más temas (colores, números, comida, cuerpo, emociones) y «Para repasar»<input type="checkbox" id="sLangTopics" ${S.settings.langTopics ? "checked" : ""}></label>
       <label class="switch">Idiomas: «🧩 Frases» (inventar y ordenar frases cortas)<input type="checkbox" id="sLangPhrases" ${S.settings.langPhrases ? "checked" : ""}></label>
       <label>Aprender: preguntas por ronda<select id="sRoundLen">${[3, 5, 8].map((n) => `<option value="${n}" ${n === S.settings.roundLen ? "selected" : ""}>${n}${n === 5 ? " (recomendado)" : ""}</option>`).join("")}</select></label>
+      <label class="switch">Aprender: «🐭 Programa al ratón» (flechas para llevarlo al quesito)<input type="checkbox" id="sCodeGame" ${S.settings.codeGame ? "checked" : ""}></label>
       <label class="switch">Aprender: pausa para moverse a mitad de ronda<input type="checkbox" id="sMoveBreaks" ${S.settings.moveBreaks ? "checked" : ""}></label>
       <label>Mates: números hasta<select id="sMathMax">${[10, 20, 100].map((n) => `<option value="${n}" ${n === S.settings.mathMax ? "selected" : ""}>${n}${n === 10 ? " (para empezar)" : ""}</option>`).join("")}</select></label>
       <label>Geografía: países<select id="sGeo"><option value="facil" ${S.settings.geoLevel === "facil" ? "selected" : ""}>Los más conocidos</option><option value="todos" ${S.settings.geoLevel === "todos" ? "selected" : ""}>Todos</option></select></label>
@@ -2037,7 +2057,107 @@ function roundPaint() {
   requestAnimationFrame(() => { m.style.left = rLeft(to); });
   if (to < 1) setTimeout(() => chime("squeak"), animOn() ? 500 : 0);
 }
+// =================== Programa al ratón ===================
+// Una cuadrícula con el ratón, el quesito y balas de paja. El niño pone flechas en orden y pulsa ▶.
+// Si choca, el ratón se para sin castigo y se puede cambiar una flecha. Los niveles crecen poco a poco.
+const DIRS = { u: [0, -1, "⬆️", "arriba"], r: [1, 0, "➡️", "derecha"], d: [0, 1, "⬇️", "abajo"], l: [-1, 0, "⬅️", "izquierda"] };
+let CG = null;
+const codeData = () => (S.code = S.code || { level: 1, wins: 0 });
+// Busca el camino más corto (para asegurar que el nivel tiene solución y medir lo difícil que es)
+function codePath(n, start, goal, walls) {
+  const key = (x, y) => x + "," + y, seen = new Map([[key(...start), null]]), q = [start];
+  while (q.length) {
+    const [x, y] = q.shift();
+    if (x === goal[0] && y === goal[1]) { let len = 0, k = key(x, y); while (seen.get(k)) { len++; k = seen.get(k); } return len; }
+    for (const [dx, dy] of Object.values(DIRS)) {
+      const nx = x + dx, ny = y + dy, k = key(nx, ny);
+      if (nx < 0 || ny < 0 || nx >= n || ny >= n || walls.has(k) || seen.has(k)) continue;
+      seen.set(k, key(x, y)); q.push([nx, ny]);
+    }
+  }
+  return -1;
+}
+function newCodeLevel() {
+  const lv = codeData().level, n = lv <= 3 ? 3 : lv <= 7 ? 4 : 5, nWalls = lv <= 3 ? 0 : lv <= 5 ? 1 : lv <= 7 ? 2 : lv <= 10 ? 3 : 4;
+  const minLen = lv <= 2 ? 1 : lv <= 3 ? 2 : lv <= 7 ? 3 : 4, maxLen = lv <= 3 ? 3 : lv <= 7 ? 5 : 7;
+  for (let t = 0; t < 400; t++) {
+    const rc = () => [Math.floor(Math.random() * n), Math.floor(Math.random() * n)];
+    const start = rc(), goal = rc(), walls = new Set();
+    while (walls.size < nWalls) { const w = rc(); if ((w[0] !== start[0] || w[1] !== start[1]) && (w[0] !== goal[0] || w[1] !== goal[1])) walls.add(w.join(",")); }
+    const len = codePath(n, start, goal, walls);
+    if (len >= minLen && len <= maxLen) { CG = { open: true, n, start, goal, walls, best: len, prog: [], pos: [...start], running: false, msg: "", won: false, bump: false }; return; }
+  }
+  CG = { open: true, n: 3, start: [0, 0], goal: [2, 0], walls: new Set(), best: 2, prog: [], pos: [0, 0], running: false, msg: "", won: false, bump: false };
+}
+function codeRun() {
+  if (!CG || CG.running || !CG.prog.length) return;
+  CG.running = true; CG.pos = [...CG.start]; CG.msg = ""; CG.bump = false; CG.step = -1;
+  render();
+  let i = 0;
+  const tick = () => {
+    if (!CG || !CG.running) return;
+    if (i >= CG.prog.length) {
+      CG.running = false;
+      if (CG.pos[0] === CG.goal[0] && CG.pos[1] === CG.goal[1]) return codeWin();
+      CG.msg = "El ratón se ha quedado cerca. ¡Añade más flechas!"; render(); say(CG.msg, true); return;
+    }
+    const [dx, dy] = DIRS[CG.prog[i]], nx = CG.pos[0] + dx, ny = CG.pos[1] + dy;
+    CG.step = i;
+    codeDraw();
+    if (nx < 0 || ny < 0 || nx >= CG.n || ny >= CG.n || CG.walls.has(nx + "," + ny)) {
+      CG.running = false; CG.bump = true;
+      CG.msg = nx < 0 || ny < 0 || nx >= CG.n || ny >= CG.n ? `¡Uy! Por ahí se sale. Cambia la flecha ${i + 1}.` : `¡Uy! Ahí hay paja. Cambia la flecha ${i + 1}.`;
+      chime("squeak"); render(); say(CG.msg, true); return;
+    }
+    CG.pos = [nx, ny]; chime("tick"); codeDraw();
+    if (nx === CG.goal[0] && ny === CG.goal[1]) { CG.running = false; return setTimeout(codeWin, 350); }
+    i++;
+    setTimeout(tick, animOn() ? 520 : 260);
+  };
+  setTimeout(tick, 300);
+}
+// Mover el ratón sin repintar todo, para que se deslice de casilla en casilla
+function codeDraw() {
+  const m = $(".cg-mouse"), cell = 100 / CG.n;
+  if (m) { m.style.left = `${CG.pos[0] * cell}%`; m.style.top = `${CG.pos[1] * cell}%`; }
+  document.querySelectorAll(".cg-cmd").forEach((c, j) => c.classList.toggle("now", j === CG.step));
+}
+function codeWin() {
+  const c = codeData();
+  CG.won = true; CG.msg = "";
+  c.wins++; c.level++;
+  if (c.wins % 3 === 0) { S.cheese += 1; S.earned += 1; setTimeout(() => toast("¡3 quesitos encontrados! +1 quesito"), 900); }
+  save(); chime("coin"); setTimeout(() => chime("hi"), 300);
+  render();
+  say(`¡Muy bien! El ratón ha encontrado el quesito${nm()}.`, true);
+}
+function renderCode() {
+  const c = codeData(), g = CG, cell = 100 / g.n;
+  let cells = "";
+  for (let y = 0; y < g.n; y++) for (let x = 0; x < g.n; x++) {
+    const k = x + "," + y, isGoal = x === g.goal[0] && y === g.goal[1];
+    cells += `<div class="cg-cell">${g.walls.has(k) ? '<span class="cg-hay">🌾</span>' : isGoal && !g.won ? `<span class="cg-goal">${SVG.cheese}</span>` : ""}</div>`;
+  }
+  const prog = g.prog.map((d, i) => `<span class="cg-cmd ${g.step === i && (g.running || g.bump) ? "now" : ""} ${g.bump && g.step === i ? "bad" : ""}">${DIRS[d][2]}</span>`).join("") || '<span class="small">Pon flechas aquí abajo 👇</span>';
+  return `${header()}
+    <section class="card idi" aria-labelledby="cgT">
+      <div class="row" style="justify-content:space-between"><h2 id="cgT" ${sayA("Programa al ratón. Pon flechas para llevarlo al quesito.")}>🐭 Programa al ratón</h2><button class="soft-btn" data-cgexit>Salir</button></div>
+      <p class="small" style="margin:0">Nivel ${c.level} · Lleva al ratón hasta el quesito sin pisar la paja.</p>
+      <div class="cg-board" style="--n:${g.n}">${cells}<div class="cg-mouse ${g.bump ? "shake" : ""} ${g.won ? "won" : ""}" style="left:${g.pos[0] * cell}%;top:${g.pos[1] * cell}%;width:${cell}%;height:${cell}%">${SVG.mouse}${g.won ? `<span class="cg-got">${SVG.cheese}</span>` : ""}</div></div>
+      <div class="cg-prog" aria-label="Tu programa">${prog}</div>
+      ${g.msg ? `<p class="cg-msg" role="status">${esc(g.msg)}</p>` : ""}
+      ${g.won ? `<div class="win" role="status"><div class="burst">¡Quesito!</div><p>${g.prog.length === g.best ? "¡Con el camino más corto! ⭐" : "¡Lo has conseguido!"}</p><button class="big-btn" data-cgnext>Siguiente nivel →</button></div>`
+        : `<div class="cg-pad">${["u", "l", "d", "r"].map((d) => `<button class="cg-arrow" data-cgadd="${d}" aria-label="${DIRS[d][3]}" ${g.running || g.prog.length >= 10 ? "disabled" : ""}>${DIRS[d][2]}</button>`).join("")}</div>
+      <div class="row" style="justify-content:center">
+        <button class="big-btn" data-cgrun ${g.running || !g.prog.length ? "disabled" : ""}>▶ ¡Adelante!</button>
+        <button class="soft-btn" data-cgback ${g.running || !g.prog.length ? "disabled" : ""}>⌫ Quitar</button>
+        <button class="soft-btn" data-cgclear ${g.running || !g.prog.length ? "disabled" : ""}>🗑 Empezar</button>
+      </div>`}
+    </section>`;
+}
+
 function renderAprender() {
+  if (CG && CG.open) return renderCode();
   const subs = roundSubsOn();
   if (!R || !subs.length) {
     const cards = subs.map(([id, ico, name]) => `<button class="rcard" data-round="${id}"><span class="i">${ico}</span><b>${name}</b><small>${id === "idiomas" ? esc(LANGS[S.lang.cur].name) : id === "mates" ? `hasta ${S.settings.mathMax}` : "el mundo"}</small></button>`).join("");
@@ -2045,7 +2165,7 @@ function renderAprender() {
       <section class="card idi" aria-labelledby="apT">
         <div class="row" style="justify-content:space-between"><h2 id="apT" ${sayA("Aprender")}>🎯 Aprender</h2><span class="cheese-count" ${sayA(`Tienes ${S.cheese} quesitos`)}>${SVG.cheese}${S.cheese}</span></div>
         <p class="lead" ${sayA("Elige una ronda. Son pocas preguntas y el ratón sube hasta el reloj.")}>Elige una ronda: ${S.settings.roundLen || 5} preguntas y el ratón sube hasta el reloj. Al llegar, ¡DONG! y un quesito.</p>
-        ${subs.length ? `<div class="rcards">${cards}${subs.length > 1 ? '<button class="rcard" data-round="mezcla"><span class="i">🎲</span><b>Sorpresa</b><small>de todo un poco</small></button>' : ""}</div>`
+        ${subs.length || S.settings.codeGame ? `<div class="rcards">${cards}${subs.length > 1 ? '<button class="rcard" data-round="mezcla"><span class="i">🎲</span><b>Sorpresa</b><small>de todo un poco</small></button>' : ""}${S.settings.codeGame ? `<button class="rcard" data-cgopen><span class="i">🐭</span><b>Programa al ratón</b><small>nivel ${codeData().level}</small></button>` : ""}</div>`
           : '<p class="small">Ahora mismo no hay materias encendidas. Un adulto puede encenderlas en 🔒 Adultos › Ajustes.</p>'}
         ${roundsToday >= 3 ? `<p class="rtip" ${sayA("Ya has hecho muchas rondas. ¿Y si descansamos un poco?")}>🐘 Ya llevas ${roundsToday} rondas. ¡Qué bien! ¿Un descanso? <button class="soft-btn" data-calm>Sí, a descansar</button></p>` : ""}
       </section>`;
@@ -2375,7 +2495,7 @@ document.addEventListener("click", (e) => {
   }
   const d = b.dataset;
   if (d.view) { adult = false; view = d.view; render(); window.scrollTo(0, 0); if (d.view === "geo" || d.view === "mates") { newStudyQ(d.view); render(); say(QS[d.view].say); return; }
-    if (d.view === "idiomas") { newQ(); render(); say("Idiomas"); if (S.lang.mode === "oir") setTimeout(() => speakWord(Q.k), 900); return; } if (d.view === "aprender") R = null;
+    if (d.view === "idiomas") { newQ(); render(); say("Idiomas"); if (S.lang.mode === "oir") setTimeout(() => speakWord(Q.k), 900); return; } if (d.view === "aprender") { R = null; if (CG) { CG.running = false; CG.open = false; } }
     say({ hoy: "Hoy", granja: "Mi granja", premios: "Mis premios", aprender: "Aprender", cancion: "Mi canción del reloj" }[d.view] || "");
     if (d.view !== "cancion") songStop(); return; }
   // Tractor: cosechar y personalizar
@@ -2419,6 +2539,13 @@ document.addEventListener("click", (e) => {
   }
   if (d.songplay !== undefined) { const x = S.songs[Number(d.songplay)]; if (x) { Object.assign(songDraft(), x); save(); window.scrollTo(0, 0); songPlay(x); } return; }
   if (d.songdel !== undefined) { const i = Number(d.songdel); if (SONG.delAsk === i) { S.songs.splice(i, 1); SONG.delAsk = null; save(); } else SONG.delAsk = i; render(); return; }
+  if ("cgopen" in d) { newCodeLevel(); render(); window.scrollTo(0, 0); say("Programa al ratón. Pon flechas para llevarlo al quesito.", true); return; }
+  if (d.cgadd) { if (CG && !CG.running && CG.prog.length < 10) { if (CG.bump || CG.msg) { CG.pos = [...CG.start]; CG.bump = false; CG.msg = ""; CG.step = -1; } CG.prog.push(d.cgadd); chime("pop"); render(); say(DIRS[d.cgadd][3], true); } return; }
+  if ("cgback" in d) { if (CG && !CG.running) { CG.prog.pop(); CG.pos = [...CG.start]; CG.bump = false; CG.msg = ""; CG.step = -1; render(); } return; }
+  if ("cgclear" in d) { if (CG && !CG.running) { CG.prog = []; CG.pos = [...CG.start]; CG.bump = false; CG.msg = ""; CG.step = -1; render(); } return; }
+  if ("cgrun" in d) return codeRun();
+  if ("cgnext" in d) { newCodeLevel(); render(); window.scrollTo(0, 0); say(`Nivel ${codeData().level}`, true); return; }
+  if ("cgexit" in d) { if (CG) { CG.running = false; CG.open = false; } render(); window.scrollTo(0, 0); return; }
   if (d.round) return startRound(d.round);
   if (d.rans !== undefined) return roundAnswer(d.rans);
   if ("rnext" in d) return roundNext();
@@ -2541,6 +2668,7 @@ document.addEventListener("change", (e) => {
   else if (id === "sVoiceName") S.settings.voiceName = e.target.value;
   else if (id === "sRate") S.settings.rate = Number(e.target.value);
   else if (id === "sSong") S.settings.songChance = Number(e.target.value);
+  else if (id === "sCodeGame") S.settings.codeGame = e.target.checked;
   else if (id === "sLangPhrases") S.settings.langPhrases = e.target.checked;
   else if (id === "sLangTopics") { S.settings.langTopics = e.target.checked; Q = null; }
   else if (id === "sRoundLen") S.settings.roundLen = Number(e.target.value);
