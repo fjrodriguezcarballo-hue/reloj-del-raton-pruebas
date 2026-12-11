@@ -161,6 +161,8 @@ body.no-anim .tour-spot { animation: none; transition: none; }
 /* Copia de seguridad: el selector de archivo parece un botón */
 .file-btn { position: relative; cursor: pointer; display: inline-flex; align-items: center; }
 .file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+/* Secciones apagadas: su botón no se ve */
+#nav button[hidden] { display: none !important; }
 /* PIN de adultos */
 .pin-sheet { width: min(400px, 100%); gap: 10px; }
 .pin-lock { font-size: 40px; line-height: 1; }
@@ -445,10 +447,20 @@ const ytUrl = (id) => `https://www.youtube.com/watch?v=${id}`;
 const DEFAULT_PIN = "5678"; // PIN de adultos de fábrica; se cambia en Ajustes
 // Si cambia este número, todos los aparatos empiezan de cero la próxima vez que abran la app
 const RESET = 2; // 2 = inicio de la prueba con la familia (todo a cero, Mi día vacío)
+// Secciones que los adultos pueden encender o apagar («Hoy» y «Adultos» están siempre).
+// Las secciones nuevas que se añadan en el futuro deben empezar apagadas (on: false) hasta presentárselas al niño.
+const SECTIONS = [
+  { id: "granja", name: "🌾 Mi granja", on: true },
+  { id: "idiomas", name: "🌍 Idiomas", on: true },
+  { id: "geo", name: "🗺️ Geografía", on: true },
+  { id: "mates", name: "🔢 Mates", on: true },
+  { id: "premios", name: "🎁 Mis premios", on: true },
+];
+const secOn = (id) => { const sec = SECTIONS.find((x) => x.id === id); if (!sec) return true; const v = S.settings.sections && S.settings.sections[id]; return v === undefined ? sec.on : !!v; };
 function seed() {
   return {
     v: 1, reset: RESET, name: "", actor: "Mamá",
-    settings: { sound: false, voice: true, anim: true, hardDay: false, autoRead: true, voiceName: "", rate: 0.82, songChance: 0.25, mathMax: 10, geoLevel: "facil", pin: DEFAULT_PIN, tapSound: true, hourChime: true, clockNums: "arabe", showTime: true },
+    settings: { sound: false, voice: true, anim: true, hardDay: false, autoRead: true, voiceName: "", rate: 0.82, songChance: 0.25, mathMax: 10, geoLevel: "facil", pin: DEFAULT_PIN, tapSound: true, hourChime: true, clockNums: "arabe", showTime: true, sections: {} },
     tractor: { body: "#b8604a", rim: "#efc25a", owned: [], on: {} },
     harvested: null,
     cheese: 0, earned: 0, board: 0, boardSize: 5,
@@ -1256,6 +1268,9 @@ function renderAdult() {
       ${S.settings.pin === DEFAULT_PIN ? `<p class="small" style="margin:0">Ahora se usa el PIN de fábrica (${DEFAULT_PIN}). Mejor cámbialo por uno que el niño no conozca.</p>` : ""}
       <label class="switch">Animaciones<input type="checkbox" id="sAnim" ${S.settings.anim ? "checked" : ""}></label>
       <button class="soft-btn" data-transition>Probar el aviso «en 5 minutos»</button>
+      <h3 style="margin:10px 0 0">🔀 Secciones que ve el niño</h3>
+      <p class="small" style="margin:0">Apaga lo que todavía no quieras enseñarle o le distraiga. Lo que haya hecho en esa sección se guarda igual. «Hoy» siempre está.</p>
+      ${SECTIONS.map((x) => `<label class="switch">${x.name}<input type="checkbox" data-sec="${x.id}" ${secOn(x.id) ? "checked" : ""}></label>`).join("")}
       <h3 style="margin:10px 0 0">💾 Copia de seguridad</h3>
       <p class="small" style="margin:0">Todo (quesitos, tareas, granja, premios, ajustes y PIN) se guarda solo en este aparato. Haz una copia de vez en cuando y guárdala fuera (Drive, correo o WhatsApp a ti mismo). Última copia: <b>${S.lastBackup ? new Date(S.lastBackup).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" }) : "nunca"}</b>.</p>
       <div class="row">
@@ -1274,6 +1289,8 @@ function renderAdult() {
 // =================== Pintar ===================
 function render() {
   document.body.classList.toggle("no-anim", !S.settings.anim);
+  if (!adult && view !== "hoy" && !secOn(view)) view = "hoy";
+  for (const b of document.querySelectorAll("#nav [data-view]")) b.hidden = b.dataset.view !== "hoy" && !secOn(b.dataset.view);
   const app = $("#app");
   app.innerHTML = adult ? renderAdult() : view === "granja" ? renderGranja() : view === "idiomas" ? renderIdiomas() : view === "geo" || view === "mates" ? renderStudy(view) : view === "premios" ? renderPremios() : renderHoy();
   for (const b of document.querySelectorAll("#nav [data-view]")) b.setAttribute("aria-current", !adult && b.dataset.view === view ? "page" : "false");
@@ -1728,7 +1745,7 @@ function renderStudy(sub) {
   const topics = TOPICS[sub].map(([k, n]) => `<button class="soft-btn" aria-pressed="${k === st.topic}" data-stopic="${k}">${n}</button>`).join("");
   const opts = q.opts.map((o) => { const no = q.wrong.includes(o.k), yes = q.solved && o.k === q.ok; return `<button class="opt ${/^\d+$/.test(o.k) ? "num" : ""} ${no ? "no" : ""} ${yes ? "yes" : ""}" data-sans="${esc(o.k)}" ${no || q.solved ? "disabled" : ""}>${o.html}</button>`; }).join("");
   const win = q.solved ? `<div class="win" role="status"><div class="burst">${esc(q.praise)}</div><p class="fact">${esc(q.fact)}</p>
-    <div class="row" style="justify-content:center">${q.link ? `<button class="soft-btn" data-golang="${q.link}">🌍 Aprender ${esc(LANGS[q.link].name.toLowerCase())}</button>` : ""}<button class="big-btn" data-snext>Siguiente →</button></div></div>` : "";
+    <div class="row" style="justify-content:center">${q.link && secOn("idiomas") ? `<button class="soft-btn" data-golang="${q.link}">🌍 Aprender ${esc(LANGS[q.link].name.toLowerCase())}</button>` : ""}<button class="big-btn" data-snext>Siguiente →</button></div></div>` : "";
   return `${header()}
     <section class="card idi" aria-labelledby="stT">
       <div class="row" style="justify-content:space-between"><h2 id="stT" ${sayA(title)}>${title}</h2><span class="cheese-count" ${sayA(`Tienes ${S.cheese} quesitos`)}>${SVG.cheese}${S.cheese}</span></div>
@@ -1935,6 +1952,13 @@ document.addEventListener("click", (e) => {
 document.addEventListener("change", (e) => {
   const id = e.target.id;
   if (id === "sRestore") { restorePick(e.target.files[0]); e.target.value = ""; return; }
+  if (e.target.dataset.sec) {
+    S.settings.sections = { ...(S.settings.sections || {}), [e.target.dataset.sec]: e.target.checked };
+    save();
+    render();
+    toast(e.target.checked ? "Sección encendida" : "Sección apagada: ya no la ve el niño");
+    return;
+  }
   if (id === "sName") S.name = e.target.value.trim();
   else if (id === "sActor") S.actor = e.target.value;
   else if (id === "sHard") S.settings.hardDay = e.target.checked;
@@ -2019,10 +2043,11 @@ const TOUR = [
   { sel: "#adultBtn", t: "🔒 Adultos", d: "Mantén pulsado el candado y escribe el PIN (de fábrica: 5678). Ahí se crean tareas y premios, se ven los avances y se cambia el PIN." },
   { sel: "", t: "¡Listo! 🎉", d: "Si quieres volver a ver esta guía, está en Adultos › Ajustes › «Ver la guía otra vez»." },
 ];
-let tourI = -1;
+let tourI = -1, TOUR_ON = TOUR;
 function startTour() {
   closeLayer();
   adult = false; view = "hoy"; render(); window.scrollTo(0, 0);
+  TOUR_ON = TOUR.filter((st) => { const m = st.sel.match(/data-view="(\w+)"/); return !m || secOn(m[1]); });
   tourI = 0; tourShow();
 }
 function endTour() {
@@ -2031,7 +2056,7 @@ function endTour() {
 }
 // Si el elemento es más alto que la pantalla (móvil), se ilumina una parte más pequeña (alt)
 function tourTarget() {
-  const st = TOUR[tourI];
+  const st = TOUR_ON[tourI];
   if (!st.sel) return null;
   const tip = $("#tour .tour-tip"), avail = innerHeight - $("#nav").offsetHeight, th = tip ? tip.offsetHeight : 240;
   const list = [st.sel, ...(st.alt || [])];
@@ -2047,10 +2072,10 @@ function tourTarget() {
 }
 function tourShow(scroll = true) {
   if (tourI < 0) return;
-  const st = TOUR[tourI], el = tourTarget(), last = tourI === TOUR.length - 1;
+  const st = TOUR_ON[tourI], el = tourTarget(), last = tourI === TOUR_ON.length - 1;
   $("#tour").innerHTML = `<div class="tour-block"></div>${el ? '<div class="tour-spot"></div>' : '<div class="tour-dim"></div>'}
     <div class="tour-tip" role="dialog" aria-modal="true" aria-labelledby="tourT"><div class="tour-arrow"></div>
-      <p class="tour-step">${tourI + 1} de ${TOUR.length}</p><h2 id="tourT">${esc(st.t)}</h2><p>${esc(st.d)}</p>
+      <p class="tour-step">${tourI + 1} de ${TOUR_ON.length}</p><h2 id="tourT">${esc(st.t)}</h2><p>${esc(st.d)}</p>
       <div class="row tour-btns">${last ? "" : '<button class="soft-btn" data-tskip>Saltar guía</button>'}<span style="flex:1"></span>
         ${tourI > 0 ? '<button class="soft-btn" data-tprev>← Atrás</button>' : ""}<button class="big-btn" data-tnext>${last ? "¡Empezar!" : tourI === 0 ? "Vamos" : "Siguiente →"}</button></div></div>`;
   // Desplaza la página para que quepan el elemento y el globo por encima de la barra de abajo
@@ -2089,7 +2114,7 @@ $("#tour").addEventListener("click", (e) => {
   if (!b) return;
   if ("tskip" in b.dataset) return endTour();
   if ("tprev" in b.dataset) { tourI--; return tourShow(); }
-  if ("tnext" in b.dataset) { if (tourI === TOUR.length - 1) return endTour(); tourI++; return tourShow(); }
+  if ("tnext" in b.dataset) { if (tourI === TOUR_ON.length - 1) return endTour(); tourI++; return tourShow(); }
 });
 document.addEventListener("keydown", (e) => {
   if (tourI < 0) return;
