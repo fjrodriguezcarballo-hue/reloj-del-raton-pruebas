@@ -163,6 +163,23 @@ body.no-anim .tour-spot { animation: none; transition: none; }
 .file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
 /* Secciones apagadas: su botón no se ve */
 #nav button[hidden] { display: none !important; }
+/* Lectura, emociones, ordenar historias */
+.read-word { font-family: var(--font-display); font-size: clamp(44px, 10vw, 72px); letter-spacing: 0.08em; padding: 10px 26px; border-radius: 20px; background: #fffaf0; border: 3px solid var(--line); }
+.read-letter { font-family: var(--font-display); font-size: clamp(44px, 9vw, 64px); line-height: 1; }
+.read-opt { font-family: var(--font-display); font-size: clamp(20px, 4.4vw, 30px); letter-spacing: 0.04em; }
+.feel-opt { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.feel-opt svg { width: 64px; height: auto; }
+.feel-opt b { font-size: 16px; }
+.sq-slots { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+.sq-slot { min-height: 120px; border-radius: 18px; border: 3px dashed var(--line); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; padding: 6px; text-align: center; }
+.sq-slot small { font-weight: 800; color: var(--ink-soft); }
+.sq-slot.full { border-style: solid; border-color: var(--grass); background: #eef6ea; }
+.sq-e { font-size: clamp(34px, 8vw, 52px); line-height: 1.1; }
+.sq-t { font-size: 14px; font-weight: 700; line-height: 1.2; }
+.sq-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.sq-card { width: min(150px, 42vw); display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; border-radius: 18px; background: #fff; border: 3px solid var(--ink); cursor: pointer; }
+.sq-card.used { display: none; }
+@media (max-width: 440px) { .sq-slot { min-height: 96px; } .sq-slot .sq-t { font-size: 11px; } }
 /* Programa al ratón */
 .cg-board { position: relative; display: grid; grid-template-columns: repeat(var(--n), 1fr); width: min(360px, 86vw); aspect-ratio: 1; margin: 12px auto; border-radius: 18px; overflow: hidden; border: 3px solid var(--ink); background: #e6f2d8; }
 .cg-cell { border: 1px dashed #b9d3a3; display: grid; place-items: center; }
@@ -571,7 +588,7 @@ const secOn = (id) => { const sec = SECTIONS.find((x) => x.id === id); if (!sec)
 function seed() {
   return {
     v: 1, reset: RESET, name: "", actor: "Mamá",
-    settings: { sound: false, voice: true, anim: true, hardDay: false, autoRead: true, voiceName: "", rate: 0.82, songChance: 0.25, mathMax: 10, geoLevel: "facil", pin: DEFAULT_PIN, tapSound: true, hourChime: true, clockNums: "arabe", showTime: true, sections: {}, roundLen: 5, moveBreaks: true, langTopics: false, langPhrases: false, codeGame: false },
+    settings: { sound: false, voice: true, anim: true, hardDay: false, autoRead: true, voiceName: "", rate: 0.82, songChance: 0.25, mathMax: 10, geoLevel: "facil", pin: DEFAULT_PIN, tapSound: true, hourChime: true, clockNums: "arabe", showTime: true, sections: {}, roundLen: 5, moveBreaks: true, langTopics: false, langPhrases: false, codeGame: false, readGame: false, feelGame: false, seqGame: false },
     tractor: { body: "#b8604a", rim: "#efc25a", owned: [], on: {} },
     harvested: null,
     cheese: 0, earned: 0, board: 0, boardSize: 5,
@@ -1375,6 +1392,9 @@ function renderAdult() {
       <label class="switch">Idiomas: más temas (colores, números, comida, cuerpo, emociones) y «Para repasar»<input type="checkbox" id="sLangTopics" ${S.settings.langTopics ? "checked" : ""}></label>
       <label class="switch">Idiomas: «🧩 Frases» (inventar y ordenar frases cortas)<input type="checkbox" id="sLangPhrases" ${S.settings.langPhrases ? "checked" : ""}></label>
       <label>Aprender: preguntas por ronda<select id="sRoundLen">${[3, 5, 8].map((n) => `<option value="${n}" ${n === S.settings.roundLen ? "selected" : ""}>${n}${n === 5 ? " (recomendado)" : ""}</option>`).join("")}</select></label>
+      <label class="switch">Aprender: «📖 Lectura» (leer palabras y primeras letras)<input type="checkbox" id="sReadGame" ${S.settings.readGame ? "checked" : ""}></label>
+      <label class="switch">Aprender: «💛 Emociones» (¿cómo se siente? y qué ayuda)<input type="checkbox" id="sFeelGame" ${S.settings.feelGame ? "checked" : ""}></label>
+      <label class="switch">Aprender: «🔢 Ordena la historia» (primero, después, al final)<input type="checkbox" id="sSeqGame" ${S.settings.seqGame ? "checked" : ""}></label>
       <label class="switch">Aprender: «🐭 Programa al ratón» (flechas para llevarlo al quesito)<input type="checkbox" id="sCodeGame" ${S.settings.codeGame ? "checked" : ""}></label>
       <label class="switch">Aprender: pausa para moverse a mitad de ronda<input type="checkbox" id="sMoveBreaks" ${S.settings.moveBreaks ? "checked" : ""}></label>
       <label>Mates: números hasta<select id="sMathMax">${[10, 20, 100].map((n) => `<option value="${n}" ${n === S.settings.mathMax ? "selected" : ""}>${n}${n === 10 ? " (para empezar)" : ""}</option>`).join("")}</select></label>
@@ -1971,10 +1991,66 @@ const MOVES = [
   ["🚜", "Haz de tractor: brum, brum. Gira el volante a un lado y al otro."],
   ["🐘", "Haz la trompa del elefante con el brazo y salúdame con ella."],
 ];
-const ROUND_SUBS = [["idiomas", "🌍", "Idiomas"], ["geo", "🗺️", "Geografía"], ["mates", "🔢", "Mates"]];
+const ROUND_SUBS = [["idiomas", "🌍", "Idiomas"], ["geo", "🗺️", "Geografía"], ["mates", "🔢", "Mates"], ["lectura", "📖", "Lectura"], ["emociones", "💛", "Emociones"]];
+const ROUND_FLAG = { lectura: "readGame", emociones: "feelGame" };
+
+// Lectura: palabras sencillas con dibujo (en mayúsculas, que es como se empieza a leer)
+const READ_KEYS = () => Object.keys(WORDS).filter((k) => /^[a-záéíóúñ]+$/i.test(WORDS[k].es) && WORDS[k].es.length <= 9 && !WORDS[k].n && !WORDS[k].c);
+const UP = (t) => t.toLocaleUpperCase("es-ES");
+function readQ(last) {
+  const keys = READ_KEYS(), k = pick(keys.filter((x) => x !== last)), w = UP(WORDS[k].es);
+  const others = (n, f) => keys.filter((x) => x !== k && f(x)).sort(() => Math.random() - 0.5).slice(0, n);
+  const kind = pick(["lee", "lee", "letra", "palabra"]);
+  if (kind === "lee") {
+    const opts = [k, ...others(2, (x) => WORDS[x].es[0] !== WORDS[k].es[0] || Math.random() < 0.3)].sort(() => Math.random() - 0.5);
+    return { ask: "¿Qué dice aquí?", say: "¿Qué dice aquí? Toca el dibujo.", pic: `<div class="read-word">${esc(w)}</div>`, ok: k, fact: `Pone «${WORDS[k].es}».`,
+      opts: opts.map((x) => ({ k: x, html: animalPic(x), label: WORDS[x].es })) };
+  }
+  if (kind === "letra") {
+    const first = UP(WORDS[k].es[0]).normalize("NFD")[0], pool = "AEIOUMPSLTNRCBDFGV".split("").filter((x) => x !== first).sort(() => Math.random() - 0.5);
+    const opts = [first, pool[0], pool[1]].sort(() => Math.random() - 0.5);
+    return { ask: `¿Con qué letra empieza «${WORDS[k].es}»?`, say: `¿Con qué letra empieza ${WORDS[k].es}?`, pic: `<div class="qpic">${animalPic(k)}</div>`, ok: first, fact: `«${w}» empieza por ${first}.`,
+      opts: opts.map((x) => ({ k: x, html: `<span class="read-letter">${x}</span>`, label: x })) };
+  }
+  const opts = [k, ...others(2, (x) => Math.abs(WORDS[x].es.length - WORDS[k].es.length) <= 3)].sort(() => Math.random() - 0.5);
+  return { ask: "¿Qué palabra es?", say: "¿Qué palabra es? Lee las tres.", pic: `<div class="qpic">${animalPic(k)}</div>`, ok: k, wide: true, fact: `Es «${WORDS[k].es}».`,
+    opts: opts.map((x) => ({ k: x, html: `<span class="read-opt">${esc(UP(WORDS[x].es))}</span>`, label: WORDS[x].es })) };
+}
+
+// Emociones: una situación y cómo se siente el animal; después, una idea que ayuda
+const FEEL_SIT = {
+  e_happy: ["{Q} va a ver a su abuela.", "{Q} ha terminado un puzle muy difícil.", "{Q} recibe un regalo.", "{Q} juega con sus amigos en el parque."],
+  e_sad: ["{Q} ha perdido su juguete favorito.", "{Q} tiene que despedirse de un amigo.", "Se ha roto el dibujo que hizo {q}."],
+  e_angry: ["{Q} estaba haciendo una torre y alguien la ha tirado.", "{Q} quería el columpio y se lo han quitado."],
+  e_tired: ["{Q} ha corrido muchísimo y ya es de noche.", "{Q} se ha levantado muy, muy temprano."],
+  e_scared: ["{Q} oye un trueno muy fuerte.", "{Q} entra en una habitación muy oscura."],
+  e_surprised: ["{Q} abre una caja y sale un muñeco de un salto.", "{Q} mira por la ventana y ve un arcoíris enorme."],
+};
+const FEEL_TIP = {
+  e_happy: "¡Qué bien! La alegría se puede compartir con una sonrisa o un abrazo.",
+  e_sad: "Estar triste está bien. Ayuda pedir un abrazo o contárselo a alguien.",
+  e_angry: "Enfadarse es normal. Ayuda respirar hondo como el elefante y contar hasta 5.",
+  e_tired: "Cuando estamos cansados, toca descansar un poquito.",
+  e_scared: "Cuando tenemos miedo, ayuda ir con un adulto y respirar despacio.",
+  e_surprised: "¡Sorpresa! A veces pasan cosas que no esperábamos.",
+};
+function feelQ(last) {
+  const e = pick(Object.keys(FEEL_SIT)), who = pick(ANIMAL_KEYS), fem = ["cow", "sheep"].includes(who) ? 1 : 0;
+  const art = fem ? "la" : "el", name = `${art} ${WORDS[who].es}`;
+  let t = pick(FEEL_SIT[e]);
+  if (t === last) t = pick(FEEL_SIT[e]);
+  const text = t.replace("{Q}", cap(name)).replace("{q}", name);
+  const lab = (x) => cap(PH_FEEL[x].es[fem]);
+  const opts = [e, ...Object.keys(FEEL_SIT).filter((x) => x !== e).sort(() => Math.random() - 0.5).slice(0, 2)].sort(() => Math.random() - 0.5);
+  return { ask: `${text} ¿Cómo se siente?`, say: `${text} ¿Cómo se siente? ¿${listSay(opts.map(lab))}?`, tpl: t,
+    pic: `<div class="ph-scene"><span class="ph-pic">${animalPic(who)}</span></div>`, ok: e, fact: FEEL_TIP[e],
+    opts: opts.map((x) => ({ k: x, html: `<span class="feel-opt">${animalPic(x)}<b>${esc(lab(x))}</b></span>`, label: lab(x) })) };
+}
 let R = null, roundsToday = 0;
 // Una pregunta de cualquier materia con la misma forma: { ask, pic, opts:[{k, html, label}], ok, fact, say }
 function roundQ(sub) {
+  if (sub === "lectura") return { ...readQ(R && R.q && R.q.ok), sub };
+  if (sub === "emociones") return { ...feelQ(R && R.q && R.q.tpl), sub };
   if (sub === "idiomas") {
     const lang = S.lang.cur, Ln = LANGS[lang], last = R && R.q && R.q.ok;
     const { k, opts: ks } = pickWordQ(last);
@@ -1987,7 +2063,7 @@ function roundQ(sub) {
   for (let i = 0; i < 8; i++) { const t = topic === "mezcla" ? pick(Object.keys(gens)) : topic; q = gens[t](); if (q.ask !== last) break; }
   return { ...q, sub, say: `${q.say || q.ask} ¿${listSay(q.opts.map((o) => o.label))}?` };
 }
-const roundSubsOn = () => ROUND_SUBS.filter(([id]) => secOn(id));
+const roundSubsOn = () => ROUND_SUBS.filter(([id]) => ROUND_FLAG[id] ? !!S.settings[ROUND_FLAG[id]] : secOn(id));
 function startRound(sub) {
   const subs = roundSubsOn().map(([id]) => id);
   if (!subs.length) return;
@@ -2014,7 +2090,7 @@ function roundAnswer(k) {
     if (!q.wrong.length) {
       R.first++;
       if (q.sub === "idiomas") { S.lang.hits[q.lang] = (S.lang.hits[q.lang] || 0) + 1; noteHit(q.ok, q.lang); }
-      else S.study[q.sub].hits++;
+      else { S.study[q.sub] = S.study[q.sub] || { hits: 0 }; S.study[q.sub].hits = (S.study[q.sub].hits || 0) + 1; }
       save();
     }
     chime("hi");
@@ -2156,16 +2232,71 @@ function renderCode() {
     </section>`;
 }
 
+// =================== Ordena la historia ===================
+// Escenas de la vida diaria y de la granja en desorden: se tocan en orden (primero, después, al final).
+const SEQS = [
+  { t: "Lavarse los dientes", s: [["🪥", "Poner pasta en el cepillo"], ["😁", "Cepillar los dientes"], ["💧", "Enjuagar la boca"]] },
+  { t: "Plantar una flor", s: [["🌰", "Poner la semilla en la tierra"], ["🚿", "Regar"], ["🌱", "Sale una plantita"], ["🌻", "Crece la flor"]] },
+  { t: "Del huevo a la gallina", s: [["🥚", "Un huevo"], ["🐣", "El pollito sale del huevo"], ["🐥", "El pollito crece"], ["🐔", "Ya es una gallina"]] },
+  { t: "Mi día", s: [["🌅", "Despertarse"], ["🍽️", "Comer"], ["🌙", "Dormir"]] },
+  { t: "Vestirse", s: [["🩲", "Ponerse la ropa interior"], ["👕", "Ponerse la camiseta"], ["👟", "Ponerse los zapatos"]] },
+  { t: "La lluvia", s: [["☁️", "Llegan las nubes"], ["🌧️", "Llueve"], ["🌈", "Sale el arcoíris"]] },
+  { t: "Hacer un bocadillo", s: [["🍞", "Coger el pan"], ["🧀", "Poner el queso"], ["🥪", "¡Bocadillo listo!"]] },
+  { t: "Hickory Dickory Dock", s: [["🐭", "El ratón sube por el reloj"], ["🕐", "El reloj da la una"], ["🏃", "El ratón baja corriendo"]] },
+  { t: "La mariposa", s: [["🥚", "Un huevo en una hoja"], ["🐛", "Sale una oruga"], ["🦋", "La oruga se convierte en mariposa"]] },
+  { t: "El tractor trabaja", s: [["🚜", "El tractor ara la tierra"], ["🌾", "Crece el trigo"], ["🍞", "Con el trigo se hace pan"]] },
+  { t: "Bañarse", s: [["🛁", "Llenar la bañera"], ["🧼", "Enjabonarse"], ["🧺", "Secarse con la toalla"]] },
+];
+let SQ = null;
+function newSeq() {
+  const last = SQ && SQ.i;
+  let i; do { i = Math.floor(Math.random() * SEQS.length); } while (i === last && SEQS.length > 1);
+  const n = SEQS[i].s.length;
+  let order; do { order = [...Array(n).keys()].sort(() => Math.random() - 0.5); } while (order.every((x, j) => x === j));
+  SQ = { open: true, i, order, placed: [], wrongAt: null, solved: false };
+}
+const seqWords = (n, j) => j === 0 ? "Primero" : j === n - 1 ? "Al final" : n > 3 && j === 1 ? "Después" : "Luego";
+function seqTap(j) {
+  if (!SQ || SQ.solved) return;
+  const sq = SEQS[SQ.i];
+  if (j === SQ.placed.length) {
+    SQ.placed.push(j); SQ.wrongAt = null; chime("pop");
+    if (SQ.placed.length === sq.s.length) {
+      SQ.solved = true; S.code = S.code || { level: 1, wins: 0 }; S.study.seqs = (S.study.seqs || 0) + 1;
+      if (S.study.seqs % 3 === 0) { S.cheese += 1; S.earned += 1; setTimeout(() => toast("¡3 historias ordenadas! +1 quesito"), 900); }
+      save(); chime("hi"); render();
+      say(`¡Muy bien! ${sq.s.map((x, k) => `${seqWords(sq.s.length, k)}, ${x[1].toLowerCase()}.`).join(" ")}`, true);
+      $(".win")?.scrollIntoView({ block: "nearest", behavior: animOn() ? "smooth" : "auto" });
+      return;
+    }
+    say(sq.s[j][1], true);
+  } else { SQ.wrongAt = j; say(SQ.placed.length === 0 ? "¿Qué pasa primero?" : "Casi. ¿Qué pasa ahora?", true); }
+  render();
+}
+function renderSeq() {
+  const sq = SEQS[SQ.i], n = sq.s.length;
+  const slots = sq.s.map((_, j) => { const got = SQ.placed[j] !== undefined; return `<div class="sq-slot ${got ? "full" : ""}"><small>${seqWords(n, j)}</small>${got ? `<span class="sq-e">${sq.s[j][0]}</span><span class="sq-t">${esc(sq.s[j][1])}</span>` : '<span class="sq-e">?</span>'}</div>`; }).join("");
+  const cards = SQ.order.map((j) => `<button class="sq-card ${SQ.placed.includes(j) ? "used" : ""} ${SQ.wrongAt === j ? "shake" : ""}" data-sqtap="${j}" ${SQ.placed.includes(j) || SQ.solved ? "disabled" : ""} aria-label="${esc(sq.s[j][1])}"><span class="sq-e">${sq.s[j][0]}</span><span class="sq-t">${esc(sq.s[j][1])}</span></button>`).join("");
+  return `${header()}
+    <section class="card idi" aria-labelledby="sqT">
+      <div class="row" style="justify-content:space-between"><h2 id="sqT" ${sayA(`Ordena la historia: ${sq.t}`)}>🔢 ${esc(sq.t)}</h2><button class="soft-btn" data-sqexit>Salir</button></div>
+      <p class="small" style="margin:0">Toca las escenas en orden: ¿qué pasa primero?</p>
+      <div class="sq-slots" style="--n:${n}">${slots}</div>
+      ${SQ.solved ? `<div class="win" role="status"><div class="burst">${esc(pick(PRAISE))}</div><button class="big-btn" data-sqnext>Otra historia →</button></div>` : `<div class="sq-cards">${cards}</div>`}
+    </section>`;
+}
+
 function renderAprender() {
+  if (SQ && SQ.open) return renderSeq();
   if (CG && CG.open) return renderCode();
   const subs = roundSubsOn();
   if (!R || !subs.length) {
-    const cards = subs.map(([id, ico, name]) => `<button class="rcard" data-round="${id}"><span class="i">${ico}</span><b>${name}</b><small>${id === "idiomas" ? esc(LANGS[S.lang.cur].name) : id === "mates" ? `hasta ${S.settings.mathMax}` : "el mundo"}</small></button>`).join("");
+    const cards = subs.map(([id, ico, name]) => `<button class="rcard" data-round="${id}"><span class="i">${ico}</span><b>${name}</b><small>${id === "idiomas" ? esc(LANGS[S.lang.cur].name) : id === "mates" ? `hasta ${S.settings.mathMax}` : id === "geo" ? "el mundo" : id === "lectura" ? "letras y palabras" : "¿cómo se siente?"}</small></button>`).join("");
     return `${header()}
       <section class="card idi" aria-labelledby="apT">
         <div class="row" style="justify-content:space-between"><h2 id="apT" ${sayA("Aprender")}>🎯 Aprender</h2><span class="cheese-count" ${sayA(`Tienes ${S.cheese} quesitos`)}>${SVG.cheese}${S.cheese}</span></div>
         <p class="lead" ${sayA("Elige una ronda. Son pocas preguntas y el ratón sube hasta el reloj.")}>Elige una ronda: ${S.settings.roundLen || 5} preguntas y el ratón sube hasta el reloj. Al llegar, ¡DONG! y un quesito.</p>
-        ${subs.length || S.settings.codeGame ? `<div class="rcards">${cards}${subs.length > 1 ? '<button class="rcard" data-round="mezcla"><span class="i">🎲</span><b>Sorpresa</b><small>de todo un poco</small></button>' : ""}${S.settings.codeGame ? `<button class="rcard" data-cgopen><span class="i">🐭</span><b>Programa al ratón</b><small>nivel ${codeData().level}</small></button>` : ""}</div>`
+        ${subs.length || S.settings.codeGame || S.settings.seqGame ? `<div class="rcards">${cards}${subs.length > 1 ? '<button class="rcard" data-round="mezcla"><span class="i">🎲</span><b>Sorpresa</b><small>de todo un poco</small></button>' : ""}${S.settings.seqGame ? '<button class="rcard" data-sqopen><span class="i">🔢</span><b>Ordena la historia</b><small>primero, después…</small></button>' : ""}${S.settings.codeGame ? `<button class="rcard" data-cgopen><span class="i">🐭</span><b>Programa al ratón</b><small>nivel ${codeData().level}</small></button>` : ""}</div>`
           : '<p class="small">Ahora mismo no hay materias encendidas. Un adulto puede encenderlas en 🔒 Adultos › Ajustes.</p>'}
         ${roundsToday >= 3 ? `<p class="rtip" ${sayA("Ya has hecho muchas rondas. ¿Y si descansamos un poco?")}>🐘 Ya llevas ${roundsToday} rondas. ¡Qué bien! ¿Un descanso? <button class="soft-btn" data-calm>Sí, a descansar</button></p>` : ""}
       </section>`;
@@ -2495,7 +2626,7 @@ document.addEventListener("click", (e) => {
   }
   const d = b.dataset;
   if (d.view) { adult = false; view = d.view; render(); window.scrollTo(0, 0); if (d.view === "geo" || d.view === "mates") { newStudyQ(d.view); render(); say(QS[d.view].say); return; }
-    if (d.view === "idiomas") { newQ(); render(); say("Idiomas"); if (S.lang.mode === "oir") setTimeout(() => speakWord(Q.k), 900); return; } if (d.view === "aprender") { R = null; if (CG) { CG.running = false; CG.open = false; } }
+    if (d.view === "idiomas") { newQ(); render(); say("Idiomas"); if (S.lang.mode === "oir") setTimeout(() => speakWord(Q.k), 900); return; } if (d.view === "aprender") { R = null; SQ = null; if (CG) { CG.running = false; CG.open = false; } }
     say({ hoy: "Hoy", granja: "Mi granja", premios: "Mis premios", aprender: "Aprender", cancion: "Mi canción del reloj" }[d.view] || "");
     if (d.view !== "cancion") songStop(); return; }
   // Tractor: cosechar y personalizar
@@ -2539,6 +2670,9 @@ document.addEventListener("click", (e) => {
   }
   if (d.songplay !== undefined) { const x = S.songs[Number(d.songplay)]; if (x) { Object.assign(songDraft(), x); save(); window.scrollTo(0, 0); songPlay(x); } return; }
   if (d.songdel !== undefined) { const i = Number(d.songdel); if (SONG.delAsk === i) { S.songs.splice(i, 1); SONG.delAsk = null; save(); } else SONG.delAsk = i; render(); return; }
+  if ("sqopen" in d || "sqnext" in d) { newSeq(); render(); window.scrollTo(0, 0); say(`Ordena la historia: ${SEQS[SQ.i].t}. ¿Qué pasa primero?`, true); return; }
+  if (d.sqtap !== undefined) return seqTap(Number(d.sqtap));
+  if ("sqexit" in d) { SQ = null; render(); window.scrollTo(0, 0); return; }
   if ("cgopen" in d) { newCodeLevel(); render(); window.scrollTo(0, 0); say("Programa al ratón. Pon flechas para llevarlo al quesito.", true); return; }
   if (d.cgadd) { if (CG && !CG.running && CG.prog.length < 10) { if (CG.bump || CG.msg) { CG.pos = [...CG.start]; CG.bump = false; CG.msg = ""; CG.step = -1; } CG.prog.push(d.cgadd); chime("pop"); render(); say(DIRS[d.cgadd][3], true); } return; }
   if ("cgback" in d) { if (CG && !CG.running) { CG.prog.pop(); CG.pos = [...CG.start]; CG.bump = false; CG.msg = ""; CG.step = -1; render(); } return; }
@@ -2668,6 +2802,9 @@ document.addEventListener("change", (e) => {
   else if (id === "sVoiceName") S.settings.voiceName = e.target.value;
   else if (id === "sRate") S.settings.rate = Number(e.target.value);
   else if (id === "sSong") S.settings.songChance = Number(e.target.value);
+  else if (id === "sReadGame") S.settings.readGame = e.target.checked;
+  else if (id === "sFeelGame") S.settings.feelGame = e.target.checked;
+  else if (id === "sSeqGame") S.settings.seqGame = e.target.checked;
   else if (id === "sCodeGame") S.settings.codeGame = e.target.checked;
   else if (id === "sLangPhrases") S.settings.langPhrases = e.target.checked;
   else if (id === "sLangTopics") { S.settings.langTopics = e.target.checked; Q = null; }
