@@ -163,6 +163,49 @@ body.no-anim .tour-spot { animation: none; transition: none; }
 .file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
 /* Secciones apagadas: su botón no se ve */
 #nav button[hidden] { display: none !important; }
+/* Mi canción del reloj */
+.mysong { position: relative; overflow: hidden; display: flex; justify-content: center; align-items: flex-end; gap: 0; height: 336px; margin: 6px auto 0; max-width: 360px; }
+.mysong-clock { position: relative; width: 170px; }
+.mysong-clock .clock-svg { width: 170px; }
+.mysong-clock .mouse-sing { display: none; }
+.mysong-who { position: absolute; left: calc(50% + 60px); bottom: 6px; width: 76px; transition: transform 1.2s ease; }
+.mysong-who > svg { width: 100%; height: auto; display: block; }
+.mysong-who .zz, .mysong-who .bub { position: absolute; top: -26px; left: 50%; transform: translateX(-50%); font-family: var(--font-display); font-weight: 800; font-size: 20px; white-space: nowrap; opacity: 0; transition: opacity 0.4s; background: #fff; border-radius: 14px; padding: 2px 8px; border: 2px solid var(--line); }
+.mysong-who .zz { background: none; border: 0; font-size: 26px; }
+.mysong-dong, .mysong-crack { position: absolute; left: 50%; top: 14%; transform: translateX(-50%); font-family: var(--font-display); font-size: 34px; font-weight: 800; color: var(--barn); opacity: 0; transition: opacity 0.3s; }
+.mysong-crack { top: 18%; font-size: 52px; }
+/* Línea 2: lo que hace (sube, rompe, baila, duerme, salta) */
+.mysong[data-line="1"] .mysong-who, .mysong[data-line="2"] .mysong-who { transform: translate(-58px, -205px); }
+.mysong.act-broke[data-line="1"] .mysong-who, .mysong.act-broke[data-line="2"] .mysong-who { transform: translate(-96px, -170px); }
+.mysong.act-broke[data-line="1"] .mysong-crack, .mysong.act-broke[data-line="2"] .mysong-crack, .mysong.act-broke[data-line="3"] .mysong-crack, .mysong.act-broke[data-line="4"] .mysong-crack { opacity: 1; }
+.mysong.act-broke[data-line="1"] .mysong-clock { animation: shake 0.5s 1s 2; }
+.mysong.act-dance[data-line="1"] .mysong-who > svg, .mysong.act-dance[data-line="2"] .mysong-who > svg { animation: songDance 0.6s ease-in-out infinite alternate; }
+.mysong.act-jump[data-line="1"] .mysong-who > svg, .mysong.act-jump[data-line="2"] .mysong-who > svg { animation: songJump 0.5s ease-in-out infinite alternate; }
+.mysong.act-sleep[data-line="1"] .zz, .mysong.act-sleep[data-line="2"] .zz { opacity: 1; }
+.mysong[data-line="2"] .mysong-dong { opacity: 1; }
+.mysong[data-line="2"] .mysong-clock { animation: ring 0.35s ease 6; }
+/* Línea 4: el final */
+.mysong[data-line="3"] .mysong-who, .mysong[data-line="4"] .mysong-who, .mysong[data-line="5"] .mysong-who { transform: translate(-58px, -205px); }
+.mysong.end-down[data-line="3"] .mysong-who, .mysong.end-down[data-line="4"] .mysong-who, .mysong.end-down[data-line="5"] .mysong-who { transform: translate(0, 0); }
+.mysong.end-fly[data-line="3"] .mysong-who, .mysong.end-fly[data-line="4"] .mysong-who, .mysong.end-fly[data-line="5"] .mysong-who { transform: translate(40px, -360px); opacity: 0.2; transition: transform 2.4s ease-in, opacity 2.4s; }
+.mysong.end-fly[data-line="3"] .bub.fly, .mysong.end-hello[data-line="3"] .bub.hello, .mysong.end-hello[data-line="4"] .bub.hello, .mysong.end-laugh[data-line="3"] .bub.laugh, .mysong.end-laugh[data-line="4"] .bub.laugh, .mysong.end-cheese[data-line="3"] .bub.cheese, .mysong.end-cheese[data-line="4"] .bub.cheese, .mysong.end-cheese[data-line="5"] .bub.cheese { opacity: 1; }
+.mysong.end-laugh[data-line="3"] .mysong-who > svg { animation: songDance 0.3s ease-in-out infinite alternate; }
+.mysong-who .bub.fly { background: none; border: 0; font-size: 30px; top: -34px; }
+@keyframes songDance { from { transform: rotate(-10deg); } to { transform: rotate(10deg); } }
+@keyframes songJump { from { transform: translateY(0); } to { transform: translateY(-22px); } }
+.mysong-lines { margin: 8px auto 0; padding: 0; list-style: none; text-align: center; font-family: var(--font-display); font-size: clamp(19px, 3vw, 24px); line-height: 1.35; max-width: 520px; }
+.mysong-lines li { opacity: 0.45; transition: opacity 0.3s, color 0.3s; }
+.mysong:not(.playing) + .mysong-lines li, .mysong-lines li.now { opacity: 1; }
+.mysong-lines li.now { color: var(--barn); }
+.song-pick { margin-top: 14px; }
+.song-pick h3 { margin: 0 0 6px; font-size: 18px; }
+.song-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.song-opts .soft-btn[aria-pressed="true"] { background: #eef6ea; outline: 3px solid var(--grass); }
+.song-animal { padding: 6px 10px; }
+.song-animal .sa { display: block; width: 52px; }
+.song-animal .sa svg { width: 100%; height: auto; display: block; }
+.song-num { min-width: 48px; font-size: 20px; font-weight: 800; }
+@media (prefers-reduced-motion: reduce) { .mysong-who { transition: none; } }
 /* Aprender: rondas cortas */
 .rcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-top: 14px; }
 .rcard { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 10px; border-radius: 22px; background: #fff4dc; border: 3px solid var(--ink, #3a2e2a); font: inherit; cursor: pointer; }
@@ -402,6 +445,7 @@ body { padding-top: 22px; }
 <nav class="nav" id="nav" aria-label="Secciones">
   <button data-view="hoy"><span class="i">🕰️</span>Hoy</button>
   <button data-view="aprender"><span class="i">🎯</span>Aprender</button>
+  <button data-view="cancion"><span class="i">🎬</span>Canción</button>
   <button data-view="granja"><span class="i">🌾</span>Mi granja</button>
   <button data-view="idiomas"><span class="i">🌍</span>Idiomas</button>
   <button data-view="geo"><span class="i">🗺️</span>Geografía</button>
@@ -480,6 +524,7 @@ const RESET = 2; // 2 = inicio de la prueba con la familia (todo a cero, Mi día
 // Las secciones nuevas que se añadan en el futuro deben empezar apagadas (on: false) hasta presentárselas al niño.
 const SECTIONS = [
   { id: "aprender", name: "🎯 Aprender (rondas cortas)", on: false },
+  { id: "cancion", name: "🎬 Mi canción del reloj", on: false },
   { id: "granja", name: "🌾 Mi granja", on: true },
   { id: "idiomas", name: "🌍 Idiomas", on: true },
   { id: "geo", name: "🗺️ Geografía", on: true },
@@ -703,12 +748,12 @@ const nowTask = () => todays().find((t) => t.status === "pending" || t.status ==
 const nextTask = () => { const l = todays().filter((t) => t.status === "pending" || t.status === "waiting"); return l[1]; };
 
 // =================== Vista del niño ===================
-function clockSvg(sing) {
+function clockSvg(sing, at) {
   const p = sing ? 0 : progress();
   // Reloj de pie de madera, como en la canción: el ratón sube por el lado derecho y, al acabar, se sienta arriba
   const top = p >= 1;
   const mx = top ? 86 : 150, my = top ? -40 : 352 - p * 318;
-  const d = new Date(), h = d.getHours() % 12, m = d.getMinutes();
+  const d = at || new Date(), h = d.getHours() % 12, m = d.getMinutes();
   const ha = (h + m / 60) * 30, ma = m * 6;
   const RN = S.settings.clockNums === "romano" ? ["XII", "I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "IX", "X", "XI"] : ["12", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11"];
   return `<svg class="clock-svg" viewBox="0 -44 220 456" ${sayA(`${horaDicha()}. ${clockSay()}`)} role="img" aria-label="El ratón ha subido ${Math.round(p * 100)} por ciento del reloj">
@@ -1325,7 +1370,7 @@ function render() {
   if (!adult && view !== "hoy" && !secOn(view)) view = "hoy";
   for (const b of document.querySelectorAll("#nav [data-view]")) b.hidden = b.dataset.view !== "hoy" && !secOn(b.dataset.view);
   const app = $("#app");
-  app.innerHTML = adult ? renderAdult() : view === "granja" ? renderGranja() : view === "idiomas" ? renderIdiomas() : view === "aprender" ? renderAprender() : view === "geo" || view === "mates" ? renderStudy(view) : view === "premios" ? renderPremios() : renderHoy();
+  app.innerHTML = adult ? renderAdult() : view === "granja" ? renderGranja() : view === "idiomas" ? renderIdiomas() : view === "aprender" ? renderAprender() : view === "cancion" ? renderCancion() : view === "geo" || view === "mates" ? renderStudy(view) : view === "premios" ? renderPremios() : renderHoy();
   for (const b of document.querySelectorAll("#nav [data-view]")) b.setAttribute("aria-current", !adult && b.dataset.view === view ? "page" : "false");
   cancelAnimationFrame(farmRAF);
   if (!adult && view === "granja") startFarm();
@@ -2009,6 +2054,107 @@ function renderAprender() {
     </section>`;
 }
 
+// =================== Mi canción del reloj ===================
+// El niño inventa su versión de Hickory Dickory Dock eligiendo quién, qué hace, la hora y el final, y la ve cantada.
+const SONG_WHO = ANIMAL_KEYS.map((k) => ({ k, es: WORDS[k].es, en: WORDS[k].en, art: ["vaca", "oveja"].includes(WORDS[k].es) ? "la" : "el" }));
+const SONG_ACT = [
+  { k: "up", ico: "⬆️", es: "subió al reloj", en: "ran up the clock" },
+  { k: "broke", ico: "💥", es: "rompió el reloj", en: "broke the clock" },
+  { k: "dance", ico: "💃", es: "bailó sobre el reloj", en: "danced on the clock" },
+  { k: "sleep", ico: "😴", es: "se durmió en el reloj", en: "fell asleep on the clock" },
+  { k: "jump", ico: "🦘", es: "saltó sobre el reloj", en: "jumped on the clock" },
+];
+const SONG_END = [
+  { k: "down", ico: "⬇️", es: "bajó corriendo", en: "ran down" },
+  { k: "fly", ico: "🎈", es: "salió volando", en: "flew away" },
+  { k: "hello", ico: "👋", es: "dijo ¡hola!", en: "said hello" },
+  { k: "laugh", ico: "😂", es: "se rió sin parar", en: "laughed and laughed" },
+  { k: "cheese", ico: "🧀", es: "se comió un quesito", en: "ate some cheese" },
+];
+const EN_NUM = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+const songDraft = () => (S.songDraft = S.songDraft || { who: "elephant", act: "broke", n: 1, end: "down", lang: "en" });
+const dot = (t) => /[!?]$/.test(t) ? t : t + ".";
+function songLines(g) {
+  const w = SONG_WHO.find((x) => x.k === g.who), a = SONG_ACT.find((x) => x.k === g.act), e = SONG_END.find((x) => x.k === g.end);
+  return g.lang === "en"
+    ? ["Hickory dickory dock,", `the ${w.en} ${a.en}.`, `The clock struck ${EN_NUM[g.n]},`, `the ${w.en} ${e.en}.`, "Hickory dickory dock!"]
+    : ["Hickory dickory dock,", `${w.art} ${w.es} ${a.es}.`, g.n === 1 ? "El reloj dio la una," : `El reloj dio las ${g.n},`, dot(`${w.art} ${w.es} ${e.es}`), "¡Hickory dickory dock!"];
+}
+const songTitle = (g) => { const w = SONG_WHO.find((x) => x.k === g.who), a = SONG_ACT.find((x) => x.k === g.act); const t = `${w.art} ${w.es} ${a.es}`; return t[0].toUpperCase() + t.slice(1); };
+// Cantar una línea en inglés o en español; avisa al acabar (o a los 4 s si el aparato no tiene voz)
+function singLine(text, lang, done) {
+  let fin = false;
+  const go = () => { if (!fin) { fin = true; done(); } };
+  const t = setTimeout(go, 4200);
+  SONG.timers.push(t);
+  if (!S.settings.voice) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text.replace(/[¡!]/g, ""));
+    const v = lang === "en" ? langVoice("en") : bestVoice();
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = lang === "en" ? "en-GB" : "es-ES";
+    u.rate = 0.8; u.pitch = 1.15;
+    u.onend = () => { clearTimeout(t); SONG.timers.push(setTimeout(go, 350)); };
+    speechSynthesis.speak(u);
+  } catch {}
+}
+let SONG = { playing: false, timers: [], line: -1, g: null };
+function songStop() { SONG.timers.forEach(clearTimeout); SONG.timers = []; if (SONG.playing) { try { speechSynthesis.cancel(); } catch {} } SONG.playing = false; SONG.line = -1; }
+function songPlay(g) {
+  songStop();
+  SONG = { playing: true, timers: [], line: -1, g: { ...g } };
+  render();
+  const lines = songLines(g);
+  const step = (i) => {
+    if (!SONG.playing) return;
+    SONG.line = i;
+    const stage = $(".mysong");
+    if (!stage) return songStop();
+    stage.dataset.line = i;
+    document.querySelectorAll(".mysong-lines li").forEach((li, j) => li.classList.toggle("now", j === i));
+    if (i >= lines.length) { SONG.playing = false; stage.classList.add("done"); chime("trumpet"); return; }
+    if (i === 2) {
+      // El reloj da la hora: tantas campanadas como el número (más rápidas si son muchas)
+      const gap = g.n > 6 ? 260 : 420;
+      for (let b = 0; b < g.n; b++) SONG.timers.push(setTimeout(() => chime("bong"), 200 + b * gap));
+      SONG.timers.push(setTimeout(() => singLine(lines[i], g.lang, () => step(i + 1)), 300 + g.n * gap));
+      return;
+    }
+    if (i === 1 && g.act === "broke") SONG.timers.push(setTimeout(() => chime("pop"), 900));
+    if (i === 3 && g.end === "cheese") SONG.timers.push(setTimeout(() => chime("coin"), 900));
+    singLine(lines[i], g.lang, () => step(i + 1));
+  };
+  SONG.timers.push(setTimeout(() => step(0), 400));
+}
+function renderCancion() {
+  const g = songDraft(), playing = SONG.g && (SONG.playing || SONG.line >= 0) ? SONG.g : null, show = playing || g;
+  const lines = songLines(show);
+  const at = new Date(2026, 0, 1, show.n, 0);
+  const pick4 = (title, key, list, label) => `<div class="song-pick"><h3>${title}</h3><div class="song-opts">${list.map((x) => `<button class="soft-btn ${key === "who" ? "song-animal" : ""}" aria-pressed="${g[key] === x.k}" data-song="${key}:${x.k}" aria-label="${esc(label(x))}">${key === "who" ? `<span class="sa">${animalPic(x.k)}</span>` : x.ico + " "}${key === "who" ? "" : esc(label(x))}</button>`).join("")}</div></div>`;
+  const stage = `<div class="mysong act-${show.act} end-${show.end} ${playing ? "playing" : ""}" data-line="${playing ? SONG.line : -1}">
+      <div class="mysong-clock">${clockSvg(true, at)}<div class="mysong-dong">¡DONG!</div><div class="mysong-crack" aria-hidden="true">💥</div></div>
+      <div class="mysong-who" aria-hidden="true">${animalPic(show.who)}<span class="zz">💤</span><span class="bub hello">¡Hola! 👋</span><span class="bub laugh">¡Ja, ja!</span><span class="bub cheese">🧀</span><span class="bub fly">🎈</span></div>
+    </div>
+    <ol class="mysong-lines" lang="${show.lang === "en" ? "en" : "es"}">${lines.map((l, i) => `<li class="${playing && SONG.line === i ? "now" : ""}">${esc(l)}</li>`).join("")}</ol>`;
+  const saved = (S.songs || []).map((x, i) => `<div class="day-item"><span style="width:40px;flex:none">${animalPic(x.who)}</span><div class="t">${esc(songTitle(x))}<small>${x.lang === "en" ? "en inglés" : "en español"} · a las ${x.n}</small></div><button class="soft-btn" data-songplay="${i}" aria-label="Cantar">▶</button><button class="soft-btn" data-songdel="${i}" aria-label="Borrar">${SONG.delAsk === i ? "¿Borrar?" : "🗑"}</button></div>`).join("");
+  return `${header()}
+    <section class="card idi" aria-labelledby="soT">
+      <div class="row" style="justify-content:space-between"><h2 id="soT" ${sayA("Mi canción del reloj. Inventa tu canción.")}>🎬 Mi canción del reloj</h2>
+        <div class="row"><button class="soft-btn" aria-pressed="${g.lang === "en"}" data-song="lang:en">🇬🇧 English</button><button class="soft-btn" aria-pressed="${g.lang === "es"}" data-song="lang:es">🇪🇸 Español</button></div></div>
+      ${stage}
+      <div class="row" style="justify-content:center;margin:10px 0">
+        <button class="big-btn" data-songgo>${SONG.playing ? "⏹ Parar" : "▶ ¡Cantar mi canción!"}</button>
+        <button class="soft-btn" data-songrand>🎲 Sorpresa</button>
+        <button class="soft-btn" data-songsave>💾 Guardar</button>
+      </div>
+      ${pick4("1. ¿Quién?", "who", SONG_WHO, (x) => x.es)}
+      ${pick4("2. ¿Qué hizo?", "act", SONG_ACT, (x) => x.es)}
+      <div class="song-pick"><h3>3. ¿Qué hora dio el reloj?</h3><div class="song-opts">${Array.from({ length: 12 }, (_, i) => i + 1).map((n) => `<button class="soft-btn song-num" aria-pressed="${g.n === n}" data-song="n:${n}">${n}</button>`).join("")}</div></div>
+      ${pick4("4. ¿Y al final?", "end", SONG_END, (x) => x.es)}
+      ${saved ? `<h3 style="margin:16px 0 6px">🎵 Mis canciones</h3><div class="day-list">${saved}</div>` : ""}
+    </section>`;
+}
+
 function renderIdiomas() {
   const L = S.lang, lang = L.cur, Ln = LANGS[lang];
   if (!Q) newQ();
@@ -2094,7 +2240,8 @@ document.addEventListener("click", (e) => {
   const d = b.dataset;
   if (d.view) { adult = false; view = d.view; render(); window.scrollTo(0, 0); if (d.view === "geo" || d.view === "mates") { newStudyQ(d.view); render(); say(QS[d.view].say); return; }
     if (d.view === "idiomas") { newQ(); render(); say("Idiomas"); if (S.lang.mode === "oir") setTimeout(() => speakWord(Q.k), 900); return; } if (d.view === "aprender") R = null;
-    say({ hoy: "Hoy", granja: "Mi granja", premios: "Mis premios", aprender: "Aprender" }[d.view] || ""); return; }
+    say({ hoy: "Hoy", granja: "Mi granja", premios: "Mis premios", aprender: "Aprender", cancion: "Mi canción del reloj" }[d.view] || "");
+    if (d.view !== "cancion") songStop(); return; }
   // Tractor: cosechar y personalizar
   if ("harvest" in d) return startHarvest();
   if ("video" in d) return videoSheet(false);
@@ -2111,6 +2258,24 @@ document.addEventListener("click", (e) => {
   if (d.stopic) { S.study[view].topic = d.stopic; save(); newStudyQ(view); render(); say(QS[view].say); return; }
   if (d.sans) return studyAnswer(view, d.sans);
   if ("ssay" in d) return say(QS[view].say, true);
+  if (d.song) {
+    const [key, val] = d.song.split(":"), g = songDraft();
+    g[key] = key === "n" ? Number(val) : val;
+    songStop(); save(); render();
+    const lab = key === "who" ? WORDS[val].es : key === "act" ? SONG_ACT.find((x) => x.k === val).es : key === "end" ? SONG_END.find((x) => x.k === val).es : key === "n" ? `las ${val}` : val === "en" ? "en inglés" : "en español";
+    say(lab, true);
+    return;
+  }
+  if ("songgo" in d) { if (SONG.playing) { songStop(); render(); } else songPlay(songDraft()); return; }
+  if ("songrand" in d) { const g = songDraft(); g.who = pick(SONG_WHO).k; g.act = pick(SONG_ACT).k; g.end = pick(SONG_END).k; g.n = 1 + Math.floor(Math.random() * 12); save(); songPlay(g); return; }
+  if ("songsave" in d) {
+    const g = songDraft(); S.songs = S.songs || [];
+    if (S.songs.some((x) => x.who === g.who && x.act === g.act && x.n === g.n && x.end === g.end && x.lang === g.lang)) { toast("Esa canción ya está guardada"); return; }
+    S.songs.unshift({ who: g.who, act: g.act, n: g.n, end: g.end, lang: g.lang });
+    S.songs = S.songs.slice(0, 20); save(); render(); chime("coin"); toast("¡Canción guardada!"); return;
+  }
+  if (d.songplay !== undefined) { const x = S.songs[Number(d.songplay)]; if (x) { Object.assign(songDraft(), x); save(); window.scrollTo(0, 0); songPlay(x); } return; }
+  if (d.songdel !== undefined) { const i = Number(d.songdel); if (SONG.delAsk === i) { S.songs.splice(i, 1); SONG.delAsk = null; save(); } else SONG.delAsk = i; render(); return; }
   if (d.round) return startRound(d.round);
   if (d.rans !== undefined) return roundAnswer(d.rans);
   if ("rnext" in d) return roundNext();
@@ -2299,6 +2464,7 @@ const TOUR = [
   { sel: "[data-mood]", t: "¿Cómo estoy?", d: "Para decir cómo se siente (contento, nervioso, enfadado o cansado) con dibujos." },
   { sel: '#nav [data-view="hoy"]', t: "🕰️ Hoy", d: "La pantalla principal con el reloj y las tareas del día." },
   { sel: '#nav [data-view="aprender"]', t: "🎯 Aprender", d: "Rondas cortas de idiomas, geografía o mates: pocas preguntas, el ratón sube hasta el reloj y a mitad hay una pausa para moverse." },
+  { sel: '#nav [data-view="cancion"]', t: "🎬 Mi canción del reloj", d: "Inventa su propia versión de Hickory Dickory Dock (quién, qué hace, la hora y el final), la ve cantada en inglés o en español y la guarda." },
   { sel: '#nav [data-view="granja"]', t: "🌾 Mi granja", d: "Con los quesitos crece su granja: elefantes, vacas, ovejas… El tractor solo se despierta para cosechar cuando ha terminado las tareas." },
   { sel: '#nav [data-view="idiomas"]', t: "🌍 Idiomas", d: "Animales en inglés, alemán, italiano y chino. Escucha cómo se dicen, elige la respuesta y puede probar a decirlos él." },
   { sel: '#nav [data-view="geo"]', t: "🗺️ Geografía", d: "Capitales, continentes, banderas y animales del mundo. Las preguntas no se acaban nunca y fallar no tiene castigo." },
