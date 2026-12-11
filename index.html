@@ -1470,6 +1470,29 @@ const ART = {
     ${tube("M-39 -20 A23 23 0 0 1 7 -20", body, 4)}
     <g data-part="wheelF" data-pivot="22 -10"><circle cx="22" cy="-10" r="11" fill="#3a3340" ${ol()}/><circle cx="22" cy="-10" r="8.8" fill="none" stroke="#5e5466" stroke-width="3" stroke-dasharray="3 3"/><circle cx="22" cy="-10" r="5" fill="${rim}" ${ol(1.4)}/><path d="M22 -14 v8 M18 -10 h8" stroke="${OL}" stroke-width="1.4"/></g>`; },
 };
+// Volumen «de videojuego»: cada forma con contorno pasa de color plano a un degradado con luz arriba a la izquierda
+// y sombra abajo. Los degradados se crean una vez por color en un <svg> invisible y los usan todos los dibujos.
+let SH_DEFS = null;
+const SH_DONE = new Set();
+const mixHex = (c, t, k) => { const a = parseInt(c.slice(1), 16), b = parseInt(t.slice(1), 16); const ch = (s) => Math.round(((a >> s) & 255) * (1 - k) + ((b >> s) & 255) * k); return "#" + [16, 8, 0].map((s) => ch(s).toString(16).padStart(2, "0")).join(""); };
+function shadeId(c) {
+  c = c.toLowerCase();
+  const id = "sh" + c.slice(1);
+  if (SH_DONE.has(id)) return id;
+  if (!SH_DEFS) {
+    const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    s.setAttribute("aria-hidden", "true");
+    s.style.cssText = "position:absolute;width:0;height:0;overflow:hidden";
+    s.innerHTML = "<defs></defs>";
+    (document.body || document.documentElement).appendChild(s);
+    SH_DEFS = s.firstChild;
+  }
+  SH_DEFS.insertAdjacentHTML("beforeend", `<radialGradient id="${id}" cx="0.36" cy="0.3" r="0.85" fx="0.3" fy="0.22"><stop offset="0" stop-color="${mixHex(c, "#ffffff", 0.42)}"/><stop offset="0.5" stop-color="${c}"/><stop offset="1" stop-color="${mixHex(c, "#3b2836", 0.22)}"/></radialGradient>`);
+  SH_DONE.add(id);
+  return id;
+}
+const shadeArt = (svg) => svg.replace(/<(ellipse|circle|rect|path|polygon)\b[^>]*>/g, (tag) => tag.includes(`stroke="${OL}"`) ? tag.replace(/fill="(#[0-9a-fA-F]{6})"/, (_, c) => `fill="url(#${shadeId(c)})"`) : tag);
+for (const k of Object.keys(ART)) { const f = ART[k]; ART[k] = (o) => shadeArt(f(o)); }
 const NAMES = { elephant: "Mi elefante", mama: "Mamá elefante", cow: "Vaca", sheep: "Oveja", chick: "Pollito", pig: "Cerdito", horse: "Caballo", tractor: "Mi tractor" };
 const SOUNDS = { elephant: "¡Tuuuu!", mama: "¡Tuuu!", cow: "¡Muuu!", sheep: "¡Beee!", chick: "¡Pío pío!", pig: "¡Oink!", horse: "¡Hiiii!", tractor: "¡Mec mec!" };
 for (const [, k, n, s] of FARM_MORE) { NAMES[k] = n; SOUNDS[k] = s; }
@@ -2367,7 +2390,7 @@ function drawnFace(emo, who) {
 const animalPic = (k) => /^e_/.test(k) ? personFace(k, faceWho(k)) : WORDS[k] && WORDS[k].c ? `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8c14 0 20 10 30 14s14 16 10 28 2 22-10 30-22 14-34 12-24-6-30-18S6 52 10 38 24 16 32 12s8-4 18-4z" fill="${WORDS[k].c}" stroke="#2e3a48" stroke-width="4"/><ellipse cx="36" cy="32" rx="10" ry="6" fill="#fff" opacity=".45"/></svg>`
   : WORDS[k] && WORDS[k].n ? numPic(WORDS[k].n)
   : WORDS[k] && WORDS[k].e ? `<svg viewBox="0 0 100 100" aria-hidden="true"><text x="50" y="76" font-size="72" text-anchor="middle">${WORDS[k].e}</text></svg>`
-  : k === "mouse" ? SVG.mouse : `<svg viewBox="${PIC_VB[k] || "-50 -92 112 98"}" aria-hidden="true">${ART[k]({})}</svg>`;
+  : k === "mouse" ? shadeArt(SVG.mouse) : `<svg viewBox="${PIC_VB[k] || "-50 -92 112 98"}" aria-hidden="true">${ART[k]({})}</svg>`;
 function numPic(n) {
   const dots = Array.from({ length: n }, (_, i) => `<circle cx="${20 + (i % 5) * 15}" cy="${i < 5 ? 78 : 94}" r="6" fill="#f5b83d" stroke="#2e3a48" stroke-width="2"/>`).join("");
   return `<svg viewBox="0 0 100 104" aria-hidden="true"><text x="50" y="58" font-size="56" font-weight="800" text-anchor="middle" fill="#2e3a48" font-family="system-ui, sans-serif">${n}</text>${dots}</svg>`;
