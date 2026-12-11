@@ -163,6 +163,34 @@ body.no-anim .tour-spot { animation: none; transition: none; }
 .file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
 /* Secciones apagadas: su botón no se ve */
 #nav button[hidden] { display: none !important; }
+/* Aprender: rondas cortas */
+.rcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-top: 14px; }
+.rcard { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 10px; border-radius: 22px; background: #fff4dc; border: 3px solid var(--ink, #3a2e2a); font: inherit; cursor: pointer; }
+.rcard .i { font-size: 44px; line-height: 1; }
+.rcard b { font-family: var(--font-display); font-size: 22px; }
+.rcard small { opacity: 0.75; }
+.rtip { margin: 16px 0 0; padding: 12px; border-radius: 16px; background: #e8f4ff; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rbar { position: relative; display: flex; align-items: center; gap: 8px; margin: 12px 0 18px; padding: 30px 0 0; }
+.rtrack { flex: 1; display: flex; gap: 6px; }
+.rstep { flex: 1; height: 14px; border-radius: 8px; background: #eadfcd; }
+.rstep.on { background: #f5b83d; }
+.rmouse { position: absolute; top: -4px; width: 40px; height: 40px; margin-left: -6px; transition: left 0.9s ease; }
+.rclock { font-size: 40px; line-height: 1; }
+.rclock.ring { animation: ring 0.35s ease 4; }
+.rmove, .rend { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 10px 0; }
+.rmove h2, .rend h2 { margin: 0; }
+.rmove-i { font-size: 96px; line-height: 1; animation: pop 0.6s ease both; }
+.rend .burst { font-family: var(--font-display); font-size: 44px; color: var(--barn); animation: pop 0.6s ease both; }
+.rtimer { width: min(320px, 80%); height: 12px; border-radius: 8px; background: #eadfcd; overflow: hidden; }
+.rtimer span { display: block; height: 100%; width: 100%; background: #7cc36e; transform-origin: left; animation: rtimer 12s linear forwards; }
+@keyframes rtimer { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+/* Móvil estrecho con muchas secciones: botones más pequeños y el candado sin texto */
+@media (max-width: 440px) {
+  body #nav button { font-size: 10px; letter-spacing: -0.2px; padding: 5px 0; }
+  body #nav button .i { font-size: 20px; }
+  body #nav .adult { font-size: 0; flex: 0 0 30px; }
+  body #nav .adult .i { font-size: 18px; }
+}
 /* PIN de adultos */
 .pin-sheet { width: min(400px, 100%); gap: 10px; }
 .pin-lock { font-size: 40px; line-height: 1; }
@@ -373,6 +401,7 @@ body { padding-top: 22px; }
 <div class="wrap" id="app"></div>
 <nav class="nav" id="nav" aria-label="Secciones">
   <button data-view="hoy"><span class="i">🕰️</span>Hoy</button>
+  <button data-view="aprender"><span class="i">🎯</span>Aprender</button>
   <button data-view="granja"><span class="i">🌾</span>Mi granja</button>
   <button data-view="idiomas"><span class="i">🌍</span>Idiomas</button>
   <button data-view="geo"><span class="i">🗺️</span>Geografía</button>
@@ -450,6 +479,7 @@ const RESET = 2; // 2 = inicio de la prueba con la familia (todo a cero, Mi día
 // Secciones que los adultos pueden encender o apagar («Hoy» y «Adultos» están siempre).
 // Las secciones nuevas que se añadan en el futuro deben empezar apagadas (on: false) hasta presentárselas al niño.
 const SECTIONS = [
+  { id: "aprender", name: "🎯 Aprender (rondas cortas)", on: false },
   { id: "granja", name: "🌾 Mi granja", on: true },
   { id: "idiomas", name: "🌍 Idiomas", on: true },
   { id: "geo", name: "🗺️ Geografía", on: true },
@@ -460,7 +490,7 @@ const secOn = (id) => { const sec = SECTIONS.find((x) => x.id === id); if (!sec)
 function seed() {
   return {
     v: 1, reset: RESET, name: "", actor: "Mamá",
-    settings: { sound: false, voice: true, anim: true, hardDay: false, autoRead: true, voiceName: "", rate: 0.82, songChance: 0.25, mathMax: 10, geoLevel: "facil", pin: DEFAULT_PIN, tapSound: true, hourChime: true, clockNums: "arabe", showTime: true, sections: {} },
+    settings: { sound: false, voice: true, anim: true, hardDay: false, autoRead: true, voiceName: "", rate: 0.82, songChance: 0.25, mathMax: 10, geoLevel: "facil", pin: DEFAULT_PIN, tapSound: true, hourChime: true, clockNums: "arabe", showTime: true, sections: {}, roundLen: 5, moveBreaks: true },
     tractor: { body: "#b8604a", rim: "#efc25a", owned: [], on: {} },
     harvested: null,
     cheese: 0, earned: 0, board: 0, boardSize: 5,
@@ -1261,6 +1291,8 @@ function renderAdult() {
       <label>Números del reloj<select id="sNums"><option value="arabe" ${S.settings.clockNums !== "romano" ? "selected" : ""}>1, 2, 3… (para aprender la hora)</option><option value="romano" ${S.settings.clockNums === "romano" ? "selected" : ""}>Romanos (I, II, III…)</option></select></label>
       <label class="switch">Hora escrita debajo del reloj<input type="checkbox" id="sShowTime" ${S.settings.showTime ? "checked" : ""}></label>
       <button class="soft-btn" data-soundtest>🔔 Probar los sonidos</button>
+      <label>Aprender: preguntas por ronda<select id="sRoundLen">${[3, 5, 8].map((n) => `<option value="${n}" ${n === S.settings.roundLen ? "selected" : ""}>${n}${n === 5 ? " (recomendado)" : ""}</option>`).join("")}</select></label>
+      <label class="switch">Aprender: pausa para moverse a mitad de ronda<input type="checkbox" id="sMoveBreaks" ${S.settings.moveBreaks ? "checked" : ""}></label>
       <label>Mates: números hasta<select id="sMathMax">${[10, 20, 100].map((n) => `<option value="${n}" ${n === S.settings.mathMax ? "selected" : ""}>${n}${n === 10 ? " (para empezar)" : ""}</option>`).join("")}</select></label>
       <label>Geografía: países<select id="sGeo"><option value="facil" ${S.settings.geoLevel === "facil" ? "selected" : ""}>Los más conocidos</option><option value="todos" ${S.settings.geoLevel === "todos" ? "selected" : ""}>Todos</option></select></label>
       <button class="soft-btn" data-tour>🧭 Ver la guía otra vez</button>
@@ -1292,10 +1324,11 @@ function render() {
   if (!adult && view !== "hoy" && !secOn(view)) view = "hoy";
   for (const b of document.querySelectorAll("#nav [data-view]")) b.hidden = b.dataset.view !== "hoy" && !secOn(b.dataset.view);
   const app = $("#app");
-  app.innerHTML = adult ? renderAdult() : view === "granja" ? renderGranja() : view === "idiomas" ? renderIdiomas() : view === "geo" || view === "mates" ? renderStudy(view) : view === "premios" ? renderPremios() : renderHoy();
+  app.innerHTML = adult ? renderAdult() : view === "granja" ? renderGranja() : view === "idiomas" ? renderIdiomas() : view === "aprender" ? renderAprender() : view === "geo" || view === "mates" ? renderStudy(view) : view === "premios" ? renderPremios() : renderHoy();
   for (const b of document.querySelectorAll("#nav [data-view]")) b.setAttribute("aria-current", !adult && b.dataset.view === view ? "page" : "false");
   cancelAnimationFrame(farmRAF);
   if (!adult && view === "granja") startFarm();
+  if (!adult && view === "aprender") roundPaint();
   // Al cambiar la tarea de ahora, la voz la lee sola (si está activado)
   const n = nowTask();
   if (!adult && view === "hoy" && n && S.settings.autoRead && render.lastNow !== n.id) { render.lastNow = n.id; setTimeout(() => say(`Ahora toca: ${n.title}`), 1600); }
@@ -1757,6 +1790,141 @@ function renderStudy(sub) {
     </section>`;
 }
 
+// =================== Aprender: rondas cortas ===================
+// Pocas preguntas seguidas, el ratón sube por una escalera hasta el reloj y al llegar: ¡DONG! y un quesito.
+// A mitad de ronda, una pausa para moverse. Fallar nunca resta: la opción se apaga y se prueba otra.
+const MOVES = [
+  ["🦘", "¡Salta como un canguro 5 veces!"],
+  ["🐘", "Camina como un elefante: pisa fuerte, pom, pom, pom."],
+  ["🦒", "Estírate muy alto, como una jirafa. ¡Más alto!"],
+  ["🕰️", "Mueve los brazos como las agujas del reloj: arriba, abajo, una vuelta."],
+  ["🐭", "Corre de puntillas en tu sitio, como un ratón. ¡Rápido y sin ruido!"],
+  ["👏", "Da 5 palmadas: una, dos, tres, cuatro, cinco."],
+  ["🎈", "Respira hondo como un globo: coge aire… y suéltalo despacio. Otra vez."],
+  ["🚜", "Haz de tractor: brum, brum. Gira el volante a un lado y al otro."],
+  ["🐘", "Haz la trompa del elefante con el brazo y salúdame con ella."],
+];
+const ROUND_SUBS = [["idiomas", "🌍", "Idiomas"], ["geo", "🗺️", "Geografía"], ["mates", "🔢", "Mates"]];
+let R = null, roundsToday = 0;
+// Una pregunta de cualquier materia con la misma forma: { ask, pic, opts:[{k, html, label}], ok, fact, say }
+function roundQ(sub) {
+  if (sub === "idiomas") {
+    const lang = S.lang.cur, Ln = LANGS[lang], last = R && R.q && R.q.ok;
+    const pool = WKEYS.filter((k) => k !== last), k = pick(pool);
+    const others = WKEYS.filter((x) => x !== k).sort(() => Math.random() - 0.5).slice(0, 2);
+    const ask = `¿Cómo se dice «${WORDS[k].es}» en ${Ln.name.toLowerCase()}?`;
+    return { sub, ask, say: ask, pic: animalPic(k), ok: k, wide: true, lang, fact: `${WORDS[k].es} = ${WORDS[k][lang]}`,
+      opts: [k, ...others].sort(() => Math.random() - 0.5).map((x) => ({ k: x, html: wordHtml(x, lang), label: WORDS[x][lang] })) };
+  }
+  const gens = sub === "mates" ? MATH : GEO, topic = S.study[sub].topic, last = R && R.q && R.q.ask;
+  let q;
+  for (let i = 0; i < 8; i++) { const t = topic === "mezcla" ? pick(Object.keys(gens)) : topic; q = gens[t](); if (q.ask !== last) break; }
+  return { ...q, sub, say: `${q.say || q.ask} ¿${listSay(q.opts.map((o) => o.label))}?` };
+}
+const roundSubsOn = () => ROUND_SUBS.filter(([id]) => secOn(id));
+function startRound(sub) {
+  const subs = roundSubsOn().map(([id]) => id);
+  if (!subs.length) return;
+  const n = [3, 5, 8].includes(S.settings.roundLen) ? S.settings.roundLen : 5;
+  R = { mix: sub === "mezcla", sub, subs, n, done: 0, first: 0, shownP: 0, phase: "q", moveAt: S.settings.moveBreaks && n >= 3 ? Math.ceil(n / 2) : -1 };
+  roundNext();
+}
+function roundNext() {
+  if (R.done >= R.n) return roundEnd();
+  if (R.done === R.moveAt && R.phase !== "move" && !R.moved) { R.phase = "move"; R.moved = true; R.move = pick(MOVES); render(); window.scrollTo(0, 0); say(`¡Pausa para moverse! ${R.move[1]}`); return; }
+  R.phase = "q";
+  R.q = { ...roundQ(R.mix ? pick(R.subs) : R.sub), wrong: [], solved: false };
+  render();
+  window.scrollTo(0, 0);
+  say(R.q.say);
+}
+function roundAnswer(k) {
+  const q = R && R.q;
+  if (!q || q.solved) return;
+  if (k === q.ok) {
+    q.solved = true;
+    q.praise = pick(PRAISE);
+    R.done++;
+    if (!q.wrong.length) {
+      R.first++;
+      if (q.sub === "idiomas") S.lang.hits[q.lang] = (S.lang.hits[q.lang] || 0) + 1;
+      else S.study[q.sub].hits++;
+      save();
+    }
+    chime("hi");
+    render();
+    if (q.sub === "idiomas") speakWord(q.ok, q.lang); else say(`${q.praise} ${q.fact}`, true);
+    $(".win")?.scrollIntoView({ block: "nearest", behavior: animOn() ? "smooth" : "auto" });
+  } else {
+    q.wrong.push(k);
+    render();
+    say(pick(TRYAGAIN), true);
+  }
+}
+function roundEnd() {
+  R.phase = "end";
+  roundsToday++;
+  S.cheese += 1; S.earned += 1;
+  S.study.rounds = (S.study.rounds || 0) + 1;
+  save();
+  render();
+  window.scrollTo(0, 0);
+  setTimeout(() => chime("dong"), 300);
+  setTimeout(() => chime("coin"), 1300);
+  say(`¡Dong! ¡El ratón ha llegado al reloj! Has ganado un quesito${nm()}.`);
+}
+// La escalera del ratón: tantos peldaños como preguntas, el reloj arriba del todo
+function roundBar() {
+  const steps = Array.from({ length: R.n }, (_, i) => `<span class="rstep ${i < R.done ? "on" : ""}"></span>`).join("");
+  return `<div class="rbar" role="img" aria-label="Llevas ${R.done} de ${R.n}"><div class="rtrack">${steps}</div><div class="rmouse" style="left:${rLeft(R.shownP)}">${SVG.mouse}</div><div class="rclock ${R.done >= R.n ? "ring" : ""}">🕰️</div></div>`;
+}
+// Después de pintar, el ratón se desliza del peldaño anterior al nuevo
+const rLeft = (p) => `calc((100% - 92px) * ${p.toFixed(3)})`;
+function roundPaint() {
+  const m = $(".rmouse");
+  if (!m || !R) return;
+  const to = R.done / R.n;
+  if (to === R.shownP) return;
+  R.shownP = to;
+  m.getBoundingClientRect();
+  requestAnimationFrame(() => { m.style.left = rLeft(to); });
+  if (to < 1) setTimeout(() => chime("squeak"), animOn() ? 500 : 0);
+}
+function renderAprender() {
+  const subs = roundSubsOn();
+  if (!R || !subs.length) {
+    const cards = subs.map(([id, ico, name]) => `<button class="rcard" data-round="${id}"><span class="i">${ico}</span><b>${name}</b><small>${id === "idiomas" ? esc(LANGS[S.lang.cur].name) : id === "mates" ? `hasta ${S.settings.mathMax}` : "el mundo"}</small></button>`).join("");
+    return `${header()}
+      <section class="card idi" aria-labelledby="apT">
+        <div class="row" style="justify-content:space-between"><h2 id="apT" ${sayA("Aprender")}>🎯 Aprender</h2><span class="cheese-count" ${sayA(`Tienes ${S.cheese} quesitos`)}>${SVG.cheese}${S.cheese}</span></div>
+        <p class="lead" ${sayA("Elige una ronda. Son pocas preguntas y el ratón sube hasta el reloj.")}>Elige una ronda: ${S.settings.roundLen || 5} preguntas y el ratón sube hasta el reloj. Al llegar, ¡DONG! y un quesito.</p>
+        ${subs.length ? `<div class="rcards">${cards}${subs.length > 1 ? '<button class="rcard" data-round="mezcla"><span class="i">🎲</span><b>Sorpresa</b><small>de todo un poco</small></button>' : ""}</div>`
+          : '<p class="small">Ahora mismo no hay materias encendidas. Un adulto puede encenderlas en 🔒 Adultos › Ajustes.</p>'}
+        ${roundsToday >= 3 ? `<p class="rtip" ${sayA("Ya has hecho muchas rondas. ¿Y si descansamos un poco?")}>🐘 Ya llevas ${roundsToday} rondas. ¡Qué bien! ¿Un descanso? <button class="soft-btn" data-calm>Sí, a descansar</button></p>` : ""}
+      </section>`;
+  }
+  let body;
+  if (R.phase === "move") {
+    body = `<div class="rmove" role="status"><div class="rmove-i" aria-hidden="true">${R.move[0]}</div><h2 ${sayA(R.move[1])}>¡Pausa para moverse!</h2><p class="lead">${esc(R.move[1])}</p><div class="rtimer" aria-hidden="true"><span></span></div><button class="big-btn" data-rnext>¡Hecho! →</button></div>`;
+  } else if (R.phase === "end") {
+    body = `<div class="rend" role="status"><div style="width:140px;height:140px">${SVG.elephant("happy")}</div><div class="burst">¡DONG!</div><h2>¡El ratón ha llegado al reloj!</h2>
+      <p class="lead">+1 quesito${R.first ? ` · ⭐ ${R.first} a la primera` : ""}</p>
+      <div class="row" style="justify-content:center"><button class="big-btn" data-round="${R.mix ? "mezcla" : R.sub}">Otra ronda</button><button class="soft-btn" data-rexit>Volver</button></div></div>`;
+  } else {
+    const q = R.q;
+    const opts = q.opts.map((o) => { const no = q.wrong.includes(o.k), yes = q.solved && o.k === q.ok; return `<button class="opt ${/^\d+$/.test(o.k) ? "num" : ""} ${no ? "no" : ""} ${yes ? "yes" : ""}" data-rans="${esc(o.k)}" ${no || q.solved ? "disabled" : ""} aria-label="${esc(o.label)}">${o.html}</button>`; }).join("");
+    const win = q.solved ? `<div class="win" role="status"><div class="burst">${esc(q.praise)}</div><p class="fact">${esc(q.fact)}</p><button class="big-btn" data-rnext>${R.done >= R.n ? "¡Al reloj! 🕰️" : "Siguiente →"}</button></div>` : "";
+    body = `<div class="q">${q.pic ? `<div class="spic">${q.pic}</div>` : ""}<p>${esc(q.ask)}</p><button class="soft-btn" data-rsay>🔊 Escuchar la pregunta</button></div>
+      <div class="opts ${q.opts.length === 2 ? "two" : ""} ${q.wide ? "wide" : ""}">${opts}</div>${win}`;
+  }
+  return `${header()}
+    <section class="card idi" aria-labelledby="apT">
+      <div class="row" style="justify-content:space-between"><h2 id="apT">🎯 ${R.mix ? "Ronda sorpresa" : "Ronda de " + ROUND_SUBS.find(([id]) => id === R.sub)[2]}</h2>${R.phase !== "end" ? '<button class="soft-btn" data-rexit>Salir</button>' : ""}</div>
+      ${roundBar()}
+      ${body}
+    </section>`;
+}
+
 function renderIdiomas() {
   const L = S.lang, lang = L.cur, Ln = LANGS[lang];
   if (!Q) newQ();
@@ -1840,7 +2008,8 @@ document.addEventListener("click", (e) => {
   }
   const d = b.dataset;
   if (d.view) { adult = false; view = d.view; render(); window.scrollTo(0, 0); if (d.view === "geo" || d.view === "mates") { newStudyQ(d.view); render(); say(QS[d.view].say); return; }
-    if (d.view === "idiomas") { newQ(); render(); say("Idiomas"); if (S.lang.mode === "oir") setTimeout(() => speakWord(Q.k), 900); return; } say({ hoy: "Hoy", granja: "Mi granja", premios: "Mis premios" }[d.view] || ""); return; }
+    if (d.view === "idiomas") { newQ(); render(); say("Idiomas"); if (S.lang.mode === "oir") setTimeout(() => speakWord(Q.k), 900); return; } if (d.view === "aprender") R = null;
+    say({ hoy: "Hoy", granja: "Mi granja", premios: "Mis premios", aprender: "Aprender" }[d.view] || ""); return; }
   // Tractor: cosechar y personalizar
   if ("harvest" in d) return startHarvest();
   if ("video" in d) return videoSheet(false);
@@ -1856,6 +2025,11 @@ document.addEventListener("click", (e) => {
   if (d.stopic) { S.study[view].topic = d.stopic; save(); newStudyQ(view); render(); say(QS[view].say); return; }
   if (d.sans) return studyAnswer(view, d.sans);
   if ("ssay" in d) return say(QS[view].say, true);
+  if (d.round) return startRound(d.round);
+  if (d.rans !== undefined) return roundAnswer(d.rans);
+  if ("rnext" in d) return roundNext();
+  if ("rsay" in d) { if (R && R.q) say(R.q.say, true); return; }
+  if ("rexit" in d) { R = null; render(); window.scrollTo(0, 0); return; }
   if ("snext" in d) { newStudyQ(view); render(); say(QS[view].say); window.scrollTo({ top: $(".idi").offsetTop - 8, behavior: "auto" }); return; }
   if (d.golang) { S.lang.cur = d.golang; S.lang.mode = "aprender"; view = "idiomas"; save(); newQ(); render(); window.scrollTo(0, 0); say(`Vamos a aprender ${LANGS[d.golang].name.toLowerCase()}`, true); return; }
   if ("videotest" in d) return videoSheet(true);
@@ -1973,6 +2147,8 @@ document.addEventListener("change", (e) => {
   else if (id === "sVoiceName") S.settings.voiceName = e.target.value;
   else if (id === "sRate") S.settings.rate = Number(e.target.value);
   else if (id === "sSong") S.settings.songChance = Number(e.target.value);
+  else if (id === "sRoundLen") S.settings.roundLen = Number(e.target.value);
+  else if (id === "sMoveBreaks") S.settings.moveBreaks = e.target.checked;
   else if (id === "sMathMax") { S.settings.mathMax = Number(e.target.value); QS.mates = null; }
   else if (id === "sGeo") { S.settings.geoLevel = e.target.value; QS.geo = null; }
   else return;
@@ -2035,6 +2211,7 @@ const TOUR = [
   { sel: ".calm-btn", t: "🐘 Necesito un descanso", d: "Abre un rincón de calma con respiración guiada. Pedir un descanso siempre está bien y también cuenta como logro." },
   { sel: "[data-mood]", t: "¿Cómo estoy?", d: "Para decir cómo se siente (contento, nervioso, enfadado o cansado) con dibujos." },
   { sel: '#nav [data-view="hoy"]', t: "🕰️ Hoy", d: "La pantalla principal con el reloj y las tareas del día." },
+  { sel: '#nav [data-view="aprender"]', t: "🎯 Aprender", d: "Rondas cortas de idiomas, geografía o mates: pocas preguntas, el ratón sube hasta el reloj y a mitad hay una pausa para moverse." },
   { sel: '#nav [data-view="granja"]', t: "🌾 Mi granja", d: "Con los quesitos crece su granja: elefantes, vacas, ovejas… El tractor solo se despierta para cosechar cuando ha terminado las tareas." },
   { sel: '#nav [data-view="idiomas"]', t: "🌍 Idiomas", d: "Animales en inglés, alemán, italiano y chino. Escucha cómo se dicen, elige la respuesta y puede probar a decirlos él." },
   { sel: '#nav [data-view="geo"]', t: "🗺️ Geografía", d: "Capitales, continentes, banderas y animales del mundo. Las preguntas no se acaban nunca y fallar no tiene castigo." },
