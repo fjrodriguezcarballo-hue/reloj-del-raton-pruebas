@@ -237,6 +237,42 @@ body.no-anim .tour-spot { animation: none; transition: none; }
 .cg-winbtns .big-btn { width: min(320px, 100%); }
 .cg-mine { display: inline-flex; gap: 4px; }
 @media (prefers-reduced-motion: reduce) { .cg-mouse { transition: none; } }
+/* Tiempo de juegos */
+.play-info { margin: 8px 0 0; padding: 10px 12px; border-radius: 16px; background: #eef6ea; display: grid; gap: 6px; }
+.play-info.out { background: #eef0fb; font-weight: 700; text-align: center; }
+.play-info small { opacity: 0.75; }
+.play-bar { height: 12px; border-radius: 999px; background: #fff; overflow: hidden; border: 2px solid #c9dcbb; }
+.play-bar i { display: block; height: 100%; background: var(--grass); border-radius: 999px; transition: width 0.9s linear; }
+.play-mini { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; }
+.play-mini .play-bar { flex: 1; height: 10px; }
+.rcards.games.off { opacity: 0.45; filter: grayscale(0.6); }
+.rcard.game { background: #f1ecfb; }
+.rest-top { display: flex; align-items: center; gap: 14px; }
+.rest-ele { width: 110px; flex: 0 0 110px; }
+.rest h2 { margin: 0; }
+/* Parejas */
+.mm-grid { display: grid; grid-template-columns: repeat(var(--c), minmax(0, 1fr)); gap: 8px; width: min(440px, 100%); margin: 12px auto; }
+.mm-card { aspect-ratio: 3 / 4; border-radius: 14px; border: 3px solid var(--ink); background: #ffe7a8; display: grid; place-items: center; padding: 4px; cursor: pointer; font: inherit; color: var(--ink); min-width: 0; }
+.mm-card.up { background: #fff; animation: mmFlip 0.25s ease; }
+.mm-card.ok { border-color: var(--grass); background: #eef6ea; }
+.mm-back { font-size: clamp(26px, 8vw, 40px); opacity: 0.8; }
+.mm-pic { width: 86%; display: block; }
+.mm-pic svg { width: 100%; height: auto; display: block; }
+.mm-word { font-weight: 800; font-size: clamp(13px, 3.6vw, 18px); line-height: 1.15; text-align: center; overflow-wrap: anywhere; display: grid; gap: 2px; }
+.mm-word small { font-weight: 600; font-size: 0.75em; opacity: 0.75; }
+@keyframes mmFlip { from { transform: scaleX(0.2); } to { transform: none; } }
+body.no-anim .mm-card.up { animation: none; }
+body.no-anim .ec-pad { transition: none; }
+/* Eco de la granja */
+.ec-msg { text-align: center; font-weight: 800; font-size: 20px; margin: 10px 0 4px; min-height: 28px; }
+.ec-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: min(400px, 100%); margin: 8px auto; }
+.ec-pad { aspect-ratio: 1; border-radius: 24px; border: 4px solid var(--ink); background: var(--bg); display: grid; place-items: center; align-content: center; gap: 4px; padding: 8px; cursor: pointer; font: inherit; color: var(--ink); transition: transform 0.15s, box-shadow 0.15s, filter 0.15s; }
+.ec-pad:disabled { cursor: default; opacity: 1; }
+.ec-pic { width: 62%; display: block; }
+.ec-pic svg { width: 100%; height: auto; display: block; }
+.ec-pad b { font-size: 18px; }
+.ec-pad.lit { transform: scale(1.06); box-shadow: 0 0 0 6px var(--cheese), 0 0 26px var(--cheese); filter: brightness(1.08); }
+@media (prefers-reduced-motion: reduce) { .ec-pad { transition: none; } .ec-pad.lit { transform: none; } .mm-card.up { animation: none; } .play-bar i { transition: none; } }
 /* Frases */
 .ph-scene { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 14px 0 6px; }
 .ph-pic { width: 96px; display: block; }
@@ -639,7 +675,7 @@ const secOn = (id) => { const sec = SECTIONS.find((x) => x.id === id); if (!sec)
 function seed() {
   return {
     v: 1, reset: RESET, name: "", actor: "Mamá",
-    settings: { sound: false, voice: true, anim: true, hardDay: false, autoRead: true, voiceName: "", rate: 0.82, songChance: 0.25, mathMax: 10, geoLevel: "facil", pin: DEFAULT_PIN, tapSound: true, hourChime: true, clockNums: "arabe", showTime: true, sections: {}, roundLen: 5, moveBreaks: true, langTopics: true, langPhrases: true, codeGame: true, readGame: true, feelGame: true, seqGame: true, allOn1: true },
+    settings: { sound: false, voice: true, anim: true, hardDay: false, autoRead: true, voiceName: "", rate: 0.82, songChance: 0.25, mathMax: 10, geoLevel: "facil", pin: DEFAULT_PIN, tapSound: true, hourChime: true, clockNums: "arabe", showTime: true, sections: {}, roundLen: 5, moveBreaks: true, langTopics: true, langPhrases: true, codeGame: true, readGame: true, feelGame: true, seqGame: true, allOn1: true, memGame: true, echoGame: true, gameMins: 10, gameBonus: true },
     tractor: { body: "#b8604a", rim: "#efc25a", owned: [], on: {} },
     harvested: null,
     cheese: 0, earned: 0, board: 0, boardSize: 5,
@@ -842,6 +878,7 @@ function chime(kind) {
     else if (kind === "squeak") { tone(a, 900, t, 0.12, 0.05, "triangle", 1500); tone(a, 1000, t + 0.16, 0.14, 0.05, "triangle", 1800); }
     else if (kind === "climb") { [0, 0.22, 0.44, 0.66, 0.88].forEach((d, i) => tone(a, i % 2 ? 1500 : 1900, t + d, 0.04, 0.045, "square")); tone(a, 700, t + 0.2, 1.0, 0.045, "triangle", 1600); }
     else if (kind === "trumpet") { tone(a, 220, t, 0.7, 0.07, "sawtooth", 440); tone(a, 330, t + 0.05, 0.6, 0.04, "sawtooth", 600); }
+    else if (/^p\d$/.test(kind)) tone(a, [392, 494, 587, 698][+kind[1]], t, 0.4, 0.07, "triangle");
     else { [523, 659, 784, 1047].forEach((f, i) => tone(a, f, t + i * 0.07, 0.35, 0.06, "triangle")); }
   } catch {}
 }
@@ -1448,7 +1485,12 @@ function renderAdult() {
       <label class="switch">Aprender: «📖 Lectura» (leer palabras y primeras letras)<input type="checkbox" id="sReadGame" ${S.settings.readGame ? "checked" : ""}></label>
       <label class="switch">Aprender: «💛 Emociones» (¿cómo se siente? y qué ayuda)<input type="checkbox" id="sFeelGame" ${S.settings.feelGame ? "checked" : ""}></label>
       <label class="switch">Aprender: «🔢 Ordena la historia» (primero, después, al final)<input type="checkbox" id="sSeqGame" ${S.settings.seqGame ? "checked" : ""}></label>
-      <label class="switch">Aprender: «🐭 Programa al ratón» (flechas para llevarlo al quesito)<input type="checkbox" id="sCodeGame" ${S.settings.codeGame ? "checked" : ""}></label>
+      <label class="switch">Juegos: «🐭 Programa al ratón» (flechas para llevarlo al quesito)<input type="checkbox" id="sCodeGame" ${S.settings.codeGame ? "checked" : ""}></label>
+      <label class="switch">Juegos: «🃏 Parejas» (memoria; desde el nivel 3, dibujo + palabra en su idioma)<input type="checkbox" id="sMemGame" ${S.settings.memGame ? "checked" : ""}></label>
+      <label class="switch">Juegos: «🎶 Eco de la granja» (repetir lo que cantan los animales)<input type="checkbox" id="sEchoGame" ${S.settings.echoGame ? "checked" : ""}></label>
+      <label>Juegos: minutos por hora<select id="sGameMins">${[5, 10, 15, 20, 0].map((n) => `<option value="${n}" ${n === S.settings.gameMins ? "selected" : ""}>${n ? `${n} min${n === 10 ? " (recomendado)" : ""}` : "Sin límite"}</option>`).join("")}</select></label>
+      <label class="switch">Juegos: cada ronda o historia terminada da +2 min (hasta +10 por hora)<input type="checkbox" id="sGameBonus" ${S.settings.gameBonus ? "checked" : ""}></label>
+      <p class="small" style="margin:0">Juegos usados esta hora: ${Math.floor(play().used / 60)} min ${play().used % 60} s${play().bonus ? ` · regalo: +${play().bonus / 60} min` : ""}.</p>
       <label class="switch">Aprender: pausa para moverse a mitad de ronda<input type="checkbox" id="sMoveBreaks" ${S.settings.moveBreaks ? "checked" : ""}></label>
       <label>Mates: números hasta<select id="sMathMax">${[10, 20, 100].map((n) => `<option value="${n}" ${n === S.settings.mathMax ? "selected" : ""}>${n}${n === 10 ? " (para empezar)" : ""}</option>`).join("")}</select></label>
       <label>Geografía: países<select id="sGeo"><option value="facil" ${S.settings.geoLevel === "facil" ? "selected" : ""}>Los más conocidos</option><option value="todos" ${S.settings.geoLevel === "todos" ? "selected" : ""}>Todos</option></select></label>
@@ -2163,7 +2205,7 @@ function roundEnd() {
   roundsToday++;
   S.cheese += 1; S.earned += 1;
   S.study.rounds = (S.study.rounds || 0) + 1;
-  save();
+  save(); playBonus();
   render();
   window.scrollTo(0, 0);
   setTimeout(() => chime("dong"), 300);
@@ -2354,7 +2396,7 @@ function renderCode() {
   return `${header()}
     <section class="card idi" aria-labelledby="cgT">
       <div class="cg-head"><h2 id="cgT" ${sayA(`Programa ${H.al}. Pon flechas para llevarlo ${aTo(H.goalTxt)}.`)}>${H.ico} Programa ${H.al}</h2><button class="soft-btn" data-cgexit>Salir</button></div>
-      <div class="cg-sub"><span class="cg-lv">${g.custom ? "🛠️ Tu nivel" : `Nivel ${c.level}`}</span><div class="cg-heroes" role="group" aria-label="Personaje">${heroes}</div></div>
+      ${playMini()}<div class="cg-sub"><span class="cg-lv">${g.custom ? "🛠️ Tu nivel" : `Nivel ${c.level}`}</span><div class="cg-heroes" role="group" aria-label="Personaje">${heroes}</div></div>
       <div class="cg-board" style="--n:${g.n};--trail:'${H.trail}'">${cells}<div class="cg-mouse ${g.bump ? "shake" : ""} ${g.won ? "won" : ""}" style="left:${g.pos[0] * cell}%;top:${g.pos[1] * cell}%;width:${cell}%;height:${cell}%">${H.pic()}${g.won ? `<span class="cg-got">${H.goal()}</span>` : ""}</div></div>
       <div class="cg-prog" aria-label="Tu programa">${prog}</div>
       ${g.msg ? `<p class="cg-msg" role="status">${esc(g.msg)}</p>` : ""}
@@ -2369,6 +2411,185 @@ function renderCode() {
       ${loops ? '<p class="small cg-hint">🔁 repite la última flecha: ➡️×2, ➡️×3…</p>' : ""}`}
       <div class="cg-tools cg-foot"><button class="soft-btn" data-cgedit="new">🛠️ Crea tu nivel</button></div>
       ${g.won || !g.prog.length ? mineList() : ""}
+    </section>`;
+}
+
+// =================== Tiempo de juegos ===================
+// Los minijuegos (Programa al ratón, Parejas, Eco de la granja) tienen unos minutos por cada hora de reloj.
+// Cuando el reloj da la hora en punto, vuelven. Cada ronda o historia terminada regala +2 minutos (hasta +10).
+// Nunca se corta a mitad de nivel: se avisa al quedar 1 minuto y se cierra al terminar el nivel (o 2 min después).
+let PLAYREST = false;
+const playKey = () => { const d = new Date(); return d.toDateString() + " " + d.getHours(); };
+const play = () => { if (!S.play || S.play.k !== playKey()) S.play = { k: playKey(), used: 0, bonus: 0, warned: false }; return S.play; };
+const playLimit = () => (S.settings.gameMins || 0) * 60 + play().bonus;
+const playLeft = () => (S.settings.gameMins ? Math.max(0, playLimit() - play().used) : Infinity);
+const playOut = () => playLeft() <= 0;
+const nextHourTxt = () => { const h = (new Date().getHours() + 1) % 24; return `${h}:00`; };
+const nextHourSay = () => { const h = (new Date().getHours() + 1) % 12 || 12; return h === 1 ? "a la una" : `a las ${h}`; };
+const gameOpen = () => !!((CG && CG.open) || (MM && MM.open) || (EC && EC.open));
+function playBonus() {
+  if (!S.settings.gameMins || !S.settings.gameBonus) return;
+  const p = play();
+  if (p.bonus >= 600) return;
+  p.bonus += 120; p.warned = false; save();
+  setTimeout(() => toast("⏱️ +2 minutos de juegos"), 1800);
+}
+function playMini() {
+  if (!S.settings.gameMins) return "";
+  const left = playLeft(), pct = Math.round((left / Math.max(1, playLimit())) * 100);
+  return `<div class="play-mini" aria-label="Tiempo de juegos"><span>⏱️ <b>${Math.ceil(left / 60)}</b> min</span><div class="play-bar"><i style="width:${pct}%"></i></div></div>`;
+}
+function playInfo() {
+  if (!S.settings.gameMins) return "";
+  if (playOut()) return `<p class="play-info out" ${sayA(`Los juegos descansan. Vuelven ${nextHourSay()}.`)}>🌙 Los juegos descansan. Vuelven a las <b>${nextHourTxt()}</b>.</p>`;
+  const left = playLeft(), pct = Math.round((left / Math.max(1, playLimit())) * 100);
+  return `<div class="play-info" ${sayA(`Te quedan ${Math.ceil(left / 60)} minutos de juegos`)}><span>⏱️ Te quedan <b>${Math.ceil(left / 60)} min</b> de juegos esta hora</span><div class="play-bar"><i style="width:${pct}%"></i></div>${S.settings.gameBonus ? '<small>Cada ronda terminada: +2 min</small>' : ""}</div>`;
+}
+function closeGames() {
+  if (CG) { CG.running = false; CG.open = false; }
+  if (MM) MM.open = false;
+  ecStop(); if (EC) EC.open = false;
+  PLAYREST = true; save(); render(); window.scrollTo(0, 0);
+  chime("bong");
+  say(`¡Se acabó el tiempo de juegos${nm()}! Vuelven ${nextHourSay()}. Mientras, ¿aprendemos algo?`, true);
+}
+// Antes de empezar otro nivel: si ya no queda tiempo, a descansar
+const playGate = () => { if (S.settings.gameMins && playOut()) { closeGames(); return true; } return false; };
+function playTick() {
+  if (adult || view !== "aprender" || !gameOpen() || document.hidden || !S.settings.gameMins) return;
+  const p = play();
+  p.used++;
+  if (p.used % 15 === 0) save();
+  const left = playLeft();
+  if (left <= 60 && left > 0 && !p.warned) { p.warned = true; save(); toast("⏱️ Queda 1 minuto de juegos"); say("Queda un minuto de juegos. Termina este nivel con calma.", true); }
+  if (p.used >= playLimit() + 120) return closeGames();
+  const bar = $(".play-mini i"), txt = $(".play-mini b");
+  if (bar) bar.style.width = `${Math.round((left / Math.max(1, playLimit())) * 100)}%`;
+  if (txt) txt.textContent = Math.ceil(left / 60);
+}
+setInterval(playTick, 1000);
+function renderRest() {
+  const subj = [["idiomas", "🌍", "Idiomas"], ["geo", "🗺️", "Geografía"], ["mates", "🔢", "Mates"]].filter(([id]) => secOn(id));
+  return `${header()}
+    <section class="card idi rest" aria-labelledby="restT">
+      <div class="rest-top"><div class="rest-ele">${SVG.elephant("happy")}</div>
+      <div><h2 id="restT" ${sayA(`Los juegos descansan. Vuelven ${nextHourSay()}.`)}>🌙 ¡Los juegos descansan!</h2>
+      <p class="lead">Vuelven a las <b>${nextHourTxt()}</b>, cuando el reloj dé la hora. 🕰️</p></div></div>
+      <p ${sayA("Mientras, ¿aprendemos algo?")}><b>Mientras, ¿aprendemos algo?</b></p>
+      <div class="rcards subj">${subj.map(([id, i, n]) => `<button class="rcard subj" data-view="${id}"><span class="i">${i}</span><b>${n}</b></button>`).join("")}</div>
+      <div class="cg-go">${roundSubsOn().length > 1 ? '<button class="big-btn" data-round="mezcla">🎲 Una ronda sorpresa</button>' : ""}</div>
+      <div class="cg-tools"><button class="soft-btn" data-playok>Volver a Aprender</button></div>
+    </section>`;
+}
+
+// =================== Parejas ===================
+// Memoria: cartas boca abajo; se levantan de dos en dos. Desde el nivel 3, la pareja es dibujo + palabra en el idioma
+// que esté aprendiendo (y al levantarla la dice). Fallar no tiene castigo: las cartas se vuelven a tapar.
+let MM = null;
+const memData = () => (S.mem = S.mem || { level: 1, wins: 0 });
+function newMem() {
+  const lv = memData().level, pairs = lv <= 2 ? 3 : lv <= 4 ? 4 : lv <= 7 ? 6 : 8;
+  const lang = S.lang.cur || "en", mixed = lv >= 3 && secOn("idiomas");
+  const pool = [...ANIMAL_KEYS, ...(TOPIC_KEYS.comida || []), ...(TOPIC_KEYS.colores || [])].filter((k) => WORDS[k] && WORDS[k][lang]);
+  const keys = pool.slice().sort(() => Math.random() - 0.5).slice(0, pairs);
+  const cards = keys.flatMap((k) => [{ k, f: "pic" }, { k, f: mixed ? "word" : "pic" }]).sort(() => Math.random() - 0.5);
+  MM = { open: true, cards, up: [], done: [], tries: 0, pairs, lang, mixed, won: false, lock: false };
+}
+const memWord = (k, lang) => `${esc(WORDS[k][lang])}${lang === "zh" && WORDS[k].py ? `<small>${esc(WORDS[k].py)}</small>` : ""}`;
+function memTap(i) {
+  if (!MM || MM.lock || MM.won || MM.up.includes(i) || MM.done.includes(MM.cards[i].k)) return;
+  const c = MM.cards[i];
+  MM.up.push(i); chime("pop");
+  if (MM.mixed) speakText(WORDS[c.k][MM.lang], MM.lang); else say(WORDS[c.k].es, true);
+  if (MM.up.length < 2) return render();
+  MM.tries++;
+  const [a, b] = MM.up.map((j) => MM.cards[j]);
+  if (a.k === b.k) {
+    MM.done.push(a.k); MM.up = [];
+    setTimeout(() => chime("coin"), 350);
+    if (MM.done.length === MM.pairs) return setTimeout(memWin, 700);
+    return render();
+  }
+  MM.lock = true; render();
+  setTimeout(() => { if (!MM) return; MM.up = []; MM.lock = false; render(); }, animOn() ? 1100 : 1400);
+}
+function memWin() {
+  const m = memData();
+  MM.won = true; MM.star = MM.tries <= MM.pairs + 2;
+  m.wins++; m.level++;
+  if (m.wins % 3 === 0) { S.cheese += 1; S.earned += 1; setTimeout(() => toast("¡3 parejas completas! +1 quesito"), 900); }
+  save(); chime("hi"); render();
+  say(`¡Todas las parejas${nm()}!`, true);
+}
+function renderMem() {
+  const g = MM, cols = g.pairs <= 3 ? 3 : 4;
+  const cards = g.cards.map((c, i) => {
+    const shown = g.up.includes(i) || g.done.includes(c.k);
+    const face = c.f === "pic" ? `<span class="mm-pic">${animalPic(c.k)}</span>` : `<span class="mm-word" lang="${g.lang}">${memWord(c.k, g.lang)}</span>`;
+    return `<button class="mm-card ${shown ? "up" : ""} ${g.done.includes(c.k) ? "ok" : ""}" data-mmcard="${i}" aria-label="${shown ? esc(WORDS[c.k].es) : "Carta tapada"}">${shown ? face : '<span class="mm-back">🧀</span>'}</button>`;
+  }).join("");
+  return `${header()}
+    <section class="card idi" aria-labelledby="mmT">
+      <div class="cg-head"><h2 id="mmT" ${sayA("Parejas. Levanta dos cartas iguales.")}>🃏 Parejas</h2><button class="soft-btn" data-mmexit>Salir</button></div>
+      ${playMini()}
+      <div class="cg-sub"><span class="cg-lv">Nivel ${memData().level}</span><span class="small">${g.mixed ? `Dibujo + palabra en ${esc(LANGS[g.lang].name.toLowerCase())}` : "Busca los dibujos iguales"} · ${g.done.length}/${g.pairs}</span></div>
+      <div class="mm-grid" style="--c:${cols}">${cards}</div>
+      ${g.won ? `<div class="win" role="status"><div class="burst">¡Parejas!</div><p>${g.star ? "¡Con muy buena memoria! ⭐" : "¡Lo has conseguido!"}</p><div class="cg-winbtns"><button class="big-btn" data-mmnext>Siguiente nivel →</button></div></div>` : ""}
+    </section>`;
+}
+
+// =================== Eco de la granja ===================
+// Los animales cantan una secuencia (se iluminan y suenan) y él la repite. Cada acierto, la secuencia crece.
+// Si se equivoca, se repite la misma secuencia; a la segunda, termina la partida con su marca. Sin castigos.
+const ECHO = [["cow", "¡Muu!", "#f6d7d2"], ["sheep", "¡Bee!", "#e8eef8"], ["pig", "¡Oinc!", "#f9dbe6"], ["chick", "¡Pío!", "#fff1c2"]];
+let EC = null;
+const echoData = () => (S.echo = S.echo || { best: 0, ms: [] });
+function ecStop() { if (EC && EC.t) { EC.t.forEach(clearTimeout); EC.t = []; } }
+function ecLight(i, ms) {
+  const p = document.querySelector(`[data-ecpad="${i}"]`);
+  if (p) { p.classList.add("lit"); setTimeout(() => p.classList.remove("lit"), ms); }
+  chime("p" + i);
+}
+function ecShow() {
+  ecStop();
+  EC.phase = "show"; EC.pos = 0; render();
+  const gap = animOn() ? 750 : 950;
+  EC.seq.forEach((i, n) => EC.t.push(setTimeout(() => { ecLight(i, gap - 250); if (S.settings.voice) say(ECHO[i][1], true); }, 700 + n * gap)));
+  EC.t.push(setTimeout(() => { EC.phase = "input"; render(); say("¡Te toca!", true); }, 700 + EC.seq.length * gap));
+}
+function newEcho() { ecStop(); EC = { open: true, seq: [0, 1, 2, 3].sort(() => Math.random() - 0.5).slice(0, 2), pos: 0, phase: "show", miss: 0, t: [] }; }
+function ecTap(i) {
+  if (!EC || EC.phase !== "input") return;
+  ecLight(i, 300);
+  if (EC.seq[EC.pos] === i) {
+    EC.pos++;
+    if (EC.pos < EC.seq.length) return;
+    EC.phase = "good"; EC.miss = 0; render();
+    const len = EC.seq.length, e = echoData();
+    if ([4, 6, 8, 10, 12].includes(len) && !e.ms.includes(len)) { e.ms.push(len); S.cheese += 1; S.earned += 1; save(); setTimeout(() => toast(`¡Has recordado ${len}! +1 quesito`), 500); }
+    chime("coin"); say(["¡Muy bien!", "¡Eso es!", "¡Qué memoria!"][len % 3], true);
+    EC.seq.push(Math.floor(Math.random() * 4));
+    EC.t.push(setTimeout(ecShow, 1300));
+    return;
+  }
+  EC.miss++;
+  if (EC.miss < 2) { EC.phase = "miss"; render(); say("Casi. Mira otra vez con calma.", true); EC.t.push(setTimeout(ecShow, 1500)); return; }
+  const score = EC.seq.length - 1, e = echoData();
+  EC.score = score; EC.record = score > e.best; if (EC.record) e.best = score;
+  EC.phase = "end"; save(); render();
+  say(EC.record ? `¡Nuevo récord! Has recordado ${score}.` : `Has recordado ${score}. ¡Muy bien!`, true);
+}
+function renderEcho() {
+  const g = EC, e = echoData();
+  const msg = { show: "👀 Mira y escucha…", input: `👆 ¡Te toca! ${g.pos}/${g.seq.length}`, good: "✅ ¡Muy bien!", miss: "🔁 Casi. Mira otra vez…", end: "" }[g.phase];
+  const pads = ECHO.map(([k, s, bg], i) => `<button class="ec-pad" data-ecpad="${i}" style="--bg:${bg}" aria-label="${esc(WORDS[k].es)}" ${g.phase === "input" ? "" : "disabled"}><span class="ec-pic">${animalPic(k)}</span><b>${s}</b></button>`).join("");
+  return `${header()}
+    <section class="card idi" aria-labelledby="ecT">
+      <div class="cg-head"><h2 id="ecT" ${sayA("Eco de la granja. Repite lo que cantan los animales.")}>🎶 Eco de la granja</h2><button class="soft-btn" data-ecexit>Salir</button></div>
+      ${playMini()}
+      <div class="cg-sub"><span class="cg-lv">Llevas ${g.phase === "end" ? g.score : g.seq.length - (g.phase === "good" ? 0 : 1)}</span><span class="small">Tu récord: ${e.best}</span></div>
+      ${g.phase === "end" ? `<div class="win" role="status"><div class="burst">${g.record ? "¡Récord!" : "¡Bien!"}</div><p>Has recordado <b>${g.score}</b> ${g.score === 1 ? "animal" : "animales"} seguidos.</p><div class="cg-winbtns"><button class="big-btn" data-ecagain>Jugar otra vez</button></div></div>`
+        : `<p class="ec-msg" role="status">${msg}</p><div class="ec-grid">${pads}</div>`}
     </section>`;
 }
 
@@ -2402,7 +2623,7 @@ function seqTap(j) {
   if (j === SQ.placed.length) {
     SQ.placed.push(j); SQ.wrongAt = null; chime("pop");
     if (SQ.placed.length === sq.s.length) {
-      SQ.solved = true; S.code = S.code || { level: 1, wins: 0 }; S.study.seqs = (S.study.seqs || 0) + 1;
+      SQ.solved = true; playBonus(); S.study.seqs = (S.study.seqs || 0) + 1;
       if (S.study.seqs % 3 === 0) { S.cheese += 1; S.earned += 1; setTimeout(() => toast("¡3 historias ordenadas! +1 quesito"), 900); }
       save(); chime("hi"); render();
       say(`¡Muy bien! ${sq.s.map((x, k) => `${seqWords(sq.s.length, k)}, ${x[1].toLowerCase()}.`).join(" ")}`, true);
@@ -2429,7 +2650,10 @@ function renderSeq() {
 function renderAprender() {
   if (SQ && SQ.open) return renderSeq();
   if (CG && CG.open) return renderCode();
+  if (MM && MM.open) return renderMem();
+  if (EC && EC.open) return renderEcho();
   const subs = roundSubsOn();
+  if (PLAYREST && !R) return renderRest();
   if (!R || !subs.length) {
     const cards = subs.map(([id, ico, name]) => `<button class="rcard" data-round="${id}"><span class="i">${ico}</span><b>${name}</b><small>${id === "idiomas" ? esc(LANGS[S.lang.cur].name) : id === "mates" ? `hasta ${S.settings.mathMax}` : id === "geo" ? "el mundo" : id === "lectura" ? "letras y palabras" : "¿cómo se siente?"}</small></button>`).join("");
     return `${header()}
@@ -2438,8 +2662,9 @@ function renderAprender() {
         ${SUBJ.some(secOn) ? `<h3 class="ap-h" ${sayA("Mis materias")}>📚 Mis materias</h3><div class="rcards subj">${[["idiomas", "🌍", "Idiomas", esc(LANGS[S.lang.cur].name)], ["geo", "🗺️", "Geografía", "países y mapas"], ["mates", "🔢", "Mates", "contar y sumar"]].filter(([id]) => secOn(id)).map(([id, i, n, sm]) => `<button class="rcard subj" data-view="${id}"><span class="i">${i}</span><b>${n}</b><small>${sm}</small></button>`).join("")}</div>
         <h3 class="ap-h" ${sayA("Rondas y juegos")}>🎲 Rondas y juegos</h3>` : ""}
         <p class="lead" ${sayA("Elige una ronda. Son pocas preguntas y el ratón sube hasta el reloj.")}>Elige una ronda: ${S.settings.roundLen || 5} preguntas y el ratón sube hasta el reloj. Al llegar, ¡DONG! y un quesito.</p>
-        ${subs.length || S.settings.codeGame || S.settings.seqGame ? `<div class="rcards">${cards}${subs.length > 1 ? '<button class="rcard" data-round="mezcla"><span class="i">🎲</span><b>Sorpresa</b><small>de todo un poco</small></button>' : ""}${S.settings.seqGame ? '<button class="rcard" data-sqopen><span class="i">🧩</span><b>Ordena la historia</b><small>primero, después…</small></button>' : ""}${S.settings.codeGame ? `<button class="rcard" data-cgopen><span class="i">🐭</span><b>Programa al ratón</b><small>nivel ${codeData().level}</small></button>` : ""}</div>`
+        ${subs.length || S.settings.codeGame || S.settings.seqGame ? `<div class="rcards">${cards}${subs.length > 1 ? '<button class="rcard" data-round="mezcla"><span class="i">🎲</span><b>Sorpresa</b><small>de todo un poco</small></button>' : ""}${S.settings.seqGame ? '<button class="rcard" data-sqopen><span class="i">🧩</span><b>Ordena la historia</b><small>primero, después…</small></button>' : ""}</div>`
           : '<p class="small">Ahora mismo no hay materias encendidas. Un adulto puede encenderlas en 🔒 Adultos › Ajustes.</p>'}
+        ${S.settings.codeGame || S.settings.memGame || S.settings.echoGame ? `<h3 class="ap-h" ${sayA("Juegos")}>🎮 Juegos</h3>${playInfo()}<div class="rcards games ${S.settings.gameMins && playOut() ? "off" : ""}">${S.settings.codeGame ? `<button class="rcard game" data-cgopen><span class="i">🐭</span><b>Programa al ratón</b><small>nivel ${codeData().level}</small></button>` : ""}${S.settings.memGame ? `<button class="rcard game" data-mmopen><span class="i">🃏</span><b>Parejas</b><small>nivel ${memData().level}</small></button>` : ""}${S.settings.echoGame ? `<button class="rcard game" data-ecopen><span class="i">🎶</span><b>Eco de la granja</b><small>récord ${echoData().best}</small></button>` : ""}</div>` : ""}
         ${roundsToday >= 3 ? `<p class="rtip" ${sayA("Ya has hecho muchas rondas. ¿Y si descansamos un poco?")}>🐘 Ya llevas ${roundsToday} rondas. ¡Qué bien! ¿Un descanso? <button class="soft-btn" data-calm>Sí, a descansar</button></p>` : ""}
       </section>`;
   }
@@ -2767,6 +2992,7 @@ document.addEventListener("click", (e) => {
     return;
   }
   const d = b.dataset;
+  if (d.view || d.round) { PLAYREST = false; if (d.view) { if (MM) MM.open = false; ecStop(); if (EC) EC.open = false; } }
   if (d.view) { adult = false; view = d.view; render(); window.scrollTo(0, 0); if (d.view === "geo" || d.view === "mates") { newStudyQ(d.view); render(); say(QS[d.view].say); return; }
     if (d.view === "idiomas") { newQ(); render(); say("Idiomas"); if (S.lang.mode === "oir") setTimeout(() => speakWord(Q.k), 900); return; } if (d.view === "aprender") { R = null; SQ = null; if (CG) { CG.running = false; CG.open = false; } }
     say({ hoy: "Hoy", granja: "Mi granja", premios: "Mis premios", aprender: "Aprender", cancion: "Mi canción del reloj" }[d.view] || "");
@@ -2815,13 +3041,22 @@ document.addEventListener("click", (e) => {
   if ("sqopen" in d || "sqnext" in d) { newSeq(); render(); window.scrollTo(0, 0); say(`Ordena la historia: ${SEQS[SQ.i].t}. ¿Qué pasa primero?`, true); return; }
   if (d.sqtap !== undefined) return seqTap(Number(d.sqtap));
   if ("sqexit" in d) { SQ = null; render(); window.scrollTo(0, 0); return; }
-  if ("cgopen" in d) { newCodeLevel(); render(); window.scrollTo(0, 0); say(`Programa ${hero().al}. Pon flechas para llevarlo ${aTo(hero().goalTxt)}.`, true); return; }
+  if ("playok" in d) { PLAYREST = false; render(); window.scrollTo(0, 0); return; }
+  if ("mmopen" in d) { if (playGate()) return; newMem(); render(); window.scrollTo(0, 0); say(MM.mixed ? "Parejas. Busca el dibujo y su palabra." : "Parejas. Busca los dibujos iguales.", true); return; }
+  if (d.mmcard !== undefined) return memTap(Number(d.mmcard));
+  if ("mmnext" in d) { if (playGate()) return; newMem(); render(); window.scrollTo(0, 0); say(`Nivel ${memData().level}`, true); return; }
+  if ("mmexit" in d) { if (MM) MM.open = false; render(); window.scrollTo(0, 0); return; }
+  if ("ecopen" in d) { if (playGate()) return; newEcho(); window.scrollTo(0, 0); say("Eco de la granja. Mira y escucha, y luego repítelo.", true); ecShow(); return; }
+  if (d.ecpad !== undefined) return ecTap(Number(d.ecpad));
+  if ("ecagain" in d) { if (playGate()) return; newEcho(); ecShow(); return; }
+  if ("ecexit" in d) { ecStop(); if (EC) EC.open = false; render(); window.scrollTo(0, 0); return; }
+  if ("cgopen" in d) { if (playGate()) return; newCodeLevel(); render(); window.scrollTo(0, 0); say(`Programa ${hero().al}. Pon flechas para llevarlo ${aTo(hero().goalTxt)}.`, true); return; }
   if (d.cgadd) { if (CG && !CG.running && CG.prog.length < 10) { if (CG.bump || CG.msg || CG.trail.size) codeReset(); CG.prog.push(d.cgadd); chime("pop"); render(); say(DIRS[d.cgadd][3], true); } return; }
   if ("cgrep" in d) { if (CG && !CG.running && CG.prog.length) { const i = CG.prog.length - 1, t = cmdTimes(CG.prog[i]) % 4 + 1; CG.prog[i] = cmdDir(CG.prog[i]) + (t > 1 ? t : ""); codeReset(); chime("pop"); render(); say(t > 1 ? `${DIRS[cmdDir(CG.prog[i])][3]}, ${t} veces` : DIRS[cmdDir(CG.prog[i])][3], true); } return; }
   if ("cgback" in d) { if (CG && !CG.running) { CG.prog.pop(); codeReset(); render(); } return; }
   if ("cgclear" in d) { if (CG && !CG.running) { CG.prog = []; codeReset(); render(); } return; }
   if ("cgrun" in d) return codeRun();
-  if ("cgnext" in d) { newCodeLevel(); render(); window.scrollTo(0, 0); say(`Nivel ${codeData().level}`, true); return; }
+  if ("cgnext" in d) { if (playGate()) return; newCodeLevel(); render(); window.scrollTo(0, 0); say(`Nivel ${codeData().level}`, true); return; }
   if ("cgexit" in d) { if (CG) { CG.running = false; CG.open = false; } render(); window.scrollTo(0, 0); return; }
   if (d.cghero) { codeData().hero = d.cghero; save(); if (CG && !CG.running) { codeReset(); } render(); say(`Programa ${hero().al}`, true); return; }
   if (d.cgedit) { const from = d.cgedit === "again" && CG ? CG : null; codeEditor(from); render(); window.scrollTo(0, 0); say("Crea tu nivel. Elige qué poner y toca las casillas.", true); return; }
@@ -2959,6 +3194,10 @@ document.addEventListener("change", (e) => {
   else if (id === "sReadGame") S.settings.readGame = e.target.checked;
   else if (id === "sFeelGame") S.settings.feelGame = e.target.checked;
   else if (id === "sSeqGame") S.settings.seqGame = e.target.checked;
+  else if (id === "sMemGame") S.settings.memGame = e.target.checked;
+  else if (id === "sEchoGame") S.settings.echoGame = e.target.checked;
+  else if (id === "sGameMins") S.settings.gameMins = Number(e.target.value);
+  else if (id === "sGameBonus") S.settings.gameBonus = e.target.checked;
   else if (id === "sCodeGame") S.settings.codeGame = e.target.checked;
   else if (id === "sLangPhrases") S.settings.langPhrases = e.target.checked;
   else if (id === "sLangTopics") { S.settings.langTopics = e.target.checked; Q = null; }
