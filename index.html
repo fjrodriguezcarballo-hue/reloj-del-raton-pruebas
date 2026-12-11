@@ -504,6 +504,9 @@ body.no-anim .shake { animation: none; }
 .farm { position: relative; border-radius: var(--r); background: linear-gradient(var(--sky-deep) 0 38%, var(--meadow) 38%); min-height: 260px; padding: 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px; align-content: end; }
 .farm-scene { border-radius: var(--r); overflow: hidden; background: #cfe3c0; margin-top: 8px; }
 .farm-scene svg { display: block; width: 100%; height: auto; touch-action: manipulation; }
+.farm-scene.pan { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; background: #9fd2ee; }
+.farm-scene.pan svg { touch-action: pan-x pan-y; }
+.farm-pan-hint { margin: 6px 0 0; text-align: center; }
 .farm-scene [data-ent] { cursor: pointer; outline: none; }
 .farm-scene [data-ent]:focus-visible .body { filter: drop-shadow(0 0 4px #4e8f58); }
 [data-say] { cursor: pointer; }
@@ -1481,14 +1484,14 @@ let FH = 10;
 const farmCount = () => 1 + S.owned.filter((id) => id === "mama" || id === "pollito" || SHOP_ART[id] || FARM_MORE.some((x) => x[0] === id)).length + (S.owned.includes("pollito") ? 1 : 0);
 const farmSize = () => { const n = farmCount(); return n <= 8 ? 10 : n <= 15 ? 13 : 16; };
 // Zonas por donde pasean: el prado de siempre y, si la granja ha crecido, el prado nuevo
-const pastures = () => [{ x0: 1.4, x1: 6, y0: 3.6, y1: 9 }, ...(FH > 10 ? [{ x0: 1.2, x1: 8.4, y0: 9.6, y1: FH - 0.8 }] : [])];
+const pastures = () => [{ x0: 1.1, x1: 9.2, y0: 3.9, y1: FH - 0.8 }, { x0: 1.2, x1: 5.9, y0: 1.9, y1: 3.9 }];
 function pastureSpot(r = Math.random) {
   const ps = pastures(), area = (p) => (p.x1 - p.x0) * (p.y1 - p.y0), tot = ps.reduce((a, p) => a + area(p), 0);
   let k = r() * tot, p = ps[0];
   for (const q of ps) { if (k < area(q)) { p = q; break; } k -= area(q); }
   return [p.x0 + r() * (p.x1 - p.x0), p.y0 + r() * (p.y1 - p.y0)];
 }
-const LOOP = [[5.6, 5.4], [9.4, 5.4], [9.4, 9.4], [5.6, 9.4]];
+const LOOP = [[12.1, 3.92], [15.9, 3.92], [15.9, 9.6], [10.55, 9.6], [10.55, 3.92]]; // fuera del corral, alrededor del huerto
 const CLOCK_AT = [5, -1]; // fuera del corral, en la colina del fondo
 // Personalizar el tractor
 const T_COLORS = [["#b8604a", "Rojo"], ["#4f7fb0", "Azul"], ["#5f9e5a", "Verde"], ["#e3b23c", "Amarillo"], ["#e0884a", "Naranja"], ["#8b6bb3", "Morado"]];
@@ -1519,81 +1522,216 @@ function farmEntities() {
   });
 }
 
+// ---------- Mundo de la granja ----------
+// Corral de los animales: x 0..10, y 0..FH. Fuera, a la derecha (x 10..XW): granero, casa, camino del tractor y huerto.
+const XW = 17;
+const GATE = [3.5, 4.9]; // puerta del corral, en la valla de la derecha
+const POND = [7.9, 2.1]; // charca dentro del corral
+const BEDS = [5.3, 6.55, 7.8]; // bancales del huerto (y de cada uno; miden 0.95 de fondo y van de x 11.2 a 15)
+const P3 = (x, y, z = 0) => { const [a, b] = P(x, y); return [a, b - z]; };
+const poly = (ps, fill, extra = "") => `<polygon points="${ps.map((p) => p.map((v) => +v.toFixed(1)).join(",")).join(" ")}" fill="${fill}" ${extra}/>`;
+const EDGE = `stroke="${OL}" stroke-width="1.6" stroke-linejoin="round"`;
+const line3 = (a, b, color, w, extra = "") => `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${color}" stroke-width="${w}" stroke-linecap="round" ${extra}/>`;
+// Caja en perspectiva: cara de delante-izquierda, cara de delante-derecha y tapa. c = [tapa, izquierda, derecha]
+function isoBox(x0, y0, x1, y1, z0, h, c, e = EDGE) {
+  const z1 = z0 + h;
+  return poly([P3(x0, y1, z0), P3(x1, y1, z0), P3(x1, y1, z1), P3(x0, y1, z1)], c[1], e)
+    + poly([P3(x1, y1, z0), P3(x1, y0, z0), P3(x1, y0, z1), P3(x1, y1, z1)], c[2], e)
+    + poly([P3(x0, y0, z1), P3(x1, y0, z1), P3(x1, y1, z1), P3(x0, y1, z1)], c[0], e);
+}
+// Un rectángulo pintado sobre una pared: la de delante-izquierda (y fija) o la de delante-derecha (x fija)
+const onY = (y, xa, xb, za, zb, fill, e = "") => poly([P3(xa, y, za), P3(xb, y, za), P3(xb, y, zb), P3(xa, y, zb)], fill, e);
+const onX = (x, ya, yb, za, zb, fill, e = "") => poly([P3(x, ya, za), P3(x, yb, za), P3(x, yb, zb), P3(x, ya, zb)], fill, e);
+// Ventana con marco, cristales y brillo, en una pared
+function windowOn(face, k, a, b, za, zb) {
+  const f = face === "y" ? onY : onX, m = (a + b) / 2, zm = (za + zb) / 2, d = (b - a) * 0.12;
+  const pt = (u, z) => (face === "y" ? P3(u, k, z) : P3(k, u, z));
+  return f(k, a - d, b + d, za - 3, zb + 3, "#fffaf0", EDGE) + f(k, a, b, za, zb, "#8fc3de") + f(k, a, m - d * 0.3, zm + 1, zb, "#b8dcee")
+    + line3(pt(m, za), pt(m, zb), "#fffaf0", 2.4) + line3(pt(a, zm), pt(b, zm), "#fffaf0", 2.4)
+    + f(k, a - d, b + d, za - 7, za - 3, "#a5673f", EDGE) + [0.25, 0.5, 0.75].map((t) => { const [x, y] = pt(a + (b - a) * t, za - 6); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="${["#f7a8bd", "#fde39a", "#e8746a"][Math.round(t * 4) % 3]}"/>`; }).join("");
+}
+// Edificio con tejado a dos aguas (la cumbrera va a lo largo de x)
+function building(o) {
+  const { x0, y0, x1, y1, h, r, wall, roof, ov = 0.2 } = o, ym = (y0 + y1) / 2, dz = ov * 18;
+  let s = poly([P(x0 - 0.1, y1 + 0.45), P(x1 + 0.45, y1 + 0.45), P(x1 + 0.45, y0), P(x0 - 0.1, y0)], "#3c5a2e22");
+  s += poly([P3(x0 - ov, ym, h + r), P3(x1 + ov, ym, h + r), P3(x1 + ov, y0 - ov, h - dz), P3(x0 - ov, y0 - ov, h - dz)], roof[1], EDGE);
+  s += onY(y1, x0, x1, 0, h, wall[0], EDGE) + onX(x1, y1, y0, 0, h, wall[1], EDGE);
+  s += poly([P3(x1, y1, h), P3(x1, y0, h), P3(x1, ym, h + r)], wall[1], EDGE);
+  s += o.walls ? o.walls(ym) : "";
+  s += poly([P3(x0 - ov, ym, h + r), P3(x1 + ov, ym, h + r), P3(x1 + ov, y1 + ov, h - dz), P3(x0 - ov, y1 + ov, h - dz)], roof[0], EDGE);
+  // tejas: líneas a lo largo del tejado y borde de luz en la cumbrera
+  for (let t = 0.25; t < 1; t += 0.25) { const z = h + r - (r + dz) * t, y = ym + (y1 + ov - ym) * t; s += line3(P3(x0 - ov + 0.05, y, z), P3(x1 + ov - 0.05, y, z), roof[2], 2); }
+  s += line3(P3(x0 - ov, ym, h + r), P3(x1 + ov, ym, h + r), roof[3], 3);
+  return s + (o.top ? o.top(ym) : "");
+}
+function barnSvg() {
+  const x0 = 10.9, y0 = 0.45, x1 = 13.4, y1 = 2.85, h = 64, xc = (x0 + x1) / 2;
+  return building({ x0, y0, x1, y1, h, r: 40, wall: ["#cf5a43", "#a9442f"], roof: ["#6d3d35", "#5b302a", "#59302a", "#8e5a4c"],
+    walls: (ym) => {
+      let s = "";
+      for (let x = x0 + 0.25; x < x1; x += 0.25) s += line3(P3(x, y1, 2), P3(x, y1, h - 2), "#b2493488", 1.4);
+      for (let y = y0 + 0.25; y < y1; y += 0.25) s += line3(P3(x1, y, 2), P3(x1, y, h - 2), "#8e372688", 1.4);
+      // esquinas blancas y puerta grande con su X
+      s += line3(P3(x1, y1, 0), P3(x1, y1, h), "#fffaf0", 4) + line3(P3(x0, y1, 0), P3(x0, y1, h), "#fffaf0", 4) + line3(P3(x1, y0, 0), P3(x1, y0, h), "#fffaf0", 4);
+      s += onY(y1, xc - 0.62, xc + 0.62, 0, 44, "#fffaf0", EDGE) + onY(y1, xc - 0.52, xc + 0.52, 0, 40, "#8e3a2c");
+      s += line3(P3(xc - 0.52, y1, 0), P3(xc + 0.52, y1, 40), "#fffaf0", 3) + line3(P3(xc - 0.52, y1, 40), P3(xc + 0.52, y1, 0), "#fffaf0", 3) + line3(P3(xc, y1, 0), P3(xc, y1, 40), "#fffaf0", 2.5);
+      // ventana del pajar en el hastial, con paja asomando
+      s += onX(x1, ym + 0.42, ym - 0.42, h + 2, h + 24, "#fffaf0", EDGE) + onX(x1, ym + 0.32, ym - 0.32, h + 4, h + 21, "#5a2a22");
+      s += [-0.2, 0, 0.2].map((d) => { const [x, y] = P3(x1, ym + d, h + 5); return `<path d="M${x.toFixed(1)} ${y.toFixed(1)} l-3 6 M${x.toFixed(1)} ${y.toFixed(1)} l2 7" stroke="#e9c46a" stroke-width="2" stroke-linecap="round"/>`; }).join("");
+      return s;
+    },
+    top: (ym) => {
+      // veleta con su gallito
+      const [vx, vy] = P3(xc, ym, h + 40);
+      return isoBox(xc - 0.2, ym - 0.2, xc + 0.2, ym + 0.2, h + 34, 14, ["#fffaf0", "#f0e6d4", "#d9cbb5"]) + poly([P3(xc - 0.28, ym - 0.28, h + 48), P3(xc + 0.28, ym - 0.28, h + 48), P3(xc + 0.28, ym + 0.28, h + 48), P3(xc - 0.28, ym + 0.28, h + 48)], "#6d3d35", EDGE)
+        + `<path d="M${vx} ${vy - 10} v-18" stroke="${OL}" stroke-width="2"/><path d="M${vx - 7} ${vy - 28} q4 -8 10 -4 l4 -3 l-2 6 q-4 4 -12 1z" fill="#3b3440"/><path d="M${vx - 6} ${vy - 22} h12" stroke="${OL}" stroke-width="1.6"/>`;
+    } });
+}
+function houseSvg() {
+  const x0 = 13.95, y0 = 0.6, x1 = 16.25, y1 = 2.75, h = 52, xc = 15.35;
+  return building({ x0, y0, x1, y1, h, r: 34, wall: ["#f5e8cf", "#dfcca9"], roof: ["#5b86b4", "#4a6f97", "#47698f", "#86aed6"],
+    walls: (ym) => {
+      let s = "";
+      for (let z = 8; z < h; z += 8) s += line3(P3(x0, y1, z), P3(x1, y1, z), "#e6d4b0", 1.2) + line3(P3(x1, y1, z), P3(x1, y0, z), "#cdb894", 1.2);
+      s += isoBox(x0, y1, x1, y1 + 0.08, 0, 6, ["#c8b693", "#b9a27c", "#a48d68"], "");
+      s += onY(y1, xc - 0.34, xc + 0.34, 0, 36, "#fffaf0", EDGE) + onY(y1, xc - 0.27, xc + 0.27, 0, 32, "#7f5236");
+      const [kx, ky] = P3(xc + 0.17, y1, 16); s += `<circle cx="${kx.toFixed(1)}" cy="${ky.toFixed(1)}" r="2" fill="#f2c95e"/>`;
+      s += windowOn("y", y1, x0 + 0.3, x0 + 0.85, 20, 38) + windowOn("x", x1, y1 - 0.4, y1 - 0.95, 20, 38) + windowOn("x", x1, y0 + 0.95, y0 + 0.4, 20, 38);
+      s += onX(x1, ym + 0.2, ym - 0.2, h + 8, h + 20, "#8fc3de", EDGE);
+      return s;
+    },
+    top: (ym) => isoBox(14.4, ym - 0.55, 14.8, ym - 0.15, h + 14, 34, ["#8b5a45", "#c46d55", "#a3573f"]) + isoBox(14.35, ym - 0.6, 14.85, ym - 0.1, h + 48, 5, ["#6e4636", "#9b5745", "#80463a"]) });
+}
+function hayBale(x, y, s = 1) {
+  const [hx, hy] = P(x, y);
+  return `<g transform="translate(${hx.toFixed(1)} ${hy.toFixed(1)}) scale(${s})"><ellipse cx="0" cy="2" rx="22" ry="7" fill="#00000020"/><path d="M-19 -8 v-14 a19 9 0 0 1 38 0 v14 a19 9 0 0 1 -38 0z" fill="#e2b752" ${EDGE}/><ellipse cx="0" cy="-22" rx="19" ry="9" fill="#f2d27a" ${EDGE}/><path d="M-11 -22 a11 5 0 0 1 22 0 M-5 -22 a5 2.4 0 0 1 10 0" fill="none" stroke="#c99a3c" stroke-width="1.4"/><path d="M-19 -14 a19 9 0 0 0 38 0" fill="none" stroke="#c99a3c" stroke-width="1.6"/></g>`;
+}
+function bush(x, y, s = 1, flowers = "#f7a8bd") {
+  const [bx, by] = P(x, y);
+  return `<g transform="translate(${bx.toFixed(1)} ${by.toFixed(1)}) scale(${s})"><ellipse cx="0" cy="2" rx="20" ry="6" fill="#00000020"/><circle cx="-10" cy="-9" r="10" fill="#5f9150"/><circle cx="9" cy="-9" r="11" fill="#5f9150"/><circle cx="0" cy="-15" r="12" fill="#74a862"/><circle cx="-4" cy="-19" r="6" fill="#8fc277"/>${[[-11, -12], [6, -18], [12, -7], [-2, -8]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="2.6" fill="${flowers}"/>`).join("")}</g>`;
+}
 function sceneStatic() {
   seedN = 3;
   const g = [];
-  // Cielo, colinas y prado de fuera
-  g.push(`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe6f2"/><stop offset="1" stop-color="#eaf5fa"/></linearGradient></defs>`);
-  g.push(`<rect x="-500" y="-100" width="1900" height="1000" fill="url(#sky)"/><circle cx="790" cy="60" r="30" fill="#fde39a" ${ol(2)}/>${happyEye(780, 56, 1.3)}${happyEye(800, 56, 1.3)}${blush(774, 67, 1.1)}${blush(806, 67, 1.1)}${smile(790, 67, 1.1)}`);
-  g.push(`<path d="M-500 160 Q-250 120 0 170 Q120 110 260 150 T520 140 T900 150 T1400 150 V900 H-500 Z" fill="#c4dcb4"/><path d="M-500 185 Q-250 150 0 190 Q200 150 420 180 T900 175 T1400 175 V900 H-500 Z" fill="#cfe3c0"/>`);
-  g.push(`<g data-part="clouds"><g class="cloud" data-cloud="0"><ellipse cx="160" cy="70" rx="46" ry="16" fill="#fff"/><ellipse cx="190" cy="60" rx="30" ry="16" fill="#fff"/></g><g class="cloud" data-cloud="1"><ellipse cx="560" cy="48" rx="40" ry="13" fill="#fff"/><ellipse cx="585" cy="40" rx="24" ry="12" fill="#fff"/></g></g>`);
-  // Suelo de la granja (rombo) con matas de hierba
-  g.push(`<polygon points="${pts(P(0, 0), P(10, 0), P(10, FH), P(0, FH))}" fill="#b6d79f"/>`);
-  g.push(`<polygon points="${pts(P(0, FH), P(10, FH), [P(10, FH)[0], P(10, FH)[1] + 14], [P(0, FH)[0], P(0, FH)[1] + 14])}" fill="#8fb57a"/><polygon points="${pts(P(10, 0), P(10, FH), [P(10, FH)[0], P(10, FH)[1] + 14], [P(10, 0)[0], P(10, 0)[1] + 14])}" fill="#7ea66a"/>`);
-  for (let i = 0; i < 7 * FH; i++) { const [sx, sy] = P(rnd() * 10, rnd() * FH); g.push(`<path d="M${sx} ${sy} l-3 -6 M${sx} ${sy} l0 -8 M${sx} ${sy} l3 -6" stroke="#93bd7c" stroke-width="1.6" stroke-linecap="round"/>`); }
-  // Camino de tierra
-  const tile = (x, y, fill) => `<polygon points="${pts(P(x, y), P(x + 1, y), P(x + 1, y + 1), P(x, y + 1))}" fill="${fill}"/>`;
-  [[3, 3], [3, 4], [4, 4], [4, 5], [5, 5], [3, 2], [4, 2], [5, 2], [6, 2]].forEach(([x, y]) => g.push(tile(x, y, "#e8d6a8")));
-  // Huerto: tierra con surcos; las plantas crecen con las tareas del día (se pintan aparte)
-  g.push(`<polygon points="${pts(P(6.2, 6), P(9, 6), P(9, 9), P(6.2, 9))}" fill="#b98a62"/>`);
-  for (let r = 6.4; r < 9; r += 0.6) g.push(`<line x1="${P(6.2, r)[0]}" y1="${P(6.2, r)[1]}" x2="${P(9, r)[0]}" y2="${P(9, r)[1]}" stroke="#a2744f" stroke-width="3"/>`);
-  // Sitio de aparcar del tractor
-  const [ax, ay] = P(LOOP[0][0], LOOP[0][1]);
-  g.push(`<ellipse cx="${ax}" cy="${ay}" rx="40" ry="16" fill="#e2cf9c" opacity="0.8"/>`);
-  // Charca
-  const [px, py] = P(8, 1.8);
-  g.push(`<ellipse cx="${px}" cy="${py}" rx="74" ry="32" fill="#8ec1d9" stroke="#7aa9c0" stroke-width="3"/><ellipse cx="${px - 18}" cy="${py - 6}" rx="22" ry="7" fill="#b3d8e8"/><g class="ripple"><ellipse cx="${px + 20}" cy="${py + 6}" rx="10" ry="4" fill="none" stroke="#d6ecf5" stroke-width="2"/></g><path d="M${px + 52} ${py - 12} q4 -18 0 -26 M${px + 58} ${py - 10} q6 -14 4 -22" stroke="#6f9e5a" stroke-width="3" fill="none" stroke-linecap="round"/>`);
-  // Vallas (atrás)
-  const fence = (a, b, n) => { let s = ""; for (let i = 0; i <= n; i++) { const t = i / n, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t; s += `<rect x="${x - 2.5}" y="${y - 22}" width="5" height="24" rx="2" fill="#c9a77a"/>`; } return s + `<path d="M${a[0]} ${a[1] - 16} L${b[0]} ${b[1] - 16} M${a[0]} ${a[1] - 8} L${b[0]} ${b[1] - 8}" stroke="#d8bb92" stroke-width="3.5"/>`; };
-  g.push(fence(P(0, 0), P(10, 0), 14), fence(P(0, 0), P(0, FH), Math.round(FH * 1.4)));
-  // Prado nuevo: flores (solo si la granja ha crecido)
-  if (FH > 10) for (let i = 0; i < 4 * (FH - 10); i++) { const [fx, fy] = P(0.6 + rnd() * 8.8, 10.2 + rnd() * (FH - 10.6)); g.push(`<g transform="translate(${fx.toFixed(1)} ${fy.toFixed(1)})"><path d="M0 0 v-7" stroke="#6f9e5a" stroke-width="1.6"/><circle cy="-8" r="3.2" fill="${["#f7a8bd", "#fde39a", "#fffdf8", "#c9b8f0"][i % 4]}" stroke="#4b3b4760" stroke-width="1"/><circle cy="-8" r="1.2" fill="#f2b84b"/></g>`); }
-  // Granero
-  const [b11, b31, b33, b13] = [P(1, 1), P(3.2, 1), P(3.2, 3.2), P(1, 3.2)], H = 74;
-  const up = (p, h = H) => [p[0], p[1] - h];
-  g.push(`<polygon points="${pts(b13, b33, up(b33), up(b13))}" fill="#b8604a"/><polygon points="${pts(b33, b31, up(b31), up(b33))}" fill="#a0503d"/>`);
-  g.push(`<polygon points="${pts(up(b13), up(b33), up(b31), [(up(b11)[0] + up(b33)[0]) / 2, up(b11)[1] - 40])}" fill="#7d4436"/>`);
-  const dc = [(b13[0] + b33[0]) / 2, (b13[1] + b33[1]) / 2];
-  g.push(`<polygon points="${pts([dc[0] - 20, dc[1] - 12], [dc[0] + 20, dc[1] + 8], [dc[0] + 20, dc[1] - 42], [dc[0] - 20, dc[1] - 62])}" fill="#f4efe6"/><path d="M${dc[0] - 20} ${dc[1] - 12} L${dc[0] + 20} ${dc[1] - 42} M${dc[0] - 20} ${dc[1] - 62} L${dc[0] + 20} ${dc[1] + 8}" stroke="#d9cbb5" stroke-width="3"/>`);
-  // Balas de paja y, si ya se cosechó hoy, cestas de zanahorias
-  [[4.8, 1.25], [5.3, 1.05]].forEach(([x, y]) => { const [hx, hy] = P(x, y); g.push(`<ellipse cx="${hx}" cy="${hy - 10}" rx="16" ry="12" fill="#e9c46a" stroke="#c9a24a" stroke-width="2"/><path d="M${hx - 10} ${hy - 14} h20 M${hx - 12} ${hy - 8} h24" stroke="#c9a24a" stroke-width="1.5"/>`); });
-  if (harvestedToday()) [[4.4, 3.2], [4.9, 3.0]].forEach(([x, y]) => { const [cx, cy] = P(x, y); g.push(`<g transform="translate(${cx} ${cy})"><path d="M-14 -16 h28 l-4 16 h-20z" fill="#c9965f" stroke="#9c7046" stroke-width="2"/>${[-8, -2, 4, 10].map((o) => `<path d="M${o - 3} -16 l3 -9 l3 9z" fill="#e8873a"/>`).join("")}</g>`); });
+  // Cielo, sol, nubes y colinas con árboles lejanos
+  g.push(`<defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd2ee"/><stop offset="0.6" stop-color="#d7eef8"/><stop offset="1" stop-color="#eef8fb"/></linearGradient>
+    <linearGradient id="hill1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9cf93"/><stop offset="1" stop-color="#cfe6bd"/></linearGradient>
+    <linearGradient id="hill2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bcdca4"/><stop offset="1" stop-color="#dcefcf"/></linearGradient>
+    <linearGradient id="dirtL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b48459"/><stop offset="1" stop-color="#8c6241"/></linearGradient>
+    <linearGradient id="dirtR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9c6f49"/><stop offset="1" stop-color="#77523a"/></linearGradient>
+    <radialGradient id="water" cx="0.45" cy="0.4" r="0.7"><stop offset="0" stop-color="#a8daf0"/><stop offset="0.7" stop-color="#76b9d9"/><stop offset="1" stop-color="#5ea3c6"/></radialGradient>
+    <radialGradient id="sunglow"><stop offset="0.5" stop-color="#fff3b8" stop-opacity="0.9"/><stop offset="1" stop-color="#fff3b8" stop-opacity="0"/></radialGradient>
+  </defs>`);
+  const sx = P(XW, 0)[0] - 80;
+  g.push(`<rect x="-500" y="-100" width="2300" height="1100" fill="url(#sky)"/><circle cx="${sx}" cy="64" r="62" fill="url(#sunglow)"/><circle cx="${sx}" cy="64" r="30" fill="#fde39a" ${ol(2)}/>${happyEye(sx - 10, 60, 1.3)}${happyEye(sx + 10, 60, 1.3)}${blush(sx - 16, 71, 1.1)}${blush(sx + 16, 71, 1.1)}${smile(sx, 71, 1.1)}`);
+  g.push(`<path d="M-500 150 Q-250 100 0 150 Q160 80 330 135 T680 120 T1050 130 T1500 120 T1900 130 V1000 H-500 Z" fill="url(#hill1)"/>`);
+  for (let i = 0; i < 26; i++) { const x = -420 + i * 90 + rnd() * 40, y = 150 + Math.sin(i * 1.7) * 14; g.push(`<g transform="translate(${x.toFixed(0)} ${y.toFixed(0)})"><rect x="-1.5" y="-4" width="3" height="8" fill="#7b6a55"/><circle cy="-10" r="${(7 + rnd() * 4).toFixed(1)}" fill="#86b46e"/></g>`); }
+  g.push(`<path d="M-500 185 Q-200 145 100 185 Q300 150 520 178 T950 170 T1400 172 T1900 175 V1000 H-500 Z" fill="url(#hill2)"/>`);
+  const cloud = (i, x, y, s) => `<g class="cloud" data-cloud="${i}"><g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="8" rx="56" ry="10" fill="#dbeaf3"/><circle cx="-26" cy="0" r="16" fill="#fff"/><circle cx="0" cy="-8" r="22" fill="#fff"/><circle cx="26" cy="0" r="15" fill="#fff"/><rect x="-42" y="0" width="84" height="12" rx="6" fill="#fff"/></g></g>`;
+  g.push(`<g data-part="clouds">${cloud(0, 160, 70, 1)}${cloud(1, 600, 44, 0.8)}${cloud(2, 980, 84, 0.7)}</g>`);
+
+  // La isla de tierra: lados con capas (hierba, tierra y piedras)
+  const A = P(0, FH), Bp = P(XW, FH), C = P(XW, 0), D = 40;
+  g.push(poly([A, Bp, [Bp[0], Bp[1] + D], [A[0], A[1] + D]], "url(#dirtL)") + poly([Bp, C, [C[0], C[1] + D], [Bp[0], Bp[1] + D]], "url(#dirtR)"));
+  g.push(poly([A, Bp, [Bp[0], Bp[1] + 9], [A[0], A[1] + 9]], "#79a95f") + poly([Bp, C, [C[0], C[1] + 9], [Bp[0], Bp[1] + 9]], "#679852"));
+  for (let i = 0; i < 26; i++) { const t = rnd(), left = i % 2 === 0, a = left ? A : Bp, b = left ? Bp : C, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t + 16 + rnd() * 18; g.push(`<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(4 + rnd() * 5).toFixed(1)}" ry="${(2.5 + rnd() * 2).toFixed(1)}" fill="${left ? "#c7a07a" : "#a57d5d"}" opacity="0.8"/>`); }
+  // Suelo en baldosas de dos verdes (dentro del corral) y más claritas fuera
+  for (let x = 0; x < XW; x++) for (let y = 0; y < FH; y++) {
+    const out = x >= 10, odd = (x + y) % 2;
+    g.push(poly([P(x, y), P(x + 1, y), P(x + 1, y + 1), P(x, y + 1)], out ? (odd ? "#bddc9c" : "#c5e1a5") : (odd ? "#a9d38a" : "#b3d995")));
+  }
+  for (let i = 0; i < 9 * FH; i++) { const [gx, gy] = P(rnd() * XW, rnd() * FH); g.push(`<path d="M${gx.toFixed(1)} ${gy.toFixed(1)} l-3 -6 M${gx.toFixed(1)} ${gy.toFixed(1)} l0 -8 M${gx.toFixed(1)} ${gy.toFixed(1)} l3 -6" stroke="#86b46e" stroke-width="1.6" stroke-linecap="round"/>`); }
+  // Flores sueltas por el corral
+  for (let i = 0; i < 3 * FH; i++) { const [fx, fy] = P(0.4 + rnd() * 9.2, 0.4 + rnd() * (FH - 0.8)); g.push(`<g transform="translate(${fx.toFixed(1)} ${fy.toFixed(1)})"><path d="M0 0 v-6" stroke="#5f9150" stroke-width="1.5"/><circle cy="-7" r="3" fill="${["#f7a8bd", "#fde39a", "#fffdf8", "#c9b8f0"][i % 4]}"/><circle cy="-7" r="1.1" fill="#f2b84b"/></g>`); }
+  // Camino de tierra de fuera: vuelta del tractor alrededor del huerto, y hasta la puerta del corral, el granero y la casa
+  const pathRects = [[10, 3.4, XW - 0.6, 4.45], [XW - 1.6, 3.4, XW - 0.6, 10.1], [10, 9.1, XW - 0.6, 10.1], [10, 3.4, 11.05, 10.1], [11.6, 2.85, 12.7, 3.4], [14.95, 2.75, 15.75, 3.4]];
+  for (const [x0, y0, x1, y1] of pathRects) g.push(poly([P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)], "#e3cc9c"));
+  for (const [x0, y0, x1, y1] of pathRects) g.push(poly([P(x0 + 0.12, y0 + 0.12), P(x1 - 0.12, y0 + 0.12), P(x1 - 0.12, y1 - 0.12), P(x0 + 0.12, y1 - 0.12)], "#ecdab0"));
+  for (let i = 0; i < 40; i++) { const r = pathRects[i % 4], [px, py] = P(r[0] + 0.2 + rnd() * (r[2] - r[0] - 0.4), r[1] + 0.2 + rnd() * (r[3] - r[1] - 0.4)); g.push(`<ellipse cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" rx="${(2.5 + rnd() * 2.5).toFixed(1)}" ry="${(1.6 + rnd() * 1.2).toFixed(1)}" fill="#cdb183"/>`); }
+  // Charca con piedras, nenúfares y juncos
+  const [qx, qy] = P(POND[0], POND[1]);
+  g.push(`<ellipse cx="${qx}" cy="${qy + 4}" rx="90" ry="42" fill="#8fbf74"/>`);
+  for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2; g.push(`<ellipse cx="${(qx + Math.cos(a) * 84).toFixed(1)}" cy="${(qy + Math.sin(a) * 38).toFixed(1)}" rx="${(7 + rnd() * 4).toFixed(1)}" ry="${(5 + rnd() * 2).toFixed(1)}" fill="${i % 3 ? "#c9c3bd" : "#b3ada7"}" stroke="#9d968f" stroke-width="1.2"/>`); }
+  g.push(`<ellipse cx="${qx}" cy="${qy}" rx="80" ry="35" fill="url(#water)" stroke="#5e9fc1" stroke-width="2"/><ellipse cx="${qx - 24}" cy="${qy - 10}" rx="26" ry="6" fill="#ffffff70"/><g class="ripple"><ellipse cx="${qx + 22}" cy="${qy + 8}" rx="10" ry="4" fill="none" stroke="#d6ecf5" stroke-width="2"/></g>`);
+  g.push([[-36, 10], [30, -8], [8, 18]].map(([a, b], i) => `<g transform="translate(${qx + a} ${qy + b})"><path d="M0 0 m-10 0 a10 5 0 1 0 20 0 a10 5 0 1 0 -20 0" fill="#6fae5b" stroke="#4f8a44" stroke-width="1.2"/><path d="M0 0 l9 -2 l-1 4z" fill="#76b9d9"/>${i === 1 ? '<circle cx="-2" cy="-3" r="3.4" fill="#f7a8bd" stroke="#e07f9a" stroke-width="1"/>' : ""}</g>`).join(""));
+  g.push(`<path d="M${qx + 66} ${qy - 10} q4 -22 -1 -32 M${qx + 72} ${qy - 6} q7 -18 4 -28 M${qx + 60} ${qy - 4} q-2 -16 -7 -22" stroke="#5f9150" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="${qx + 64}" cy="${qy - 40}" rx="3" ry="7" fill="#8a6446"/>`);
+  // Valla de atrás del corral
+  g.push(fenceRun([0, 0], [10, 0]), fenceRun([0, 0], [0, FH]));
   return g.join("");
 }
-// Valla delantera: se pinta por encima de todo lo que queda detrás
-function sceneFront() {
-  const fence = (a, b, n) => { let s = ""; for (let i = 0; i <= n; i++) { const t = i / n, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t; s += `<rect x="${x - 2.5}" y="${y - 22}" width="5" height="24" rx="2" fill="#c9a77a"/>`; } return s + `<path d="M${a[0]} ${a[1] - 16} L${b[0]} ${b[1] - 16} M${a[0]} ${a[1] - 8} L${b[0]} ${b[1] - 8}" stroke="#d8bb92" stroke-width="3.5"/>`; };
-  return fence(P(0, FH), P(10, FH), 14) + fence(P(10, 0), P(10, FH), Math.round(FH * 1.4));
+// Valla de madera en perspectiva: postes con tapa y dos travesaños
+function fenceRun(a, b, skip) {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(len * 1.5)), out = [];
+  const at = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const inGap = (p) => skip && p[1] > skip[0] + 0.05 && p[1] < skip[1] - 0.05;
+  for (let i = 0; i < n; i++) {
+    const p = at(i / n), q = at((i + 1) / n);
+    if (inGap(p) || inGap(q) || (skip && p[1] < skip[0] && q[1] > skip[1])) continue;
+    for (const z of [9, 19]) out.push(line3(P3(p[0], p[1], z), P3(q[0], q[1], z), "#a87b4b", 5.5), line3(P3(p[0], p[1], z + 1.2), P3(q[0], q[1], z + 1.2), "#dcb582", 2.6));
+  }
+  const posts = [];
+  for (let i = 0; i <= n; i++) { const p = at(i / n); if (!inGap(p)) posts.push(p); }
+  if (skip) posts.push([a[0], skip[0]], [a[0], skip[1]]);
+  for (const [x, y] of posts) out.push(isoBox(x - 0.07, y - 0.07, x + 0.07, y + 0.07, 0, 26, ["#e8c79a", "#c08f5a", "#a5774a"], `stroke="#7a5536" stroke-width="1"`));
+  return out.join("");
 }
-// Árboles: se ordenan con los animales según quién está más cerca
-const TREES = [[0.5, 5, 1.1], [0.6, 7.6, 0.95], [9.5, 4.2, 1]];
-const treesFor = (fh) => [...TREES, ...(fh > 10 ? [[0.6, fh - 1.2, 1], [9.3, 10.8, 0.9]] : []), ...(fh > 13 ? [[0.5, 11.6, 1.05], [9.4, fh - 0.8, 1]] : [])];
-const treeSvg = (s) => `<g transform="scale(${s})"><ellipse cx="0" cy="2" rx="22" ry="6" fill="#00000018"/><rect x="-5" y="-30" width="10" height="32" rx="3" fill="#8a6446"/><circle cx="0" cy="-48" r="24" fill="#6f9e5a"/><circle cx="-14" cy="-38" r="16" fill="#7fb069"/><circle cx="14" cy="-40" r="16" fill="#7fb069"/><circle cx="4" cy="-60" r="14" fill="#86b872"/></g>`;
+// Valla de delante del corral: se pinta por encima de los animales
+function sceneFront() {
+  return fenceRun([0, FH], [10, FH]) + fenceRun([10, 0], [10, FH], GATE);
+}
+// Lo de fuera del corral: granero, casa, huerto, pacas, arbustos y (si la granja ha crecido) frutales
+function sceneOut() {
+  const g = [];
+  g.push(hayBale(10.45, 1.2, 0.9), hayBale(10.5, 2.05, 0.9), hayBale(10.3, 1.6, 0.85));
+  g.push(barnSvg(), houseSvg());
+  g.push(bush(14.1, 3.05, 0.8), bush(16.35, 3.0, 0.8, "#fde39a"), bush(16.5, 1.0, 0.9, "#c9b8f0"));
+  // Buzón
+  g.push(isoBox(13.62, 3.0, 13.68, 3.06, 0, 22, ["#8a6446", "#8a6446", "#6e4f37"], "") + isoBox(13.5, 2.95, 13.8, 3.1, 22, 10, ["#5b86b4", "#6d97c4", "#4a6f97"]));
+  // Bancales del huerto con borde de madera
+  for (const y of BEDS) g.push(isoBox(11.2, y, 15, y + 0.95, 0, 9, ["#8c5a3a", "#b98250", "#9c6a3e"]), ...[0.3, 0.65].map((t) => line3(P3(11.35, y + 0.95 * t, 9), P3(14.85, y + 0.95 * t, 9), "#7a4c31", 2)));
+  // Cestas de zanahorias si ya se ha cosechado hoy
+  if (harvestedToday()) [[13.6, 3.25], [13.95, 3.15]].forEach(([x, y]) => { const [cx, cy] = P(x, y); g.push(`<g transform="translate(${cx} ${cy})"><path d="M-14 -16 h28 l-4 16 h-20z" fill="#c9965f" stroke="#9c7046" stroke-width="2"/>${[-8, -2, 4, 10].map((o) => `<path d="M${o - 3} -16 l3 -9 l3 9z" fill="#e8873a"/>`).join("")}</g>`); });
+  // Frutales en la parte de delante (solo cuando la granja ha crecido)
+  const fruit = FH > 10 ? [[12.2, 11.3], [14.8, 11.6], ...(FH > 13 ? [[11.8, 13.6], [14.4, 14.2]] : [])] : [];
+  for (const [x, y] of fruit) { const [tx, ty] = P(x, y); g.push(`<g transform="translate(${tx} ${ty})">${treeSvg(0.95, 2)}</g>`); }
+  return g.join("");
+}
+// Árboles: redondos (0), pinos (1) y frutales con manzanas (2). Se ordenan con los animales según quién está más cerca.
+const treesFor = (fh) => [[0.45, 4.6, 1.1, 0], [0.5, 7.4, 1, 1], [9.4, 7.2, 1, 0], [4.6, 0.4, 1, 1], [9.3, 0.5, 0.9, 0], ...(fh > 10 ? [[0.6, fh - 1.2, 1, 0], [9.3, fh - 2.4, 0.95, 1]] : []), ...(fh > 13 ? [[0.45, 11.6, 1.05, 2]] : [])];
+const DECOR = () => [[2.9, 1.45, "trough"], [9.45, 9.2, "bush"], [0.5, 2.4, "bush2"]];
+const decorSvg = (k) => k === "trough"
+  ? `<g transform="translate(${-P(2.9, 1.45)[0]} ${-P(2.9, 1.45)[1]})">${isoBox(1.6, 1.0, 2.9, 1.45, 0, 13, ["#a87b4b", "#c08f5a", "#a5774a"])}${poly([P3(1.68, 1.06, 13), P3(2.82, 1.06, 13), P3(2.82, 1.39, 13), P3(1.68, 1.39, 13)], "#76b9d9")}<ellipse cx="${P3(2.1, 1.2, 13)[0]}" cy="${P3(2.1, 1.2, 13)[1]}" rx="8" ry="2" fill="#ffffff80"/></g>`
+  : `<g transform="translate(${-P(0, 0)[0]} ${-P(0, 0)[1]})">${bush(0, 0, 0.9, k === "bush" ? "#fde39a" : "#f7a8bd")}</g>`;
+const treeSvg = (s, k = 0) => {
+  const sh = `<ellipse cx="4" cy="3" rx="26" ry="8" fill="#2f4a2433"/>`, trunk = `<path d="M-6 2 L-4 -34 h8 L6 2z" fill="#8a6446" ${ol(1.4)}/><path d="M1 0 L2 -34 h2 L6 0z" fill="#6f4f37"/>`;
+  if (k === 1) return `<g transform="scale(${s})">${sh}<rect x="-4" y="-16" width="8" height="18" rx="2" fill="#7a5638" ${ol(1.4)}/>${[[0, -16, 26, 26], [0, -34, 21, 24], [0, -50, 15, 22]].map(([x, y, w, hh]) => `<path d="M${x - w} ${y} L${x} ${y - hh} L${x + w} ${y} Q${x} ${y + 7} ${x - w} ${y}z" fill="#4f8a4a" ${ol(1.4)}/><path d="M${x} ${y - hh} L${x + w} ${y} Q${x + w / 2} ${y + 4} ${x} ${y + 4}z" fill="#3f7540"/>`).join("")}</g>`;
+  const leaf = k === 2 ? ["#5f9150", "#74a862", "#8fc277"] : ["#5a8f4b", "#6fa75d", "#8cc274"];
+  return `<g transform="scale(${s})">${sh}${trunk}<circle cx="0" cy="-48" r="25" fill="${leaf[0]}" ${ol(1.4)}/><circle cx="-16" cy="-36" r="16" fill="${leaf[0]}" ${ol(1.4)}/><circle cx="16" cy="-38" r="16" fill="${leaf[0]}" ${ol(1.4)}/><circle cx="-3" cy="-52" r="21" fill="${leaf[1]}"/><circle cx="-12" cy="-40" r="11" fill="${leaf[1]}"/><circle cx="-9" cy="-60" r="10" fill="${leaf[2]}"/><circle cx="-18" cy="-46" r="5" fill="${leaf[2]}"/>${k === 2 ? [[-12, -42], [8, -52], [14, -36], [-2, -32], [0, -64]].map(([a, b]) => `<circle cx="${a}" cy="${b}" r="3.6" fill="#e0574a" stroke="#a83e33" stroke-width="1"/>`).join("") : ""}</g>`;
+};
 // Plantas del huerto según las tareas hechas hoy: semillas → brotes → hojas → zanahorias. Tras cosechar, semillas para mañana.
 function cropsSvg() {
   const stage = harvestedToday() ? 0 : Math.min(3, Math.floor(progress() * 4 + 0.001));
   let s = "";
-  for (let r = 6.7; r < 9; r += 0.6) for (let c = 6.5; c < 9; c += 0.55) {
-    const [x, y] = P(c, r);
-    if (stage === 0) s += `<circle cx="${x}" cy="${y - 2}" r="2" fill="#8a6446"/>`;
-    else if (stage === 1) s += `<path d="M${x} ${y} q-4 -6 -6 -8 M${x} ${y} q4 -6 6 -8" stroke="#7fb069" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
-    else s += `<path d="M${x} ${y} q-6 -10 -8 -${stage * 6} M${x} ${y} q0 -10 0 -${stage * 7} M${x} ${y} q6 -10 8 -${stage * 6}" stroke="#6f9e5a" stroke-width="3" fill="none" stroke-linecap="round"/>${stage === 3 ? `<path d="M${x - 4} ${y} l4 7 l4 -7z" fill="#e8873a"/>` : ""}`;
+  for (const by of BEDS) for (const r of [0.3, 0.65]) for (let c = 11.5; c < 14.9; c += 0.42) {
+    const [x, y] = P3(c, by + 0.95 * r + 0.08, 9);
+    if (stage === 0) s += `<circle cx="${x.toFixed(1)}" cy="${(y - 1).toFixed(1)}" r="2" fill="#5e3b26"/>`;
+    else if (stage === 1) s += `<path d="M${x.toFixed(1)} ${y.toFixed(1)} q-4 -6 -6 -8 M${x.toFixed(1)} ${y.toFixed(1)} q4 -6 6 -8" stroke="#7fb069" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+    else s += `<path d="M${x.toFixed(1)} ${y.toFixed(1)} q-6 -10 -8 -${stage * 6} M${x.toFixed(1)} ${y.toFixed(1)} q0 -10 0 -${stage * 7} M${x.toFixed(1)} ${y.toFixed(1)} q6 -10 8 -${stage * 6}" stroke="#5f9150" stroke-width="3" fill="none" stroke-linecap="round"/>${stage === 3 ? `<path d="M${(x - 4).toFixed(1)} ${y.toFixed(1)} l4 7 l4 -7z" fill="#e8873a"/>` : ""}`;
   }
   return s;
 }
 
-let farmRAF = null, farmEnts = [], farmTrees = [], farmT0 = 0, lastSort = 0, farmZoom = 1;
+let farmRAF = null, farmEnts = [], farmTrees = [], farmT0 = 0, lastSort = 0, farmZoom = 1, farmPan = false;
 function farmScene() {
   const narrow = (document.getElementById("app")?.clientWidth || 900) < 600;
-  farmZoom = narrow ? 1.3 : 1;
   FH = farmSize();
-  const L = P(0, FH)[0], R = P(10, 0)[0], B = P(10, FH)[1] + 24, Wg = R - L;
-  const vb = FH === 10 ? (narrow ? "110 16 620 534" : "0 0 900 560")
-    : narrow ? `${Math.round(L + Wg * 0.12)} 16 ${Math.round(Wg * 0.76)} ${B - 16}`
-    : `${Math.round(Math.min(0, L - 40))} 0 ${Math.round(Math.max(900, R + 50) - Math.min(0, L - 40))} ${B}`;
-  // Si la granja ha crecido, los animales se encogen un poco menos que el dibujo
-  farmZoom *= Math.sqrt(Number(vb.split(" ")[2]) / (narrow ? 620 : 900));
-  return `<div class="farm-scene"><svg id="farmSvg" viewBox="${vb}" role="group" aria-label="Tu granja con tus animales"><g id="farmBack">${sceneStatic()}</g><g id="farmCrops">${cropsSvg()}</g><g id="farmEnts"></g><g id="farmFront">${sceneFront()}</g><g id="farmFx"></g></svg></div>`;
+  const L = P(0, FH)[0] - 24, R = P(XW, 0)[0] + 24, B = P(XW, FH)[1] + 48, W = R - L;
+  // En móvil la granja es más ancha que la pantalla y se desliza con el dedo; en tablet se ve entera
+  farmPan = narrow;
+  farmZoom = narrow ? 1.15 : Math.sqrt(W / 900);
+  const style = narrow ? ` style="width:${Math.round(W * 0.66)}px;max-width:none"` : "";
+  return `${narrow ? '<p class="small farm-pan-hint">👆 Desliza para ver toda la granja</p>' : ""}<div class="farm-scene ${narrow ? "pan" : ""}"><svg id="farmSvg" viewBox="${Math.round(L)} 0 ${Math.round(W)} ${Math.round(B)}"${style} role="group" aria-label="Tu granja con tus animales"><g id="farmBack">${sceneStatic()}</g><g id="farmEnts"></g><g id="farmFront">${sceneFront()}</g><g id="farmOut">${sceneOut()}</g><g id="farmCrops">${cropsSvg()}</g><g id="farmTractor"></g><g id="farmFx"></g></svg></div>`;
 }
 function startFarm() {
   cancelAnimationFrame(farmRAF);
@@ -1610,7 +1748,7 @@ function startFarm() {
     layerEl.appendChild(g);
     return { x, y, el: g };
   };
-  farmTrees = treesFor(FH).map(([x, y, s]) => mk(x, y, treeSvg(s)));
+  farmTrees = [...treesFor(FH).map(([x, y, s, k]) => mk(x, y, treeSvg(s, k))), ...DECOR().map(([x, y, k]) => mk(x, y, decorSvg(k)))];
   // El reloj de Hickory Dickory Dock, de pie en la granja, con el ratón subiendo según las tareas de hoy
   const clockInner = clockSvg().replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
   farmTrees.push(mk(CLOCK_AT[0], CLOCK_AT[1], `<g transform="scale(${farmZoom > 1 ? 0.38 : 0.4}) translate(-110 -412)">${clockInner}</g>`, [["data-ent", "clock"], ["role", "button"], ["tabindex", "0"], ["aria-label", "Reloj de Hickory Dickory Dock"]]));
@@ -1618,6 +1756,11 @@ function startFarm() {
     e.el = layerEl.querySelector(`[data-ent="${e.i}"]`);
     e.parts = [...e.el.querySelectorAll("[data-part]")].map((p) => ({ el: p, name: p.dataset.part, piv: p.dataset.pivot, ang: 0 }));
   }
+  // El tractor vive fuera del corral: va en su propia capa, por delante del granero y del huerto
+  const trac = farmEnts.find((e) => e.tractor);
+  if (trac) document.getElementById("farmTractor").appendChild(trac.el);
+  // En móvil, empezar mirando al corral
+  if (farmPan) { const sc = document.querySelector(".farm-scene.pan"), svg = document.getElementById("farmSvg"), vb = svg.viewBox.baseVal; if (sc) sc.scrollLeft = (P(5, FH / 2)[0] - vb.x) / vb.width * svg.clientWidth - sc.clientWidth / 2; }
   farmT0 = performance.now();
   tickFarm.last = null;
   lastSort = 0;
@@ -1640,7 +1783,7 @@ function tickFarm(now, animate) {
       if (e.harvesting && animate) {
         const [tx, ty] = LOOP[e.leg];
         const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy), v = 0.9 * dt;
-        if (d <= v) { e.x = tx; e.y = ty; if (e.leg === 0) { e.harvesting = false; e.dir = 1; finishHarvest(); } else e.leg = (e.leg + 1) % 4; }
+        if (d <= v) { e.x = tx; e.y = ty; if (e.leg === 0) { e.harvesting = false; e.dir = 1; finishHarvest(); } else e.leg = (e.leg + 1) % LOOP.length; }
         else { e.x += dx / d * v; e.y += dy / d * v; const sdx = dx - dy; if (Math.abs(sdx) > 0.01) e.dir = sdx > 0 ? 1 : -1; }
       }
       e.walking = !!e.harvesting;
@@ -1675,11 +1818,11 @@ function tickFarm(now, animate) {
     }
   }
   // Nubes y dibujar de atrás hacia delante
-  if (animate) document.querySelectorAll("#farmSvg [data-cloud]").forEach((c, i) => c.setAttribute("transform", `translate(${((t * (6 + i * 3)) % 1100) - 200} 0)`));
+  if (animate) document.querySelectorAll("#farmSvg [data-cloud]").forEach((c, i) => c.setAttribute("transform", `translate(${((t * (6 + i * 3)) % 1700) - 500} 0)`));
   if (!lastSort || now - lastSort > 250) {
     lastSort = now;
     const layerEl = document.getElementById("farmEnts");
-    [...farmEnts, ...farmTrees].sort((a, b) => a.x + a.y - (b.x + b.y)).forEach((e) => layerEl.appendChild(e.el));
+    [...farmEnts.filter((e) => !e.tractor), ...farmTrees].sort((a, b) => a.x + a.y - (b.x + b.y)).forEach((e) => layerEl.appendChild(e.el));
   }
 }
 function farmBubble(text, x, y, lift) {
