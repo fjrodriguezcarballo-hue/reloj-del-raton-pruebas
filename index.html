@@ -2004,6 +2004,172 @@ function f3Cam() {
   c.lookAt(t);
 }
 
+// Animales 3D «de juguete»: cabeza grande, ojos brillantes delante, patas cortitas, plástico suave.
+// Miran hacia +x. Devuelve { g, legs: [[pivote, fase]], head, tail, h, peck }.
+function f3Zoo(T, mats) {
+  const G = { s: new T.SphereGeometry(1, 26, 18), e: new T.SphereGeometry(1, 12, 8), c: new T.CylinderGeometry(1, 1, 1, 24), k: new T.ConeGeometry(1, 1, 20), smile: new T.TorusGeometry(1, 0.22, 8, 20, Math.PI) };
+  const M = (c, rough = 0.55) => { const key = `toy${c}/${rough}`; if (!mats.has(key)) mats.set(key, new T.MeshStandardMaterial({ color: c, roughness: rough, metalness: 0 })); return mats.get(key); };
+  const V = (x, y, z) => new T.Vector3(x, y, z), Z = V(0, 0, 1);
+  const mk = (geo, c, s, p = [0, 0, 0], rot, rough) => {
+    const m = new T.Mesh(G[geo] || geo, M(c, rough));
+    m.scale.set(...(Array.isArray(s) ? s : [s, s, s])); m.position.set(...p);
+    if (rot) m.rotation.set(...rot);
+    m.castShadow = true; return m;
+  };
+  // Punto sobre un elipsoide (centro c, radios r): yaw 0 = delante (+x), positivo hacia +z; pitch hacia arriba
+  const surf = (c, r, yaw, pitch, out = 0) => {
+    const n = V(Math.cos(pitch) * Math.cos(yaw), Math.sin(pitch), Math.cos(pitch) * Math.sin(yaw));
+    const nn = V(n.x / r[0], n.y / r[1], n.z / r[2]).normalize();
+    return [V(c[0] + n.x * r[0], c[1] + n.y * r[1], c[2] + n.z * r[2]).addScaledVector(nn, out), nn];
+  };
+  // Pieza plana pegada a una superficie (ojos, mejillas, manchas, nariz)
+  const stick = (g, c, r, yaw, pitch, color, w, h, depth = 0.35, rough, out = 0) => {
+    const [p, n] = surf(c, r, yaw, pitch, out), m = mk("e", color, [w, h, Math.min(w, h) * depth], [0, 0, 0], null, rough);
+    m.position.copy(p); m.quaternion.setFromUnitVectors(Z, n); g.add(m); return m;
+  };
+  const eyes = (g, c, r, yaw, pitch, w, h) => {
+    for (const s of [-1, 1]) {
+      stick(g, c, r, yaw * s, pitch, "#221a26", w, h, 0.45, 0.12);
+      stick(g, c, r, yaw * s - 0.06 * s * 0, pitch + h * 0.55 / r[1], "#ffffff", w * 0.36, w * 0.36, 0.6, 0.3, w * 0.42);
+      stick(g, c, r, yaw * s + 0.05 * s, pitch - h * 0.35 / r[1], "#ffffff", w * 0.16, w * 0.16, 0.6, 0.3, w * 0.4);
+    }
+  };
+  const cheeks = (g, c, r, yaw, pitch, w) => { for (const s of [-1, 1]) stick(g, c, r, yaw * s, pitch, "#ff9fb4", w, w * 0.62, 0.25, 0.8); };
+  const smile = (g, c, r, pitch, w) => {
+    const [p, n] = surf(c, r, 0, pitch, 0.005), m = new T.Mesh(G.smile, M("#5a3a48", 0.5));
+    m.scale.set(w, w, w); m.position.copy(p); m.quaternion.setFromUnitVectors(Z, n); m.rotateZ(Math.PI); g.add(m);
+  };
+  const tube = (pts, r, color, caps = true) => {
+    const curve = new T.CatmullRomCurve3(pts.map((p) => V(...p))), g = new T.Group();
+    const m = new T.Mesh(new T.TubeGeometry(curve, 24, r, 12), M(color)); m.castShadow = true; g.add(m);
+    if (caps) for (const p of [pts[0], pts[pts.length - 1]]) g.add(mk("s", color, r, p));
+    return g;
+  };
+  // Pata gordita: pivote en la cadera; termina justo en el suelo (y = -hip)
+  const leg = (g, x, z, hip, r, color, hoof, i) => {
+    const piv = new T.Group(); piv.position.set(x, hip, z);
+    const L = Math.max(0.01, hip - 2 * r), m = new T.Mesh(new T.CapsuleGeometry(r, L, 6, 14), M(color));
+    m.position.y = -hip / 2; m.castShadow = true; piv.add(m);
+    if (hoof) piv.add(mk("c", hoof, [r * 1.04, Math.min(0.12, hip * 0.16), r * 1.04], [0, -hip + Math.min(0.06, hip * 0.08), 0]));
+    g.add(piv); return [piv, i];
+  };
+  const pivot = (g, x, y, z = 0) => { const p = new T.Group(); p.position.set(x, y, z); g.add(p); return p; };
+
+  return {
+    elephant(o = {}) {
+      const c = o.mama ? { b: "#b5b1d8", d: "#9e9ac6", l: "#c9c6e6", ear: "#f6c3d3" } : { b: "#a9c6e0", d: "#8fafcd", l: "#c2d9ee", ear: "#f6c3d3" };
+      const g = new T.Group(), A = { g, legs: [], h: 1.75 };
+      g.add(mk("s", c.b, [0.6, 0.5, 0.5], [-0.12, 0.8, 0]));
+      for (const [x, z, i] of [[0.2, 0.25, 0], [0.2, -0.25, 1], [-0.42, 0.25, 1], [-0.42, -0.25, 0]]) {
+        const L = leg(g, x, z, 0.62, 0.155, c.b, null, i); A.legs.push(L);
+        for (const dz of [-0.07, 0, 0.07]) L[0].add(mk("s", "#fff8f0", [0.04, 0.035, 0.035], [0.14, -0.56, dz]));
+      }
+      const head = pivot(g, 0.3, 1.15); A.head = head;
+      const HC = [0.2, 0.08, 0], HR = [0.48, 0.46, 0.47];
+      head.add(mk("s", c.b, HR, HC));
+      for (const s of [-1, 1]) {
+        const ear = new T.Group(); ear.position.set(0.02, 0.14, 0.42 * s); ear.rotation.y = s > 0 ? 0.62 : Math.PI - 0.62; ear.rotation.z = 0.1;
+        ear.add(mk("c", c.b, [0.42, 0.07, 0.48], [0, 0, 0], [Math.PI / 2, 0, 0]));
+        ear.add(mk("c", c.ear, [0.31, 0.02, 0.37], [0.02, -0.01, 0.04], [Math.PI / 2, 0, 0], 0.8));
+        head.add(ear);
+      }
+      head.add(tube([[0.58, -0.08, 0], [0.74, -0.28, 0], [0.78, -0.5, 0], [0.88, -0.62, 0], [0.98, -0.56, 0]], 0.115, c.b));
+      head.add(mk("s", c.d, [0.06, 0.1, 0.1], [1.04, -0.55, 0]));
+      eyes(head, HC, HR, 0.42, 0.18, 0.085, 0.11);
+      cheeks(head, HC, HR, 0.78, -0.08, 0.08);
+      const tail = pivot(g, -0.7, 0.92); A.tail = tail;
+      tail.add(tube([[0, 0, 0], [-0.1, -0.12, 0], [-0.1, -0.3, 0]], 0.035, c.d, false), mk("s", "#6d6a8a", [0.05, 0.08, 0.05], [-0.1, -0.33, 0]));
+      if (o.hat) { head.add(mk("c", "#4a4060", [0.3, 0.04, 0.3], [0.1, 0.52, 0])); head.add(mk("c", "#4a4060", [0.19, 0.3, 0.19], [0.1, 0.68, 0])); head.add(mk("c", "#e0715a", [0.195, 0.07, 0.195], [0.1, 0.58, 0])); }
+      if (o.mama) { for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; head.add(mk("s", "#f48fb1", [0.08, 0.05, 0.08], [0.0 + Math.cos(a) * 0.1, 0.55, Math.sin(a) * 0.1 + 0.2])); } head.add(mk("s", "#ffe08a", 0.055, [0, 0.57, 0.2])); }
+      return A;
+    },
+    cow() {
+      const W = "#fbf8f2", K = "#4a3f48", g = new T.Group(), A = { g, legs: [], h: 1.6 };
+      const BC = [-0.1, 0.78, 0], BR = [0.6, 0.44, 0.42];
+      g.add(mk("s", W, BR, BC));
+      for (const [y, p, w, h] of [[2.3, 0.45, 0.2, 0.16], [0.9, 0.35, 0.17, 0.13], [-2.1, 0.4, 0.2, 0.15], [-0.8, 0.05, 0.15, 0.12], [3.0, -0.05, 0.14, 0.12], [1.7, -0.25, 0.12, 0.1]]) stick(g, BC, BR, y, p, K, w, h, 0.25, 0.6, -0.02);
+      for (const [x, z, i] of [[0.25, 0.2, 0], [0.25, -0.2, 1], [-0.42, 0.2, 1], [-0.42, -0.2, 0]]) A.legs.push(leg(g, x, z, 0.55, 0.13, W, "#6b5560", i));
+      g.add(mk("s", "#f7bcc8", [0.14, 0.09, 0.12], [-0.12, 0.38, 0]));
+      const bellR = new T.Mesh(new T.TorusGeometry(0.2, 0.03, 8, 24), M("#e0574a")); bellR.position.set(0.33, 0.91, 0); bellR.rotation.set(0, Math.PI / 2, 0.5); g.add(bellR);
+      g.add(mk("s", "#f3c445", [0.07, 0.08, 0.07], [0.48, 0.71, 0], null, 0.3));
+      const head = pivot(g, 0.42, 1.13); A.head = head;
+      const HC = [0.14, 0.05, 0], HR = [0.4, 0.37, 0.38];
+      head.add(mk("s", W, HR, HC));
+      stick(head, HC, HR, -0.5, 0.55, K, 0.16, 0.13, 0.25, 0.6, -0.02);
+      const MC = [0.46, -0.13, 0], MR = [0.2, 0.17, 0.3];
+      head.add(mk("s", "#f7bcc8", MR, MC));
+      for (const s of [-1, 1]) {
+        stick(head, MC, MR, 0.32 * s, 0.1, "#b86a7d", 0.035, 0.05, 0.5, 0.6);
+        head.add(mk("k", "#f3dfa0", [0.07, 0.2, 0.07], [0.05, 0.4, 0.2 * s], [0.45 * s, 0, 0]));
+        const ear = mk("s", W, [0.07, 0.07, 0.17], [0.02, 0.17, 0.42 * s], [0.35 * s, 0, 0]); head.add(ear);
+        head.add(mk("s", "#f7bcc8", [0.03, 0.045, 0.11], [0.06, 0.165, 0.44 * s], [0.35 * s, 0, 0], 0.8));
+      }
+      eyes(head, HC, HR, 0.4, 0.22, 0.07, 0.095);
+      cheeks(head, HC, HR, 0.75, -0.02, 0.07);
+      const tail = pivot(g, -0.68, 0.95); A.tail = tail;
+      tail.add(tube([[0, 0, 0], [-0.1, -0.2, 0], [-0.08, -0.45, 0]], 0.03, W, false), mk("s", K, [0.06, 0.09, 0.06], [-0.08, -0.5, 0]));
+      return A;
+    },
+    pig() {
+      const P = "#f8c0c8", D = "#ef9aa9", g = new T.Group(), A = { g, legs: [], h: 1.1 };
+      g.add(mk("s", P, [0.5, 0.42, 0.42], [-0.08, 0.55, 0]));
+      for (const [x, z, i] of [[0.18, 0.2, 0], [0.18, -0.2, 1], [-0.32, 0.2, 1], [-0.32, -0.2, 0]]) A.legs.push(leg(g, x, z, 0.28, 0.095, P, "#d98a98", i));
+      const head = pivot(g, 0.32, 0.68); A.head = head;
+      const HC = [0.08, 0.04, 0], HR = [0.38, 0.36, 0.37];
+      head.add(mk("s", P, HR, HC));
+      head.add(mk("c", D, [0.15, 0.12, 0.15], [0.48, -0.04, 0], [0, 0, Math.PI / 2]));
+      for (const s of [-1, 1]) {
+        head.add(mk("s", "#b55f70", [0.02, 0.04, 0.03], [0.545, -0.04, 0.055 * s], null, 0.6));
+        const ear = new T.Group(); ear.position.set(-0.02, 0.32, 0.2 * s); ear.rotation.set(0.35 * s, 0, -0.55);
+        ear.add(mk("k", P, [0.11, 0.2, 0.05], [0, 0.08, 0])); head.add(ear);
+      }
+      eyes(head, HC, HR, 0.45, 0.25, 0.065, 0.085);
+      cheeks(head, HC, HR, 0.8, -0.1, 0.075);
+      smile(head, HC, HR, -0.42, 0.06);
+      const tail = pivot(g, -0.56, 0.62); A.tail = tail;
+      const tor = new T.Mesh(new T.TorusGeometry(0.07, 0.024, 8, 18, Math.PI * 1.7), M(D)); tor.rotation.y = Math.PI / 2; tor.position.x = -0.04; tail.add(tor);
+      return A;
+    },
+    chick() {
+      const Y = "#ffd84f", Wg = "#f6c23a", O = "#f39a3a", g = new T.Group(), A = { g, legs: [], h: 0.8, peck: true };
+      for (const s of [-1, 1]) { g.add(mk("c", O, [0.02, 0.14, 0.02], [0, 0.07, 0.08 * s])); for (const a of [-0.5, 0, 0.5]) g.add(mk("s", O, [0.06, 0.015, 0.018], [0.04 * Math.cos(a), 0.01, 0.08 * s + 0.04 * Math.sin(a)], [0, -a, 0])); }
+      g.add(mk("s", Y, [0.3, 0.27, 0.28], [-0.02, 0.38, 0]));
+      for (const s of [-1, 1]) g.add(mk("s", Wg, [0.15, 0.1, 0.05], [-0.06, 0.38, 0.27 * s], [0.25 * s, 0, -0.35]));
+      g.add(mk("k", Wg, [0.07, 0.13, 0.07], [-0.3, 0.48, 0], [0, 0, 1.1]));
+      const head = pivot(g, 0.08, 0.55); A.head = head;
+      const HC = [0.04, 0.13, 0], HR = [0.22, 0.21, 0.21];
+      head.add(mk("s", Y, HR, HC));
+      head.add(mk("k", O, [0.055, 0.12, 0.055], [0.3, 0.1, 0], [0, 0, -Math.PI / 2]));
+      for (const [dx, a] of [[-0.03, 0.3], [0.03, -0.1], [0.08, -0.5]]) head.add(mk("s", Wg, [0.03, 0.08, 0.03], [dx, 0.37, 0], [0, 0, a]));
+      eyes(head, HC, HR, 0.5, 0.18, 0.045, 0.06);
+      cheeks(head, HC, HR, 0.85, -0.05, 0.045);
+      return A;
+    },
+    horse() {
+      const B = "#c88a5a", Mn = "#6e4430", Mz = "#f1d6b8", g = new T.Group(), A = { g, legs: [], h: 1.9 };
+      g.add(mk("s", B, [0.6, 0.42, 0.38], [-0.08, 0.92, 0]));
+      for (const [x, z, i] of [[0.28, 0.17, 0], [0.28, -0.17, 1], [-0.42, 0.17, 1], [-0.42, -0.17, 0]]) A.legs.push(leg(g, x, z, 0.78, 0.118, B, "#4b3b47", i));
+      const neck = new T.Mesh(new T.CapsuleGeometry(0.16, 0.42, 6, 14), M(B)); neck.position.set(0.42, 1.25, 0); neck.rotation.z = -0.55; neck.castShadow = true; g.add(neck);
+      for (let i = 0; i < 5; i++) g.add(mk("s", Mn, [0.08, 0.1, 0.07], [0.24 + i * 0.075, 1.19 + i * 0.12, 0]));
+      const head = pivot(g, 0.6, 1.53); A.head = head;
+      const HC = [0.12, 0.02, 0], HR = [0.34, 0.27, 0.26];
+      head.add(mk("s", B, HR, HC));
+      const MC = [0.4, -0.1, 0], MR = [0.2, 0.18, 0.21];
+      head.add(mk("s", Mz, MR, MC));
+      for (const s of [-1, 1]) {
+        stick(head, MC, MR, 0.4 * s, 0.15, "#8a5a3c", 0.03, 0.045, 0.5, 0.6);
+        head.add(mk("k", B, [0.06, 0.16, 0.045], [0.0, 0.3, 0.12 * s], [0.25 * s, 0, 0.15]));
+      }
+      for (const [dx, dz] of [[0.08, 0], [0.04, 0.06], [0.04, -0.06]]) head.add(mk("s", Mn, [0.07, 0.06, 0.05], [dx, 0.27, dz]));
+      eyes(head, HC, HR, 0.5, 0.25, 0.06, 0.08);
+      cheeks(head, HC, HR, 0.85, -0.12, 0.055);
+      const tail = pivot(g, -0.62, 1.02); A.tail = tail;
+      for (const dz of [-0.04, 0.04]) tail.add(tube([[0, 0, dz], [-0.18, -0.08, dz], [-0.24, -0.35, dz * 1.5], [-0.2, -0.6, dz * 2]], 0.06, Mn));
+      return A;
+    },
+  };
+}
+
 // ---------- Piezas ----------
 function f3Build(T) {
   const scene = new T.Scene(), mats = new Map(), texs = [];
@@ -2038,77 +2204,8 @@ function f3Build(T) {
   const W = (x, y) => [x, y]; // ayuda: coordenadas del mapa
   const at = (obj, x, y, h = 0) => { obj.position.set(x, h, y); return obj; };
 
-  // ---------- Animales (miran hacia +x, como en los dibujos) ----------
-  const ANIM3 = {
-    elephant(o = {}) {
-      const c = o.mama ? ["#b3b0d2", "#9d9ac0", "#bfbcdd", "#d3d1ea"] : ["#aec6dc", "#97b1c9", "#bcd2e6", "#cddff0"], g = new T.Group(), A = { g, legs: [] };
-      g.add(part("s", c[0], [0.68, 0.5, 0.5], [-0.05, 0.92, 0]));
-      for (const [x, z, i] of [[0.32, 0.26, 0], [0.32, -0.26, 1], [-0.38, 0.26, 1], [-0.38, -0.26, 0]]) A.legs.push([leg(g, x, z, 0.75, 0.75, 0.15, i ? c[1] : c[0]), i]);
-      const head = new T.Group(); head.position.set(0.55, 1.2, 0); g.add(head); A.head = head;
-      head.add(part("s", c[2], [0.42, 0.4, 0.4], [0.12, 0.05, 0]));
-      for (const s of [-1, 1]) { head.add(part("s", c[3], [0.1, 0.38, 0.32], [-0.05, 0.05, 0.38 * s], { rot: [0, 0.35 * s, 0] })); head.add(part("s", "#f6c6d2", [0.04, 0.26, 0.21], [0.02, 0.05, 0.4 * s], { rot: [0, 0.35 * s, 0], line: false })); }
-      head.add(tubeP([[0.45, -0.05, 0], [0.62, -0.3, 0], [0.62, -0.6, 0], [0.72, -0.72, 0]], 0.1, c[2]));
-      eyes(head, 0.43, 0.16, 0.2); cheeks(head, 0.42, -0.04, 0.28);
-      const tail = new T.Group(); tail.position.set(-0.72, 0.95, 0); tail.add(tubeP([[0, 0, 0], [-0.12, -0.15, 0], [-0.1, -0.35, 0]], 0.035, c[1])); g.add(tail); A.tail = tail;
-      if (o.hat) { head.add(part("c", "#4a4060", [0.26, 0.04, 0.26], [0.08, 0.46, 0])); head.add(part("c", "#4a4060", [0.17, 0.26, 0.17], [0.08, 0.6, 0])); head.add(part("c", "#e0715a", [0.175, 0.06, 0.175], [0.08, 0.52, 0], { line: false })); }
-      if (o.mama) for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; head.add(part("s", "#f7a8bd", [0.07, 0.07, 0.07], [0.0 + Math.cos(a) * 0.09, 0.46, Math.sin(a) * 0.09], { lw: 0.02 })); }
-      A.h = 1.8; return A;
-    },
-    cow() {
-      const g = new T.Group(), A = { g, legs: [] };
-      g.add(part("s", "#fbf8f2", [0.62, 0.38, 0.38], [-0.05, 0.9, 0]));
-      for (const [x, y, z] of [[-0.25, 1.08, 0.2], [0.15, 1.0, -0.3], [-0.45, 0.85, -0.2], [0.25, 0.85, 0.3]]) g.add(part("s", "#5b4a52", [0.16, 0.12, 0.12], [x, y, z], { line: false }));
-      for (const [x, z, i] of [[0.33, 0.2, 0], [0.33, -0.2, 1], [-0.4, 0.2, 1], [-0.4, -0.2, 0]]) A.legs.push([leg(g, x, z, 0.72, 0.72, 0.1, "#fbf8f2", "#5b4a52"), i]);
-      g.add(part("s", "#f7bcc8", [0.14, 0.08, 0.12], [-0.05, 0.53, 0]));
-      const head = new T.Group(); head.position.set(0.55, 1.2, 0); g.add(head); A.head = head;
-      head.add(part("s", "#fbf8f2", [0.3, 0.3, 0.28], [0.1, 0.0, 0]));
-      head.add(part("s", "#5b4a52", [0.12, 0.1, 0.1], [0.05, 0.16, 0.15], { line: false }));
-      head.add(part("s", "#f7bcc8", [0.17, 0.14, 0.22], [0.35, -0.12, 0]));
-      for (const s of [-1, 1]) { head.add(part("s", "#b56a7a", [0.025, 0.035, 0.03], [0.5, -0.09, 0.08 * s], { line: false })); head.add(part("k", "#f6dc8f", [0.05, 0.16, 0.05], [0.05, 0.33, 0.14 * s], { rot: [0.35 * s, 0, 0] })); head.add(part("s", "#fbf8f2", [0.06, 0.06, 0.15], [-0.08, 0.12, 0.3 * s], { rot: [0.4 * s, 0, 0] })); }
-      eyes(head, 0.32, 0.08, 0.15, 0.06); cheeks(head, 0.28, -0.05, 0.22, 0.06);
-      const tail = new T.Group(); tail.position.set(-0.66, 1.0, 0); tail.add(tubeP([[0, 0, 0], [-0.1, -0.2, 0], [-0.08, -0.45, 0]], 0.03, "#fbf8f2")); tail.add(part("s", "#5b4a52", [0.05, 0.08, 0.05], [-0.08, -0.5, 0])); g.add(tail); A.tail = tail;
-      A.h = 1.6; return A;
-    },
-    pig() {
-      const g = new T.Group(), A = { g, legs: [] };
-      g.add(part("s", "#f8c3c8", [0.5, 0.36, 0.36], [0, 0.6, 0]));
-      for (const [x, z, i] of [[0.25, 0.17, 0], [0.25, -0.17, 1], [-0.27, 0.17, 1], [-0.27, -0.17, 0]]) A.legs.push([leg(g, x, z, 0.4, 0.4, 0.08, "#f8c3c8"), i]);
-      const head = new T.Group(); head.position.set(0.45, 0.75, 0); g.add(head); A.head = head;
-      head.add(part("s", "#f8c3c8", [0.29, 0.28, 0.28], [0.05, 0, 0]));
-      head.add(part("c", "#f29aa6", [0.12, 0.09, 0.12], [0.33, -0.04, 0], { rot: [0, 0, Math.PI / 2] }));
-      for (const s of [-1, 1]) { head.add(part("s", "#b5606e", [0.02, 0.035, 0.03], [0.38, -0.04, 0.045 * s], { line: false })); head.add(part("k", "#eea7b0", [0.09, 0.16, 0.05], [-0.02, 0.3, 0.15 * s], { rot: [0.3 * s, 0, -0.2] })); }
-      eyes(head, 0.25, 0.1, 0.13, 0.055); cheeks(head, 0.22, -0.06, 0.2, 0.055);
-      const tail = new T.Group(); tail.position.set(-0.5, 0.68, 0); const tor = new T.Mesh(new T.TorusGeometry(0.07, 0.022, 8, 16, Math.PI * 1.6), mat("#e88f9e")); tor.rotation.y = Math.PI / 2; tail.add(tor); g.add(tail); A.tail = tail;
-      A.h = 1.1; return A;
-    },
-    chick() {
-      const g = new T.Group(), A = { g, legs: [], peck: true };
-      for (const s of [-1, 1]) { g.add(part("c", "#e08b3a", [0.018, 0.14, 0.018], [0, 0.07, 0.06 * s], { line: false })); g.add(part("b", "#e08b3a", [0.08, 0.015, 0.03], [0.03, 0.007, 0.06 * s], { line: false })); }
-      g.add(part("s", "#ffd95a", [0.24, 0.21, 0.21], [0, 0.32, 0]));
-      for (const s of [-1, 1]) g.add(part("s", "#f6c83f", [0.13, 0.08, 0.04], [-0.04, 0.32, 0.2 * s], { lw: 0.025 }));
-      g.add(part("k", "#f6c83f", [0.06, 0.12, 0.06], [-0.24, 0.42, 0], { rot: [0, 0, 1.1], lw: 0.025 }));
-      const head = new T.Group(); head.position.set(0.12, 0.5, 0); g.add(head); A.head = head;
-      head.add(part("s", "#ffd95a", [0.17, 0.17, 0.17], [0.06, 0.08, 0], { lw: 0.03 }));
-      head.add(part("k", "#f59a3c", [0.05, 0.11, 0.05], [0.27, 0.06, 0], { rot: [0, 0, -Math.PI / 2], lw: 0.02 }));
-      head.add(tubeP([[0.04, 0.24, 0], [0.04, 0.32, 0], [0.1, 0.33, 0]], 0.012, "#4b3b47"));
-      eyes(head, 0.17, 0.11, 0.08, 0.035); cheeks(head, 0.16, 0.03, 0.12, 0.035);
-      A.h = 0.75; return A;
-    },
-    horse() {
-      const g = new T.Group(), A = { g, legs: [] };
-      g.add(part("s", "#c08457", [0.62, 0.32, 0.3], [-0.05, 1.15, 0]));
-      for (const [x, z, i] of [[0.35, 0.16, 0], [0.35, -0.16, 1], [-0.4, 0.16, 1], [-0.4, -0.16, 0]]) A.legs.push([leg(g, x, z, 1.05, 1.05, 0.075, i ? "#a36c47" : "#c08457", "#4b3b47"), i]);
-      const head = new T.Group(); head.position.set(0.42, 1.3, 0); g.add(head); A.head = head;
-      head.add(part("c", "#c08457", [0.15, 0.6, 0.15], [0.17, 0.25, 0], { rot: [0, 0, -0.55] }));
-      for (let i = 0; i < 4; i++) head.add(part("s", "#7a4b33", [0.07, 0.09, 0.07], [0.0 + i * 0.1, 0.22 + i * 0.13, 0], { lw: 0.025 }));
-      head.add(part("s", "#c08457", [0.32, 0.17, 0.17], [0.5, 0.58, 0], { rot: [0, 0, -0.5] }));
-      head.add(part("s", "#f0d2b4", [0.13, 0.12, 0.14], [0.7, 0.44, 0]));
-      for (const s of [-1, 1]) { head.add(part("k", "#c08457", [0.05, 0.13, 0.04], [0.37, 0.8, 0.08 * s], { lw: 0.025 })); head.add(part("s", "#8a5a3c", [0.018, 0.025, 0.02], [0.8, 0.45, 0.05 * s], { line: false })); }
-      eyes(head, 0.55, 0.65, 0.14, 0.055); cheeks(head, 0.58, 0.52, 0.15, 0.05);
-      const tail = new T.Group(); tail.position.set(-0.65, 1.22, 0); tail.add(tubeP([[0, 0, 0], [-0.2, -0.1, 0], [-0.25, -0.5, 0]], 0.06, "#7a4b33")); g.add(tail); A.tail = tail;
-      A.h = 2.1; return A;
-    },
-  };
+  // ---------- Animales de juguete (f3Zoo) ----------
+  const ANIM3 = f3Zoo(T, mats);
   // Tractor con los colores elegidos; las ruedas giran cuando trabaja
   function tractor3() {
     const tr = S.tractor || {}, body = tr.body || "#b8604a", rim = tr.rim || "#efc25a", g = new T.Group(), A = { g, wheels: [] };
