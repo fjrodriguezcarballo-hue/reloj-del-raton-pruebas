@@ -301,6 +301,13 @@ button.ph-tile.used { display: none; }
 .rcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-top: 14px; }
 .rcard { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 10px; border-radius: 22px; background: #fff4dc; border: 3px solid var(--ink, #3a2e2a); font: inherit; cursor: pointer; }
 .rcard .i { font-size: 44px; line-height: 1; }
+.rcard.subj { background: #e8f3fb; }
+.rcards.subj { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.rcards.subj .rcard { padding: 14px 4px; }
+@media (max-width: 440px) { .rcards.subj .rcard .i { font-size: 36px; } .rcards.subj .rcard b { font-size: 17px; } .rcards.subj .rcard small { font-size: 12px; } }
+.ap-h { margin: 18px 0 0; font-size: 20px; }
+.back-ap { display: flex; justify-content: flex-start; width: 100%; max-width: 1100px; margin: 8px auto 0; padding: 0 4px; box-sizing: border-box; }
+.back-ap .soft-btn { min-height: 48px; font-size: 18px; }
 .rcard b { font-family: var(--font-display); font-size: 22px; }
 .rcard small { opacity: 0.75; }
 .rtip { margin: 16px 0 0; padding: 12px; border-radius: 16px; background: #e8f4ff; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -614,19 +621,25 @@ const RESET = 2; // 2 = inicio de la prueba con la familia (todo a cero, Mi día
 // Secciones que los adultos pueden encender o apagar («Hoy» y «Adultos» están siempre).
 // Las secciones nuevas que se añadan en el futuro deben empezar apagadas (on: false) hasta presentárselas al niño.
 const SECTIONS = [
-  { id: "aprender", name: "🎯 Aprender (rondas cortas)", on: false },
-  { id: "cancion", name: "🎬 Mi canción del reloj", on: false },
+  { id: "aprender", name: "🎯 Aprender (con Idiomas, Geografía y Mates dentro)", on: true },
+  { id: "cancion", name: "🎬 Mi canción del reloj", on: true },
   { id: "granja", name: "🌾 Mi granja", on: true },
   { id: "idiomas", name: "🌍 Idiomas", on: true },
   { id: "geo", name: "🗺️ Geografía", on: true },
   { id: "mates", name: "🔢 Mates", on: true },
   { id: "premios", name: "🎁 Mis premios", on: true },
 ];
+// Idiomas, Geografía y Mates viven dentro de Aprender (si Aprender está apagada, vuelven a la barra de abajo)
+const SUBJ = ["idiomas", "geo", "mates"];
+const inAprender = (id) => SUBJ.includes(id) && secOn("aprender");
+const navShown = (id) => id === "hoy" || (secOn(id) && !inAprender(id));
+// Fase de pruebas (11/12/2026): se enciende una vez todo lo que estaba apagado en partidas guardadas
+const FEATS = ["langTopics", "langPhrases", "codeGame", "readGame", "feelGame", "seqGame"];
 const secOn = (id) => { const sec = SECTIONS.find((x) => x.id === id); if (!sec) return true; const v = S.settings.sections && S.settings.sections[id]; return v === undefined ? sec.on : !!v; };
 function seed() {
   return {
     v: 1, reset: RESET, name: "", actor: "Mamá",
-    settings: { sound: false, voice: true, anim: true, hardDay: false, autoRead: true, voiceName: "", rate: 0.82, songChance: 0.25, mathMax: 10, geoLevel: "facil", pin: DEFAULT_PIN, tapSound: true, hourChime: true, clockNums: "arabe", showTime: true, sections: {}, roundLen: 5, moveBreaks: true, langTopics: false, langPhrases: false, codeGame: false, readGame: false, feelGame: false, seqGame: false },
+    settings: { sound: false, voice: true, anim: true, hardDay: false, autoRead: true, voiceName: "", rate: 0.82, songChance: 0.25, mathMax: 10, geoLevel: "facil", pin: DEFAULT_PIN, tapSound: true, hourChime: true, clockNums: "arabe", showTime: true, sections: {}, roundLen: 5, moveBreaks: true, langTopics: true, langPhrases: true, codeGame: true, readGame: true, feelGame: true, seqGame: true, allOn1: true },
     tractor: { body: "#b8604a", rim: "#efc25a", owned: [], on: {} },
     harvested: null,
     cheese: 0, earned: 0, board: 0, boardSize: 5,
@@ -666,7 +679,9 @@ function load() {
     if (raw) {
       // Partidas guardadas con una versión anterior de la demo: se completan los datos nuevos
       const s = JSON.parse(raw), d = seed();
+      const allOnBefore = !!(s.settings && s.settings.allOn1);
       s.settings = { ...d.settings, ...s.settings };
+      if (!allOnBefore) { s.settings.sections = {}; for (const f of FEATS) s.settings[f] = true; s.settings.allOn1 = true; }
       if (!s.settings.pin) s.settings.pin = DEFAULT_PIN;
       s.tractor = s.tractor || d.tractor;
       s.shop = (s.shop || d.shop).filter((x) => x.id !== "tractor");
@@ -1464,10 +1479,11 @@ function renderAdult() {
 function render() {
   document.body.classList.toggle("no-anim", !S.settings.anim);
   if (!adult && view !== "hoy" && !secOn(view)) view = "hoy";
-  for (const b of document.querySelectorAll("#nav [data-view]")) b.hidden = b.dataset.view !== "hoy" && !secOn(b.dataset.view);
+  for (const b of document.querySelectorAll("#nav [data-view]")) b.hidden = !navShown(b.dataset.view);
   const app = $("#app");
-  app.innerHTML = adult ? renderAdult() : view === "granja" ? renderGranja() : view === "idiomas" ? renderIdiomas() : view === "aprender" ? renderAprender() : view === "cancion" ? renderCancion() : view === "geo" || view === "mates" ? renderStudy(view) : view === "premios" ? renderPremios() : renderHoy();
-  for (const b of document.querySelectorAll("#nav [data-view]")) b.setAttribute("aria-current", !adult && b.dataset.view === view ? "page" : "false");
+  app.innerHTML = (!adult && inAprender(view) ? '<div class="back-ap"><button class="soft-btn" data-view="aprender">← Aprender</button></div>' : "") + (adult ? renderAdult() : view === "granja" ? renderGranja() : view === "idiomas" ? renderIdiomas() : view === "aprender" ? renderAprender() : view === "cancion" ? renderCancion() : view === "geo" || view === "mates" ? renderStudy(view) : view === "premios" ? renderPremios() : renderHoy());
+  const navView = inAprender(view) ? "aprender" : view;
+  for (const b of document.querySelectorAll("#nav [data-view]")) b.setAttribute("aria-current", !adult && b.dataset.view === navView ? "page" : "false");
   cancelAnimationFrame(farmRAF);
   if (!adult && view === "granja") startFarm();
   if (!adult && view === "aprender") roundPaint();
@@ -2419,8 +2435,10 @@ function renderAprender() {
     return `${header()}
       <section class="card idi" aria-labelledby="apT">
         <div class="row" style="justify-content:space-between"><h2 id="apT" ${sayA("Aprender")}>🎯 Aprender</h2><span class="cheese-count" ${sayA(`Tienes ${S.cheese} quesitos`)}>${SVG.cheese}${S.cheese}</span></div>
+        ${SUBJ.some(secOn) ? `<h3 class="ap-h" ${sayA("Mis materias")}>📚 Mis materias</h3><div class="rcards subj">${[["idiomas", "🌍", "Idiomas", esc(LANGS[S.lang.cur].name)], ["geo", "🗺️", "Geografía", "países y mapas"], ["mates", "🔢", "Mates", "contar y sumar"]].filter(([id]) => secOn(id)).map(([id, i, n, sm]) => `<button class="rcard subj" data-view="${id}"><span class="i">${i}</span><b>${n}</b><small>${sm}</small></button>`).join("")}</div>
+        <h3 class="ap-h" ${sayA("Rondas y juegos")}>🎲 Rondas y juegos</h3>` : ""}
         <p class="lead" ${sayA("Elige una ronda. Son pocas preguntas y el ratón sube hasta el reloj.")}>Elige una ronda: ${S.settings.roundLen || 5} preguntas y el ratón sube hasta el reloj. Al llegar, ¡DONG! y un quesito.</p>
-        ${subs.length || S.settings.codeGame || S.settings.seqGame ? `<div class="rcards">${cards}${subs.length > 1 ? '<button class="rcard" data-round="mezcla"><span class="i">🎲</span><b>Sorpresa</b><small>de todo un poco</small></button>' : ""}${S.settings.seqGame ? '<button class="rcard" data-sqopen><span class="i">🔢</span><b>Ordena la historia</b><small>primero, después…</small></button>' : ""}${S.settings.codeGame ? `<button class="rcard" data-cgopen><span class="i">🐭</span><b>Programa al ratón</b><small>nivel ${codeData().level}</small></button>` : ""}</div>`
+        ${subs.length || S.settings.codeGame || S.settings.seqGame ? `<div class="rcards">${cards}${subs.length > 1 ? '<button class="rcard" data-round="mezcla"><span class="i">🎲</span><b>Sorpresa</b><small>de todo un poco</small></button>' : ""}${S.settings.seqGame ? '<button class="rcard" data-sqopen><span class="i">🧩</span><b>Ordena la historia</b><small>primero, después…</small></button>' : ""}${S.settings.codeGame ? `<button class="rcard" data-cgopen><span class="i">🐭</span><b>Programa al ratón</b><small>nivel ${codeData().level}</small></button>` : ""}</div>`
           : '<p class="small">Ahora mismo no hay materias encendidas. Un adulto puede encenderlas en 🔒 Adultos › Ajustes.</p>'}
         ${roundsToday >= 3 ? `<p class="rtip" ${sayA("Ya has hecho muchas rondas. ¿Y si descansamos un poco?")}>🐘 Ya llevas ${roundsToday} rondas. ¡Qué bien! ¿Un descanso? <button class="soft-btn" data-calm>Sí, a descansar</button></p>` : ""}
       </section>`;
@@ -3008,7 +3026,7 @@ const TOUR = [
   { sel: ".calm-btn", t: "🐘 Necesito un descanso", d: "Abre un rincón de calma con respiración guiada. Pedir un descanso siempre está bien y también cuenta como logro." },
   { sel: "[data-mood]", t: "¿Cómo estoy?", d: "Para decir cómo se siente (contento, nervioso, enfadado o cansado) con dibujos." },
   { sel: '#nav [data-view="hoy"]', t: "🕰️ Hoy", d: "La pantalla principal con el reloj y las tareas del día." },
-  { sel: '#nav [data-view="aprender"]', t: "🎯 Aprender", d: "Rondas cortas de idiomas, geografía o mates: pocas preguntas, el ratón sube hasta el reloj y a mitad hay una pausa para moverse." },
+  { sel: '#nav [data-view="aprender"]', t: "🎯 Aprender", d: "Aquí está todo lo de aprender: Idiomas, Geografía y Mates, rondas cortas (el ratón sube hasta el reloj, con una pausa para moverse), lectura, emociones, historias y programar al ratón." },
   { sel: '#nav [data-view="cancion"]', t: "🎬 Mi canción del reloj", d: "Inventa su propia versión de Hickory Dickory Dock (quién, qué hace, la hora y el final), la ve cantada en inglés o en español y la guarda." },
   { sel: '#nav [data-view="granja"]', t: "🌾 Mi granja", d: "Con los quesitos crece su granja: elefantes, vacas, ovejas… El tractor solo se despierta para cosechar cuando ha terminado las tareas." },
   { sel: '#nav [data-view="idiomas"]', t: "🌍 Idiomas", d: "Animales en inglés, alemán, italiano y chino. Escucha cómo se dicen, elige la respuesta y puede probar a decirlos él." },
@@ -3022,7 +3040,7 @@ let tourI = -1, TOUR_ON = TOUR;
 function startTour() {
   closeLayer();
   adult = false; view = "hoy"; render(); window.scrollTo(0, 0);
-  TOUR_ON = TOUR.filter((st) => { const m = st.sel.match(/data-view="(\w+)"/); return !m || secOn(m[1]); });
+  TOUR_ON = TOUR.filter((st) => { const m = st.sel.match(/data-view="(\w+)"/); return !m || navShown(m[1]); });
   tourI = 0; tourShow();
 }
 function endTour() {
