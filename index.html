@@ -350,6 +350,18 @@ button.ph-tile.used { display: none; }
 .mysong-lines li { opacity: 0.45; transition: opacity 0.3s, color 0.3s; }
 .mysong:not(.playing) + .mysong-lines li, .mysong-lines li.now { opacity: 1; }
 .mysong-lines li.now { color: var(--barn); }
+.mysong-lines.rec li { opacity: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; padding: 4px 6px; border-radius: 12px; }
+.mysong-lines.rec li:nth-child(odd) { background: #f6f8fb; }
+.mysong-lines li.mine .l { color: #2f6f3e; }
+.mysong-lines li.recording { background: #ffe9e6 !important; }
+.voz-tools { display: flex; gap: 4px; flex: none; }
+.voz-btn { min-width: 44px; height: 44px; border-radius: 12px; border: 2px solid var(--line); background: #fff; font-size: 20px; font-family: inherit; }
+.voz-btn.on { background: #e64545; border-color: #c43030; color: #fff; }
+.voz-btn.del { font-size: 14px; color: #8a4b4b; }
+.voz-help { text-align: center; font-size: 14px; color: #5a6b85; margin: 6px 0 0; }
+body:not(.no-anim) .mysong-lines li.recording .voz-btn.on { animation: vozPulse 1s ease-in-out infinite; }
+@keyframes vozPulse { 50% { transform: scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .mysong-lines li.recording .voz-btn.on { animation: none; } }
 .song-pick { margin-top: 14px; }
 .song-pick h3 { margin: 0 0 6px; font-size: 18px; }
 .song-opts { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -732,7 +744,7 @@ const secOn = (id) => { const sec = SECTIONS.find((x) => x.id === id); if (!sec)
 function seed() {
   return {
     v: 1, reset: RESET, name: "", actor: "Mamá",
-    settings: { sound: false, voice: true, anim: true, hardDay: false, autoRead: true, voiceName: "", rate: 0.82, songChance: 0.25, mathMax: 10, geoLevel: "facil", pin: DEFAULT_PIN, tapSound: true, hourChime: true, clockNums: "arabe", showTime: true, sections: {}, roundLen: 5, moveBreaks: true, langTopics: true, langPhrases: true, codeGame: true, readGame: true, feelGame: true, seqGame: true, allOn1: true, memGame: true, echoGame: true, gameMins: 10, gameBonus: true, challenge: 1 },
+    settings: { sound: false, voice: true, anim: true, hardDay: false, autoRead: true, voiceName: "", rate: 0.82, songChance: 0.25, mathMax: 10, geoLevel: "facil", pin: DEFAULT_PIN, tapSound: true, hourChime: true, clockNums: "arabe", showTime: true, sections: {}, roundLen: 5, moveBreaks: true, langTopics: true, langPhrases: true, codeGame: true, readGame: true, feelGame: true, songVoice: true, seqGame: true, allOn1: true, memGame: true, echoGame: true, gameMins: 10, gameBonus: true, challenge: 1 },
     tractor: { body: "#b8604a", rim: "#efc25a", owned: [], on: {} },
     harvested: null,
     cheese: 0, earned: 0, board: 0, boardSize: 5,
@@ -1541,6 +1553,8 @@ function renderAdult() {
       <label>Aprender: preguntas por ronda<select id="sRoundLen">${[3, 5, 8].map((n) => `<option value="${n}" ${n === S.settings.roundLen ? "selected" : ""}>${n}${n === 5 ? " (recomendado)" : ""}</option>`).join("")}</select></label>
       <label class="switch">Aprender: «📖 Lectura» (leer palabras y primeras letras)<input type="checkbox" id="sReadGame" ${S.settings.readGame ? "checked" : ""}></label>
       <label class="switch">Aprender: «💛 Emociones» (¿cómo se siente? y qué ayuda)<input type="checkbox" id="sFeelGame" ${S.settings.feelGame ? "checked" : ""}></label>
+      <label class="switch">Canción: grabar las frases con su voz (se guardan solo en este aparato, no van en la copia de seguridad)<input type="checkbox" id="sSongVoice" ${S.settings.songVoice ? "checked" : ""}></label>
+      ${vozCan() ? `<div class="row" style="gap:8px;align-items:center"><span class="small">🎤 Grabaciones guardadas: ${VOZ.size}</span>${VOZ.size ? `<button class="soft-btn" data-vozclear>${VOZ_ASK === "*" ? "¿Seguro? Pulsa otra vez para borrarlas" : "🗑 Borrar todas"}</button>` : ""}</div>` : '<div class="small">Este navegador no permite grabar.</div>'}
       <label class="switch">Aprender: «🔢 Ordena la historia» (primero, después, al final)<input type="checkbox" id="sSeqGame" ${S.settings.seqGame ? "checked" : ""}></label>
       <label class="switch">Juegos: «🐭 Programa al ratón» (flechas para llevarlo al quesito)<input type="checkbox" id="sCodeGame" ${S.settings.codeGame ? "checked" : ""}></label>
       <label class="switch">Juegos: «🃏 Parejas» (memoria; desde el nivel 3, dibujo + palabra en su idioma)<input type="checkbox" id="sMemGame" ${S.settings.memGame ? "checked" : ""}></label>
@@ -3055,6 +3069,7 @@ function songLines(g) {
 const songTitle = (g) => { const w = SONG_WHO.find((x) => x.k === g.who), a = SONG_ACT.find((x) => x.k === g.act); const t = `${w.art} ${w.es} ${a.es}`; return t[0].toUpperCase() + t.slice(1); };
 // Cantar una línea en inglés o en español; avisa al acabar (o a los 4 s si el aparato no tiene voz)
 function singLine(text, lang, done) {
+  if (vozOn() && VOZ.has(vozKey(lang, text))) return vozPlay(vozKey(lang, text), () => SONG.timers.push(setTimeout(done, 300)));
   let fin = false;
   const go = () => { if (!fin) { fin = true; done(); } };
   const t = setTimeout(go, 4200);
@@ -3071,7 +3086,69 @@ function singLine(text, lang, done) {
   } catch {}
 }
 let SONG = { playing: false, timers: [], line: -1, g: null };
-function songStop() { SONG.timers.forEach(clearTimeout); SONG.timers = []; if (SONG.playing) { try { speechSynthesis.cancel(); } catch {} } SONG.playing = false; SONG.line = -1; }
+// =================== Canción con su voz ===================
+// Cada frase se graba una vez y se guarda SOLO en este aparato (IndexedDB). Nunca se sube a ningún sitio.
+// La clave es idioma + frase, así «Hickory dickory dock» sirve para todas sus canciones.
+const VOZ_DB = "relojRaton.PRUEBAS.v1" + ".voz";
+const VOZ = new Map(); // clave → URL del audio
+let REC = null; // { key, rec, stream, t, start }
+const vozKey = (lang, line) => lang + "|" + line.toLowerCase().replace(/[¡!¿?.,]/g, "").replace(/\s+/g, " ").trim();
+const vozCan = () => !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.indexedDB);
+const vozOn = () => S.settings.songVoice && vozCan();
+function vozDb() {
+  return new Promise((ok, ko) => { try { const r = indexedDB.open(VOZ_DB, 1); r.onupgradeneeded = () => r.result.createObjectStore("frases"); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); } catch (e) { ko(e); } });
+}
+async function vozTx(mode, fn) {
+  const db = await vozDb();
+  return new Promise((ok, ko) => { const tx = db.transaction("frases", mode), st = tx.objectStore("frases"), r = fn(st); tx.oncomplete = () => { db.close(); ok(r && r.result); }; tx.onerror = () => { db.close(); ko(tx.error); }; });
+}
+async function vozLoad() {
+  if (!window.indexedDB) return;
+  try {
+    const db = await vozDb();
+    await new Promise((ok) => { const tx = db.transaction("frases", "readonly"), c = tx.objectStore("frases").openCursor(); c.onsuccess = () => { const cur = c.result; if (cur) { VOZ.set(cur.key, URL.createObjectURL(cur.value)); cur.continue(); } }; tx.oncomplete = () => { db.close(); ok(); }; tx.onerror = () => { db.close(); ok(); }; });
+    if (VOZ.size && view === "cancion") render();
+  } catch {}
+}
+async function vozSave(key, blob) {
+  try { await vozTx("readwrite", (st) => st.put(blob, key)); } catch { toast("No se ha podido guardar la grabación en este aparato."); return; }
+  if (VOZ.has(key)) URL.revokeObjectURL(VOZ.get(key));
+  VOZ.set(key, URL.createObjectURL(blob));
+}
+async function vozDel(key) {
+  try { await vozTx("readwrite", (st) => (key ? st.delete(key) : st.clear())); } catch {}
+  for (const k of key ? [key] : [...VOZ.keys()]) { URL.revokeObjectURL(VOZ.get(k)); VOZ.delete(k); }
+}
+async function vozRecStart(key) {
+  if (REC) return vozRecStop();
+  songStop(); try { speechSynthesis.cancel(); } catch {}
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch { toast("No hay permiso para el micrófono. Un adulto puede darlo en los ajustes del navegador."); return; }
+  const chunks = [], rec = new MediaRecorder(stream);
+  rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+  rec.onstop = async () => {
+    stream.getTracks().forEach((t) => t.stop());
+    const ms = Date.now() - (REC ? REC.start : 0); clearTimeout(REC && REC.t); REC = null;
+    if (ms > 500 && chunks.length) { await vozSave(key, new Blob(chunks, { type: rec.mimeType || "audio/webm" })); chime("coin"); say("¡Grabado! Escúchate.", true); }
+    else toast("Muy cortito. Pulsa 🎙️, di la frase y pulsa ⏹.");
+    render();
+  };
+  REC = { key, rec, stream, start: Date.now(), t: setTimeout(() => vozRecStop(), 10000) }; // como mucho 10 s por frase
+  rec.start();
+  render();
+}
+function vozRecStop() { if (REC && REC.rec.state !== "inactive") REC.rec.stop(); }
+function vozPlay(key, done) {
+  const url = VOZ.get(key); if (!url) { done && done(); return; }
+  try { SONG.audio && SONG.audio.pause(); } catch {}
+  const a = new Audio(url); SONG.audio = a;
+  let fin = false; const go = () => { if (!fin) { fin = true; done && done(); } };
+  a.onended = go; a.onerror = go; const t = setTimeout(go, 11000); SONG.timers.push(t);
+  a.play().catch(go);
+}
+vozLoad();
+function songStop() { SONG.timers.forEach(clearTimeout); SONG.timers = []; try { SONG.audio && SONG.audio.pause(); } catch {} if (SONG.playing) { try { speechSynthesis.cancel(); } catch {} } SONG.playing = false; SONG.line = -1; }
 function songPlay(g) {
   songStop();
   SONG = { playing: true, timers: [], line: -1, g: { ...g } };
@@ -3098,6 +3175,7 @@ function songPlay(g) {
   };
   SONG.timers.push(setTimeout(() => step(0), 400));
 }
+let VOZ_ASK = null;
 function renderCancion() {
   const g = songDraft(), playing = SONG.g && (SONG.playing || SONG.line >= 0) ? SONG.g : null, show = playing || g;
   const lines = songLines(show);
@@ -3107,7 +3185,11 @@ function renderCancion() {
       <div class="mysong-clock">${clockSvg(true, at)}<div class="mysong-dong">¡DONG!</div><div class="mysong-crack" aria-hidden="true">💥</div></div>
       <div class="mysong-who" aria-hidden="true">${animalPic(show.who)}<span class="zz">💤</span><span class="bub hello">¡Hola! 👋</span><span class="bub laugh">¡Ja, ja!</span><span class="bub cheese">🧀</span><span class="bub fly">🎈</span></div>
     </div>
-    <ol class="mysong-lines" lang="${show.lang === "en" ? "en" : "es"}">${lines.map((l, i) => `<li class="${playing && SONG.line === i ? "now" : ""}">${esc(l)}</li>`).join("")}</ol>`;
+    <ol class="mysong-lines ${vozOn() && !SONG.playing ? "rec" : ""}" lang="${show.lang === "en" ? "en" : "es"}">${lines.map((l, i) => {
+      const k = vozKey(show.lang, l), mine = VOZ.has(k), recNow = REC && REC.key === k;
+      const tools = vozOn() && !SONG.playing ? `<span class="voz-tools">${mine ? `<button class="voz-btn" data-vozplay="${esc(k)}" aria-label="Escuchar mi voz">▶</button>` : ""}<button class="voz-btn ${recNow ? "on" : ""}" data-vozrec="${esc(k)}" aria-label="${recNow ? "Parar" : mine ? "Grabar otra vez" : "Grabar con mi voz"}">${recNow ? "⏹" : "🎙️"}</button>${mine ? `<button class="voz-btn del" data-vozdel="${esc(k)}" aria-label="Borrar mi grabación">${VOZ_ASK === k ? "¿Borrar?" : "✕"}</button>` : ""}</span>` : "";
+      return `<li class="${playing && SONG.line === i ? "now" : ""} ${mine ? "mine" : ""} ${recNow ? "recording" : ""}"><span class="l">${mine ? "🎤 " : ""}${esc(l)}</span>${tools}</li>`;
+    }).join("")}</ol>${vozOn() && !SONG.playing ? `<p class="voz-help">${REC ? "🔴 Grabando… di la frase y pulsa ⏹" : `🎙️ Graba cada frase con tu voz: pulsa 🎙️, dila y pulsa ⏹. Tu canción la cantará tu voz. · ${lines.filter((l) => VOZ.has(vozKey(show.lang, l))).length} de ${lines.length} con tu voz`}</p>` : ""}`;
   const saved = (S.songs || []).map((x, i) => `<div class="day-item"><span style="width:40px;flex:none">${animalPic(x.who)}</span><div class="t">${esc(songTitle(x))}<small>${x.lang === "en" ? "en inglés" : "en español"} · a las ${x.n}</small></div><button class="soft-btn" data-songplay="${i}" aria-label="Cantar">▶</button><button class="soft-btn" data-songdel="${i}" aria-label="Borrar">${SONG.delAsk === i ? "¿Borrar?" : "🗑"}</button></div>`).join("");
   return `${header()}
     <section class="card idi" aria-labelledby="soT">
@@ -3367,7 +3449,11 @@ document.addEventListener("click", (e) => {
     say(lab, true);
     return;
   }
-  if ("songgo" in d) { if (SONG.playing) { songStop(); render(); } else songPlay(songDraft()); return; }
+  if ("vozrec" in d) { VOZ_ASK = null; vozRecStart(d.vozrec); return; }
+  if ("vozplay" in d) { songStop(); vozPlay(d.vozplay); return; }
+  if ("vozdel" in d) { if (VOZ_ASK === d.vozdel) { VOZ_ASK = null; vozDel(d.vozdel).then(render); } else { VOZ_ASK = d.vozdel; render(); } return; }
+  if ("vozclear" in d) { if (VOZ_ASK === "*") { VOZ_ASK = null; vozDel(null).then(() => { toast("Grabaciones borradas."); render(); }); } else { VOZ_ASK = "*"; render(); } return; }
+  if ("songgo" in d) { vozRecStop(); if (SONG.playing) { songStop(); render(); } else songPlay(songDraft()); return; }
   if ("songrand" in d) { const g = songDraft(); g.who = pick(SONG_WHO).k; g.act = pick(SONG_ACT).k; g.end = pick(SONG_END).k; g.n = 1 + Math.floor(Math.random() * 12); save(); songPlay(g); return; }
   if ("songsave" in d) {
     const g = songDraft(); S.songs = S.songs || [];
@@ -3533,6 +3619,7 @@ document.addEventListener("change", (e) => {
   else if (id === "sSong") S.settings.songChance = Number(e.target.value);
   else if (id === "sReadGame") S.settings.readGame = e.target.checked;
   else if (id === "sFeelGame") S.settings.feelGame = e.target.checked;
+  else if (id === "sSongVoice") S.settings.songVoice = e.target.checked;
   else if (id === "sSeqGame") S.settings.seqGame = e.target.checked;
   else if (id === "sMemGame") S.settings.memGame = e.target.checked;
   else if (id === "sEchoGame") S.settings.echoGame = e.target.checked;
