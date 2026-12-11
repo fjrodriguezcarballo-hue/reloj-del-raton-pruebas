@@ -1512,7 +1512,7 @@ function renderAdult() {
       <label class="switch">Aprender: pausa para moverse a mitad de ronda<input type="checkbox" id="sMoveBreaks" ${S.settings.moveBreaks ? "checked" : ""}></label>
       <h3 style="margin:10px 0 0">📈 Niveles (suben solos)</h3>
       <p class="small" style="margin:0">Con ${LVL_NEED} aciertos a la primera (cada fallo resta 1) se desbloquea el siguiente nivel. Aquí podéis ponerlo a mano.</p>
-      <label>Mates: nivel<select id="sLvMates">${MLV.slice(1).map((v, i) => `<option value="${i + 1}" ${lvOf("mates") === i + 1 ? "selected" : ""}>${i + 1} · hasta ${fmtN(v.max)}${i + 1 === 3 ? " · tablas" : i + 1 === 4 ? " · dividir" : i + 1 === 5 ? " · cifras y letras" : i + 1 === 6 ? " · problemas" : i + 1 === 8 ? " · más difícil" : ""}</option>`).join("")}</select></label>
+      <label>Mates: nivel<select id="sLvMates">${MLV.slice(1).map((v, i) => i + 1 < MATES_MIN ? "" : `<option value="${i + 1}" ${lvOf("mates") === i + 1 ? "selected" : ""}>${i + 1} · hasta ${fmtN(v.max)}${i + 1 === 3 ? " · tablas" : i + 1 === 4 ? " · dividir" : i + 1 === 5 ? " · cifras y letras" : i + 1 === 6 ? " · problemas" : i + 1 === 8 ? " · más difícil" : ""}</option>`).join("")}</select></label>
       <label>Geografía: nivel<select id="sLvGeo">${GEO_LABEL.slice(1).map((t, i) => `<option value="${i + 1}" ${lvOf("geo") === i + 1 ? "selected" : ""}>${i + 1} · ${t}</option>`).join("")}</select></label>
       <label>Lectura: nivel<select id="sLvRead">${RLV_LABEL.slice(1).map((t, i) => `<option value="${i + 1}" ${lvOf("lectura") === i + 1 ? "selected" : ""}>${i + 1} · ${t}</option>`).join("")}</select></label>
       ${Object.entries(LANGS).map(([c, l]) => `<label>Idiomas: nivel de ${l.name.toLowerCase()}<select data-lvlang="${c}">${ILV_LABEL.slice(1).map((t, i) => `<option value="${i + 1}" ${lvOf("idiomas", c) === i + 1 ? "selected" : ""}>${i + 1} · ${t}</option>`).join("")}</select></label>`).join("")}
@@ -2170,6 +2170,7 @@ const QS = { geo: null, mates: null };
 // fallar resta 1. Con 12 puntos se desbloquea el siguiente nivel. Las «preguntas de reto» son del nivel siguiente y
 // salen mezcladas con las normales (según Ajustes), para que haya desafío sin que todo se vuelva difícil.
 const LVL_NEED = 12;
+const MATES_MIN = 5; // Mates empieza como mínimo en el nivel 5 (números hasta 10.000), por decisión de la familia
 const LV_MAX = { mates: 8, geo: 5, idiomas: 6, lectura: 4 };
 const LV_NAME = { mates: "mates", geo: "geografía", lectura: "lectura" };
 const GLV = [null, ["capital", "continente", "bandera", "animales"], ["capital", "continente", "bandera", "animales", "idioma", "curiosidades"],
@@ -2186,7 +2187,8 @@ const lvKey = (sub, lang) => (sub === "idiomas" ? "idiomas:" + (lang || S.lang.c
 function lvGet(sub, lang) {
   S.lv = S.lv || {};
   const k = lvKey(sub, lang);
-  if (!S.lv[k]) S.lv[k] = { l: sub === "mates" ? { 20: 2, 100: 3 }[S.settings.mathMax] || 1 : sub === "geo" ? (S.settings.geoLevel === "todos" ? 3 : 1) : 1, p: 0 };
+  if (!S.lv[k]) S.lv[k] = { l: sub === "mates" ? MATES_MIN : sub === "geo" ? (S.settings.geoLevel === "todos" ? 3 : 1) : 1, p: 0 };
+  if (sub === "mates" && S.lv[k].l < MATES_MIN) S.lv[k] = { l: MATES_MIN, p: 0 }; // nunca por debajo de 10.000
   return S.lv[k];
 }
 const lvOf = (sub, lang) => lvGet(sub, lang).l;
