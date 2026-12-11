@@ -163,6 +163,23 @@ body.no-anim .tour-spot { animation: none; transition: none; }
 .file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
 /* Secciones apagadas: su botón no se ve */
 #nav button[hidden] { display: none !important; }
+/* Frases */
+.ph-scene { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 14px 0 6px; }
+.ph-pic { width: 96px; display: block; }
+.ph-pic svg { width: 100%; height: auto; display: block; }
+.ph-plus { font-family: var(--font-display); font-size: 40px; color: var(--ink-soft); }
+.ph-sentence { text-align: center; font-family: var(--font-display); font-size: clamp(26px, 5vw, 40px); line-height: 1.3; margin: 6px 0; }
+.ph-sentence .ph-tile { display: inline; padding: 0 2px; border-radius: 8px; }
+.ph-sentence .t0 { background: #e8f4ff; } .ph-sentence .t1 { background: #fff1d6; } .ph-sentence .t2 { background: #eaf6e6; }
+.ph-py { text-align: center; margin: 0; font-size: 18px; }
+.ph-es { text-align: center; margin: 4px 0 10px; font-size: 18px; }
+.ph-slots { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+.ph-slot { min-width: 90px; min-height: 52px; padding: 8px 12px; border-radius: 16px; border: 3px dashed var(--line); display: grid; place-items: center; font-family: var(--font-display); font-size: clamp(20px, 4vw, 28px); }
+.ph-slot.full { border-style: solid; border-color: var(--grass); background: #eef6ea; }
+.ph-tiles { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+button.ph-tile { padding: 12px 18px; border-radius: 18px; background: #fff; border: 3px solid var(--ink); font-family: var(--font-display); font-size: clamp(20px, 4vw, 28px); cursor: pointer; }
+button.ph-tile.used { display: none; }
+@media (max-width: 440px) { .ph-slot { min-width: 64px; padding: 6px 8px; } .ph-slots { gap: 6px; } button.ph-tile { padding: 10px 14px; } }
 /* Mi canción del reloj */
 .mysong { position: relative; overflow: hidden; display: flex; justify-content: center; align-items: flex-end; gap: 0; height: 336px; margin: 6px auto 0; max-width: 360px; }
 .mysong-clock { position: relative; width: 170px; }
@@ -535,7 +552,7 @@ const secOn = (id) => { const sec = SECTIONS.find((x) => x.id === id); if (!sec)
 function seed() {
   return {
     v: 1, reset: RESET, name: "", actor: "Mamá",
-    settings: { sound: false, voice: true, anim: true, hardDay: false, autoRead: true, voiceName: "", rate: 0.82, songChance: 0.25, mathMax: 10, geoLevel: "facil", pin: DEFAULT_PIN, tapSound: true, hourChime: true, clockNums: "arabe", showTime: true, sections: {}, roundLen: 5, moveBreaks: true, langTopics: false },
+    settings: { sound: false, voice: true, anim: true, hardDay: false, autoRead: true, voiceName: "", rate: 0.82, songChance: 0.25, mathMax: 10, geoLevel: "facil", pin: DEFAULT_PIN, tapSound: true, hourChime: true, clockNums: "arabe", showTime: true, sections: {}, roundLen: 5, moveBreaks: true, langTopics: false, langPhrases: false },
     tractor: { body: "#b8604a", rim: "#efc25a", owned: [], on: {} },
     harvested: null,
     cheese: 0, earned: 0, board: 0, boardSize: 5,
@@ -1337,6 +1354,7 @@ function renderAdult() {
       <label class="switch">Hora escrita debajo del reloj<input type="checkbox" id="sShowTime" ${S.settings.showTime ? "checked" : ""}></label>
       <button class="soft-btn" data-soundtest>🔔 Probar los sonidos</button>
       <label class="switch">Idiomas: más temas (colores, números, comida, cuerpo, emociones) y «Para repasar»<input type="checkbox" id="sLangTopics" ${S.settings.langTopics ? "checked" : ""}></label>
+      <label class="switch">Idiomas: «🧩 Frases» (inventar y ordenar frases cortas)<input type="checkbox" id="sLangPhrases" ${S.settings.langPhrases ? "checked" : ""}></label>
       <label>Aprender: preguntas por ronda<select id="sRoundLen">${[3, 5, 8].map((n) => `<option value="${n}" ${n === S.settings.roundLen ? "selected" : ""}>${n}${n === 5 ? " (recomendado)" : ""}</option>`).join("")}</select></label>
       <label class="switch">Aprender: pausa para moverse a mitad de ronda<input type="checkbox" id="sMoveBreaks" ${S.settings.moveBreaks ? "checked" : ""}></label>
       <label>Mates: números hasta<select id="sMathMax">${[10, 20, 100].map((n) => `<option value="${n}" ${n === S.settings.mathMax ? "selected" : ""}>${n}${n === 10 ? " (para empezar)" : ""}</option>`).join("")}</select></label>
@@ -2155,13 +2173,131 @@ function renderCancion() {
     </section>`;
 }
 
+// =================== Frases (constructor de frases) ===================
+// Frases cortas y correctas en 5 idiomas: «El elefante come una manzana», «La vaca está contenta».
+// Se arman en 3 piezas (quién · verbo · qué/cómo) para inventarlas o para ordenarlas.
+const PH_FEM = { es: ["cow", "sheep"], it: ["cow", "sheep"] };
+const PH_OBJ = {
+  f_apple: { v: "eat", es: "una manzana", en: "an apple", de: "einen Apfel", it: "una mela" },
+  f_banana: { v: "eat", es: "un plátano", en: "a banana", de: "eine Banane", it: "una banana" },
+  f_bread: { v: "eat", es: "pan", en: "bread", de: "Brot", it: "il pane" },
+  f_cheese: { v: "eat", es: "queso", en: "cheese", de: "Käse", it: "il formaggio" },
+  f_egg: { v: "eat", es: "un huevo", en: "an egg", de: "ein Ei", it: "un uovo" },
+  f_carrot: { v: "eat", es: "una zanahoria", en: "a carrot", de: "eine Karotte", it: "una carota" },
+  f_milk: { v: "drink", es: "leche", en: "milk", de: "Milch", it: "il latte" },
+  f_water: { v: "drink", es: "agua", en: "water", de: "Wasser", it: "l'acqua" },
+};
+const PH_VERB = {
+  eat: { es: "come", en: "eats", de: "isst", it: "mangia", zh: "吃", py: "chī" },
+  drink: { es: "bebe", en: "drinks", de: "trinkt", it: "beve", zh: "喝", py: "hē" },
+  feel: { es: "está", en: "is", de: "ist", it: "è", zh: "很", py: "hěn" },
+};
+// Cómo se siente: masculino / femenino en español e italiano
+const PH_FEEL = {
+  e_happy: { es: ["contento", "contenta"], en: "happy", de: "glücklich", it: ["felice", "felice"] },
+  e_sad: { es: ["triste", "triste"], en: "sad", de: "traurig", it: ["triste", "triste"] },
+  e_angry: { es: ["enfadado", "enfadada"], en: "angry", de: "wütend", it: ["arrabbiato", "arrabbiata"] },
+  e_tired: { es: ["cansado", "cansada"], en: "tired", de: "müde", it: ["stanco", "stanca"] },
+  e_scared: { es: ["asustado", "asustada"], en: "scared", de: "ängstlich", it: ["spaventato", "spaventata"] },
+  e_surprised: { es: ["sorprendido", "sorprendida"], en: "surprised", de: "überrascht", it: ["sorpreso", "sorpresa"] },
+};
+const PH_WHAT = [...Object.keys(PH_OBJ), ...Object.keys(PH_FEEL)];
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+// Devuelve las 3 piezas de la frase en un idioma, y la frase entera
+function phrase(who, what, lang) {
+  const feel = what in PH_FEEL, verb = PH_VERB[feel ? "feel" : PH_OBJ[what].v];
+  const fem = (PH_FEM[lang] || []).includes(who) ? 1 : 0;
+  let subj, obj;
+  if (lang === "zh") { subj = WORDS[who].zh; obj = WORDS[what].zh; }
+  else if (lang === "es") { subj = `${["cow", "sheep"].includes(who) ? "la" : "el"} ${WORDS[who].es}`; obj = feel ? PH_FEEL[what].es[fem] : PH_OBJ[what].es; }
+  else if (lang === "en") { subj = `the ${WORDS[who].en}`; obj = feel ? PH_FEEL[what].en : PH_OBJ[what].en; }
+  else { subj = WORDS[who][lang]; obj = feel ? (lang === "it" ? PH_FEEL[what].it[fem] : PH_FEEL[what][lang]) : PH_OBJ[what][lang]; }
+  const parts = [cap(subj), verb[lang], obj];
+  const text = lang === "zh" ? parts.join("") + "。" : parts.join(" ") + ".";
+  const py = lang === "zh" ? `${cap(WORDS[who].py)} ${verb.py} ${WORDS[what].py}.` : "";
+  return { parts, text, py };
+}
+// Decir una frase en su idioma con la mejor voz del aparato
+function speakText(text, lang) {
+  if (lang === "es") return say(text, true);
+  const v = langVoice(lang);
+  if (!v && TTS) { try { speechSynthesis.cancel(); TTS.speak(text, { language: LANGS[lang].code, rate: 0.85 }); } catch {} return; }
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = LANGS[lang].code;
+    u.rate = 0.78;
+    speechSynthesis.speak(u);
+  } catch {}
+}
+let PH = null;
+const phState = () => (PH = PH || { sub: "inventar", who: "elephant", what: "f_apple", q: null });
+function newPhraseQ() {
+  const st = phState(), last = st.q && st.q.who + st.q.what;
+  let who, what;
+  do { who = pick(ANIMAL_KEYS); what = pick(PH_WHAT); } while (who + what === last);
+  const parts = phrase(who, what, S.lang.cur).parts;
+  let order;
+  do { order = [0, 1, 2].sort(() => Math.random() - 0.5); } while (order.join() === "0,1,2");
+  st.q = { who, what, parts, order, placed: [], wrongAt: null, solved: false, firstTry: true };
+}
+function renderFrases(lang) {
+  const st = phState(), Ln = LANGS[lang];
+  const subs = `<div class="row" style="justify-content:center"><button class="soft-btn" aria-pressed="${st.sub === "inventar"}" data-phsub="inventar">✏️ Inventar una frase</button><button class="soft-btn" aria-pressed="${st.sub === "ordenar"}" data-phsub="ordenar">🧩 Ordenar la frase</button></div>`;
+  if (st.sub === "inventar") {
+    const f = phrase(st.who, st.what, lang), es = phrase(st.who, st.what, "es");
+    return `${subs}
+      <div class="ph-scene" aria-hidden="true"><span class="ph-pic">${animalPic(st.who)}</span><span class="ph-plus">${st.what in PH_FEEL ? "=" : "+"}</span><span class="ph-pic">${animalPic(st.what)}</span></div>
+      <div class="ph-sentence" lang="${Ln.code}">${f.parts.map((x, i) => `<span class="ph-tile t${i}">${esc(lang === "zh" || i === 0 ? x : x)}</span>`).join(lang === "zh" ? "" : " ")}${lang === "zh" ? "。" : "."}</div>
+      ${f.py ? `<p class="py ph-py">${esc(f.py)}</p>` : ""}
+      <p class="small ph-es" ${sayA(es.text)}>${esc(es.text)}</p>
+      <div class="row" style="justify-content:center"><button class="big-btn" data-phsay>🔊 Escuchar</button></div>
+      <div class="song-pick"><h3>¿Quién?</h3><div class="song-opts">${ANIMAL_KEYS.map((k) => `<button class="soft-btn song-animal" aria-pressed="${st.who === k}" data-phwho="${k}" aria-label="${esc(WORDS[k].es)}"><span class="sa">${animalPic(k)}</span></button>`).join("")}</div></div>
+      <div class="song-pick"><h3>¿Qué come o bebe? ¿Cómo está?</h3><div class="song-opts">${PH_WHAT.map((k) => `<button class="soft-btn song-animal" aria-pressed="${st.what === k}" data-phwhat="${k}" aria-label="${esc(WORDS[k].es)}"><span class="sa">${animalPic(k)}</span></button>`).join("")}</div></div>`;
+  }
+  if (!st.q || st.q.lang !== lang) { newPhraseQ(); st.q.lang = lang; }
+  const q = st.q, es = phrase(q.who, q.what, "es");
+  const slots = [0, 1, 2].map((i) => `<span class="ph-slot ${q.placed[i] !== undefined ? "full" : ""}">${q.placed[i] !== undefined ? esc(q.parts[q.placed[i]]) : ""}</span>`).join("");
+  const tiles = q.order.map((i) => `<button class="ph-tile ${q.placed.includes(i) ? "used" : ""} ${q.wrongAt === i ? "shake" : ""}" data-phtile="${i}" ${q.placed.includes(i) || q.solved ? "disabled" : ""} lang="${Ln.code}">${esc(q.parts[i])}</button>`).join("");
+  const win = q.solved ? `<div class="win" role="status"><div class="burst">${esc(q.praise)}</div><div class="ph-sentence" lang="${Ln.code}">${esc(phrase(q.who, q.what, lang).text)}</div>${lang === "zh" ? `<p class="py">${esc(phrase(q.who, q.what, lang).py)}</p>` : ""}
+      <div class="row" style="justify-content:center"><button class="soft-btn" data-phsay>🔊 Otra vez</button><button class="big-btn" data-phnext>Siguiente →</button></div></div>` : "";
+  return `${subs}
+    <div class="ph-scene" aria-hidden="true"><span class="ph-pic">${animalPic(q.who)}</span><span class="ph-plus">${q.what in PH_FEEL ? "=" : "+"}</span><span class="ph-pic">${animalPic(q.what)}</span></div>
+    <p class="ph-es" ${sayA(`Ordena: ${es.text}`)}>Ordena: «${esc(es.text)}»</p>
+    <div class="ph-slots" lang="${Ln.code}">${slots}</div>
+    <div class="ph-tiles">${tiles}</div>
+    ${win}`;
+}
+function phTile(i) {
+  const q = PH && PH.q;
+  if (!q || q.solved) return;
+  const next = q.placed.length;
+  if (i === next) {
+    q.placed.push(i); q.wrongAt = null; chime("pop");
+    if (q.placed.length === 3) {
+      q.solved = true; q.praise = pick(PRAISE);
+      const lang = S.lang.cur;
+      if (q.firstTry) { S.lang.hits[lang] = (S.lang.hits[lang] || 0) + 1; S.lang.pts = (S.lang.pts || 0) + 1; if (S.lang.pts % 5 === 0) { S.cheese += 1; S.earned += 1; setTimeout(() => toast("¡5 aciertos! +1 quesito"), 900); } save(); }
+      chime("hi");
+      render();
+      speakText(phrase(q.who, q.what, lang).text, lang);
+      $(".win")?.scrollIntoView({ block: "nearest", behavior: animOn() ? "smooth" : "auto" });
+      return;
+    }
+  } else { q.wrongAt = i; q.firstTry = false; say(next === 0 ? "¿Quién va primero?" : "Casi. ¿Qué va ahora?", true); }
+  render();
+}
+
 function renderIdiomas() {
   const L = S.lang, lang = L.cur, Ln = LANGS[lang];
   if (!Q) newQ();
   const langBtns = Object.entries(LANGS).map(([k, l]) => `<button class="lang-btn" style="--lc:${l.color}" aria-pressed="${k === lang}" data-lang="${k}"><b>${l.name}</b><span lang="${l.code}">${l.own}</span></button>`).join("");
-  const modes = [["aprender", "👀 Aprender"], ["oir", "🔊 Oír y tocar"], ["ver", "🖼️ Ver y elegir"]].map(([k, n]) => `<button class="soft-btn" aria-pressed="${k === L.mode}" data-lmode="${k}">${n}</button>`).join("");
+  if (L.mode === "frases" && !S.settings.langPhrases) L.mode = "aprender";
+  const modes = [["aprender", "👀 Aprender"], ["oir", "🔊 Oír y tocar"], ["ver", "🖼️ Ver y elegir"], ...(S.settings.langPhrases ? [["frases", "🧩 Frases"]] : [])].map(([k, n]) => `<button class="soft-btn" aria-pressed="${k === L.mode}" data-lmode="${k}">${n}</button>`).join("");
   let body;
-  if (L.mode === "aprender") {
+  if (L.mode === "frases") {
+    body = renderFrases(lang);
+  } else if (L.mode === "aprender") {
     const f = curKeys().includes(L.focus) ? L.focus : curKeys()[0];
     body = `<div class="focus"><button class="qpic" data-sayword="${f}" aria-label="Escuchar">${animalPic(f)}</button>
       <div class="focus-t"><div class="small" ${sayA(WORDS[f].es)}>${esc(WORDS[f].es)} en ${Ln.name.toLowerCase()}:</div>${wordHtml(f, lang)}
@@ -2182,8 +2318,8 @@ function renderIdiomas() {
     <section class="card idi" aria-labelledby="idiT">
       <div class="row" style="justify-content:space-between"><h2 id="idiT" ${sayA("Idiomas. Elige un idioma.")}>Idiomas</h2><span class="cheese-count" ${sayA(`Tienes ${S.cheese} quesitos`)}>${SVG.cheese}${S.cheese}</span></div>
       <div class="langs">${langBtns}</div>
-      ${S.settings.langTopics ? `<div class="row lmodes topics">${LTOPICS.map(([k, n]) => `<button class="soft-btn" aria-pressed="${k === langTopic()}" data-ltopic="${k}">${n}</button>`).join("")}${missKeys(lang).length >= 3 || (langTopic() === "repaso" && missKeys(lang).length) ? `<button class="soft-btn" aria-pressed="${langTopic() === "repaso"}" data-ltopic="repaso">🔁 Para repasar (${missKeys(lang).length})</button>` : ""}</div>
-      <div class="row lmodes">${modes}</div>` : `<div class="row lmodes"><span class="chip" ${sayA("Animales")}>🐾 Animales</span>${modes}</div>`}
+      ${S.settings.langTopics && L.mode !== "frases" ? `<div class="row lmodes topics">${LTOPICS.map(([k, n]) => `<button class="soft-btn" aria-pressed="${k === langTopic()}" data-ltopic="${k}">${n}</button>`).join("")}${missKeys(lang).length >= 3 || (langTopic() === "repaso" && missKeys(lang).length) ? `<button class="soft-btn" aria-pressed="${langTopic() === "repaso"}" data-ltopic="repaso">🔁 Para repasar (${missKeys(lang).length})</button>` : ""}</div>
+      <div class="row lmodes">${modes}</div>` : `<div class="row lmodes">${L.mode === "frases" ? "" : `<span class="chip" ${sayA("Animales")}>🐾 Animales</span>`}${modes}</div>`}
       ${body}
       ${noVoice}
       <p class="small" style="margin:12px 0 0">Aciertos a la primera en ${Ln.name.toLowerCase()}: ${L.hits[lang] || 0}. Cada 5 aciertos, 1 quesito.</p>
@@ -2247,6 +2383,13 @@ document.addEventListener("click", (e) => {
   if ("video" in d) return videoSheet(false);
   // Idiomas
   if (d.lang) { S.lang.cur = d.lang; save(); newQ(); render(); say(LANGS[d.lang].name, true); if (S.lang.mode === "oir") setTimeout(() => speakWord(Q.k, d.lang, true), 0); return; }
+  if (d.lmode === "frases") { S.lang.mode = "frases"; save(); render(); say("Frases", true); return; }
+  if (d.phsub) { phState().sub = d.phsub; if (d.phsub === "ordenar") { newPhraseQ(); PH.q.lang = S.lang.cur; } render(); say(d.phsub === "ordenar" ? `Ordena la frase: ${phrase(PH.q.who, PH.q.what, "es").text}` : "Inventa una frase", true); return; }
+  if (d.phwho) { phState().who = d.phwho; render(); speakText(phrase(PH.who, PH.what, S.lang.cur).text, S.lang.cur); return; }
+  if (d.phwhat) { phState().what = d.phwhat; render(); speakText(phrase(PH.who, PH.what, S.lang.cur).text, S.lang.cur); return; }
+  if ("phsay" in d) { const st = phState(), g = st.sub === "ordenar" && st.q ? st.q : st; speakText(phrase(g.who, g.what, S.lang.cur).text, S.lang.cur); return; }
+  if (d.phtile !== undefined) return phTile(Number(d.phtile));
+  if ("phnext" in d) { newPhraseQ(); PH.q.lang = S.lang.cur; render(); say(`Ordena: ${phrase(PH.q.who, PH.q.what, "es").text}`, true); return; }
   if (d.lmode) { S.lang.mode = d.lmode; save(); newQ(); render(); if (d.lmode === "oir") speakWord(Q.k); else if (d.lmode === "ver") say(`¿Cómo se dice ${WORDS[Q.k].es}?`, true); return; }
   if (d.ltopic) { if (d.ltopic === "repaso" && langTopic() !== "repaso") S.lang.prevTopic = langTopic(); S.lang.topic = d.ltopic; S.lang.focus = curKeys()[0]; save(); newQ(); render(); say(d.ltopic === "repaso" ? "Para repasar" : LTOPICS.find(([k]) => k === d.ltopic)[1].replace(/^\S+\s/, ""), true); return; }
   if (d.learn) { S.lang.focus = d.learn; save(); render(); speakWord(d.learn); return; }
@@ -2398,6 +2541,7 @@ document.addEventListener("change", (e) => {
   else if (id === "sVoiceName") S.settings.voiceName = e.target.value;
   else if (id === "sRate") S.settings.rate = Number(e.target.value);
   else if (id === "sSong") S.settings.songChance = Number(e.target.value);
+  else if (id === "sLangPhrases") S.settings.langPhrases = e.target.checked;
   else if (id === "sLangTopics") { S.settings.langTopics = e.target.checked; Q = null; }
   else if (id === "sRoundLen") S.settings.roundLen = Number(e.target.value);
   else if (id === "sMoveBreaks") S.settings.moveBreaks = e.target.checked;
