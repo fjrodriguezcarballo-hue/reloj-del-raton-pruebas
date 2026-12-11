@@ -490,7 +490,7 @@ const secOn = (id) => { const sec = SECTIONS.find((x) => x.id === id); if (!sec)
 function seed() {
   return {
     v: 1, reset: RESET, name: "", actor: "Mamá",
-    settings: { sound: false, voice: true, anim: true, hardDay: false, autoRead: true, voiceName: "", rate: 0.82, songChance: 0.25, mathMax: 10, geoLevel: "facil", pin: DEFAULT_PIN, tapSound: true, hourChime: true, clockNums: "arabe", showTime: true, sections: {}, roundLen: 5, moveBreaks: true },
+    settings: { sound: false, voice: true, anim: true, hardDay: false, autoRead: true, voiceName: "", rate: 0.82, songChance: 0.25, mathMax: 10, geoLevel: "facil", pin: DEFAULT_PIN, tapSound: true, hourChime: true, clockNums: "arabe", showTime: true, sections: {}, roundLen: 5, moveBreaks: true, langTopics: false },
     tractor: { body: "#b8604a", rim: "#efc25a", owned: [], on: {} },
     harvested: null,
     cheese: 0, earned: 0, board: 0, boardSize: 5,
@@ -1291,6 +1291,7 @@ function renderAdult() {
       <label>Números del reloj<select id="sNums"><option value="arabe" ${S.settings.clockNums !== "romano" ? "selected" : ""}>1, 2, 3… (para aprender la hora)</option><option value="romano" ${S.settings.clockNums === "romano" ? "selected" : ""}>Romanos (I, II, III…)</option></select></label>
       <label class="switch">Hora escrita debajo del reloj<input type="checkbox" id="sShowTime" ${S.settings.showTime ? "checked" : ""}></label>
       <button class="soft-btn" data-soundtest>🔔 Probar los sonidos</button>
+      <label class="switch">Idiomas: más temas (colores, números, comida, cuerpo, emociones) y «Para repasar»<input type="checkbox" id="sLangTopics" ${S.settings.langTopics ? "checked" : ""}></label>
       <label>Aprender: preguntas por ronda<select id="sRoundLen">${[3, 5, 8].map((n) => `<option value="${n}" ${n === S.settings.roundLen ? "selected" : ""}>${n}${n === 5 ? " (recomendado)" : ""}</option>`).join("")}</select></label>
       <label class="switch">Aprender: pausa para moverse a mitad de ronda<input type="checkbox" id="sMoveBreaks" ${S.settings.moveBreaks ? "checked" : ""}></label>
       <label>Mates: números hasta<select id="sMathMax">${[10, 20, 100].map((n) => `<option value="${n}" ${n === S.settings.mathMax ? "selected" : ""}>${n}${n === 10 ? " (para empezar)" : ""}</option>`).join("")}</select></label>
@@ -1476,9 +1477,91 @@ const WORDS = {
   horse: { es: "caballo", en: "horse", de: "das Pferd", it: "il cavallo", zh: "马", py: "mǎ" },
   mouse: { es: "ratón", en: "mouse", de: "die Maus", it: "il topo", zh: "老鼠", py: "lǎo shǔ" },
 };
-const WKEYS = Object.keys(WORDS);
+const ANIMAL_KEYS = Object.keys(WORDS);
+// Temas nuevos (se encienden en Ajustes › «Idiomas: más temas»). c = color, n = número, e = dibujo emoji.
+const W2 = {
+  colores: {
+    c_red: { es: "rojo", en: "red", de: "rot", it: "rosso", zh: "红色", py: "hóng sè", c: "#e0453a" },
+    c_blue: { es: "azul", en: "blue", de: "blau", it: "blu", zh: "蓝色", py: "lán sè", c: "#3f7fd6" },
+    c_yellow: { es: "amarillo", en: "yellow", de: "gelb", it: "giallo", zh: "黄色", py: "huáng sè", c: "#f6cf3a" },
+    c_green: { es: "verde", en: "green", de: "grün", it: "verde", zh: "绿色", py: "lǜ sè", c: "#4fae55" },
+    c_orange: { es: "naranja", en: "orange", de: "orange", it: "arancione", zh: "橙色", py: "chéng sè", c: "#f28c28" },
+    c_pink: { es: "rosa", en: "pink", de: "rosa", it: "rosa", zh: "粉色", py: "fěn sè", c: "#f29bbf" },
+    c_purple: { es: "morado", en: "purple", de: "lila", it: "viola", zh: "紫色", py: "zǐ sè", c: "#8a5cc2" },
+  },
+  numeros: {
+    n1: { es: "uno", en: "one", de: "eins", it: "uno", zh: "一", py: "yī", n: 1 },
+    n2: { es: "dos", en: "two", de: "zwei", it: "due", zh: "二", py: "èr", n: 2 },
+    n3: { es: "tres", en: "three", de: "drei", it: "tre", zh: "三", py: "sān", n: 3 },
+    n4: { es: "cuatro", en: "four", de: "vier", it: "quattro", zh: "四", py: "sì", n: 4 },
+    n5: { es: "cinco", en: "five", de: "fünf", it: "cinque", zh: "五", py: "wǔ", n: 5 },
+    n6: { es: "seis", en: "six", de: "sechs", it: "sei", zh: "六", py: "liù", n: 6 },
+    n7: { es: "siete", en: "seven", de: "sieben", it: "sette", zh: "七", py: "qī", n: 7 },
+    n8: { es: "ocho", en: "eight", de: "acht", it: "otto", zh: "八", py: "bā", n: 8 },
+    n9: { es: "nueve", en: "nine", de: "neun", it: "nove", zh: "九", py: "jiǔ", n: 9 },
+    n10: { es: "diez", en: "ten", de: "zehn", it: "dieci", zh: "十", py: "shí", n: 10 },
+  },
+  comida: {
+    f_apple: { es: "manzana", en: "apple", de: "der Apfel", it: "la mela", zh: "苹果", py: "píng guǒ", e: "🍎" },
+    f_banana: { es: "plátano", en: "banana", de: "die Banane", it: "la banana", zh: "香蕉", py: "xiāng jiāo", e: "🍌" },
+    f_bread: { es: "pan", en: "bread", de: "das Brot", it: "il pane", zh: "面包", py: "miàn bāo", e: "🍞" },
+    f_milk: { es: "leche", en: "milk", de: "die Milch", it: "il latte", zh: "牛奶", py: "niú nǎi", e: "🥛" },
+    f_cheese: { es: "queso", en: "cheese", de: "der Käse", it: "il formaggio", zh: "奶酪", py: "nǎi lào", e: "🧀" },
+    f_water: { es: "agua", en: "water", de: "das Wasser", it: "l'acqua", zh: "水", py: "shuǐ", e: "💧" },
+    f_egg: { es: "huevo", en: "egg", de: "das Ei", it: "l'uovo", zh: "鸡蛋", py: "jī dàn", e: "🥚" },
+    f_carrot: { es: "zanahoria", en: "carrot", de: "die Karotte", it: "la carota", zh: "胡萝卜", py: "hú luó bo", e: "🥕" },
+  },
+  cuerpo: {
+    b_eye: { es: "ojo", en: "eye", de: "das Auge", it: "l'occhio", zh: "眼睛", py: "yǎn jing", e: "👁️" },
+    b_nose: { es: "nariz", en: "nose", de: "die Nase", it: "il naso", zh: "鼻子", py: "bí zi", e: "👃" },
+    b_ear: { es: "oreja", en: "ear", de: "das Ohr", it: "l'orecchio", zh: "耳朵", py: "ěr duo", e: "👂" },
+    b_mouth: { es: "boca", en: "mouth", de: "der Mund", it: "la bocca", zh: "嘴巴", py: "zuǐ ba", e: "👄" },
+    b_hand: { es: "mano", en: "hand", de: "die Hand", it: "la mano", zh: "手", py: "shǒu", e: "✋" },
+    b_foot: { es: "pie", en: "foot", de: "der Fuß", it: "il piede", zh: "脚", py: "jiǎo", e: "🦶" },
+    b_tooth: { es: "diente", en: "tooth", de: "der Zahn", it: "il dente", zh: "牙齿", py: "yá chǐ", e: "🦷" },
+  },
+  emociones: {
+    e_happy: { es: "contento", en: "happy", de: "glücklich", it: "felice", zh: "开心", py: "kāi xīn", e: "😊" },
+    e_sad: { es: "triste", en: "sad", de: "traurig", it: "triste", zh: "难过", py: "nán guò", e: "😢" },
+    e_angry: { es: "enfadado", en: "angry", de: "wütend", it: "arrabbiato", zh: "生气", py: "shēng qì", e: "😠" },
+    e_tired: { es: "cansado", en: "tired", de: "müde", it: "stanco", zh: "累", py: "lèi", e: "😴" },
+    e_scared: { es: "asustado", en: "scared", de: "ängstlich", it: "spaventato", zh: "害怕", py: "hài pà", e: "😨" },
+    e_surprised: { es: "sorprendido", en: "surprised", de: "überrascht", it: "sorpreso", zh: "惊讶", py: "jīng yà", e: "😮" },
+  },
+};
+const LTOPICS = [["animales", "🐾 Animales"], ["colores", "🎨 Colores"], ["numeros", "🔢 Números"], ["comida", "🍎 Comida"], ["cuerpo", "✋ Cuerpo"], ["emociones", "😊 Emociones"]];
+const TOPIC_KEYS = { animales: ANIMAL_KEYS };
+for (const [t, ws] of Object.entries(W2)) { TOPIC_KEYS[t] = Object.keys(ws); for (const [k, w] of Object.entries(ws)) WORDS[k] = { ...w, t }; }
+for (const k of ANIMAL_KEYS) WORDS[k].t = "animales";
+// Palabras que le cuestan en cada idioma (se repasan más a menudo; acertar a la primera las va quitando)
+const missOf = (lang) => { S.lang.miss = S.lang.miss || {}; return (S.lang.miss[lang] = S.lang.miss[lang] || {}); };
+const missKeys = (lang) => Object.keys(missOf(lang)).filter((k) => k in WORDS);
+function noteMiss(k, lang) { const m = missOf(lang); m[k] = Math.min(3, (m[k] || 0) + 1); }
+function noteHit(k, lang) { const m = missOf(lang); if (m[k]) { m[k]--; if (!m[k]) delete m[k]; } }
+const langTopic = () => { const t = S.settings.langTopics ? S.lang.topic || "animales" : "animales"; return t === "repaso" && !missKeys(S.lang.cur).length ? S.lang.prevTopic || "animales" : t; };
+// Al acertar la última palabra pendiente de repasar: fiesta y vuelta al tema de antes
+function repasoDone() {
+  if (S.lang.topic === "repaso" && !missKeys(S.lang.cur).length) { S.lang.topic = S.lang.prevTopic || "animales"; setTimeout(() => { toast("¡Lo has repasado todo! 🎉"); chime("trumpet"); }, 900); }
+}
+const curKeys = () => { const t = langTopic(); return t === "repaso" ? missKeys(S.lang.cur) : TOPIC_KEYS[t] || ANIMAL_KEYS; };
+// Elige palabra y dos opciones más del mismo tema (nunca la misma dos veces seguidas)
+function pickWordQ(last) {
+  const keys = curKeys(), lang = S.lang.cur, miss = S.settings.langTopics ? missKeys(lang).filter((k) => keys.includes(k) && k !== last) : [];
+  const pool = keys.filter((k) => k !== last);
+  const k = miss.length && Math.random() < 0.35 ? pick(miss) : pick(pool.length ? pool : keys);
+  const others = TOPIC_KEYS[WORDS[k].t].filter((x) => x !== k).sort(() => Math.random() - 0.5).slice(0, 2);
+  return { k, opts: [k, ...others].sort(() => Math.random() - 0.5) };
+}
+const WKEYS = ANIMAL_KEYS;
 const PIC_VB = { chick: "-26 -44 52 47", sheep: "-38 -60 80 66", pig: "-38 -60 82 66" };
-const animalPic = (k) => k === "mouse" ? SVG.mouse : `<svg viewBox="${PIC_VB[k] || "-50 -92 112 98"}" aria-hidden="true">${ART[k]({})}</svg>`;
+const animalPic = (k) => WORDS[k] && WORDS[k].c ? `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8c14 0 20 10 30 14s14 16 10 28 2 22-10 30-22 14-34 12-24-6-30-18S6 52 10 38 24 16 32 12s8-4 18-4z" fill="${WORDS[k].c}" stroke="#2e3a48" stroke-width="4"/><ellipse cx="36" cy="32" rx="10" ry="6" fill="#fff" opacity=".45"/></svg>`
+  : WORDS[k] && WORDS[k].n ? numPic(WORDS[k].n)
+  : WORDS[k] && WORDS[k].e ? `<svg viewBox="0 0 100 100" aria-hidden="true"><text x="50" y="76" font-size="72" text-anchor="middle">${WORDS[k].e}</text></svg>`
+  : k === "mouse" ? SVG.mouse : `<svg viewBox="${PIC_VB[k] || "-50 -92 112 98"}" aria-hidden="true">${ART[k]({})}</svg>`;
+function numPic(n) {
+  const dots = Array.from({ length: n }, (_, i) => `<circle cx="${20 + (i % 5) * 15}" cy="${i < 5 ? 78 : 94}" r="6" fill="#f5b83d" stroke="#2e3a48" stroke-width="2"/>`).join("");
+  return `<svg viewBox="0 0 100 104" aria-hidden="true"><text x="50" y="58" font-size="56" font-weight="800" text-anchor="middle" fill="#2e3a48" font-family="system-ui, sans-serif">${n}</text>${dots}</svg>`;
+}
 const wordHtml = (k, lang) => `<span class="fw" lang="${LANGS[lang].code}">${esc(WORDS[k][lang])}</span>${lang === "zh" ? `<span class="py">${esc(WORDS[k].py)}</span>` : ""}`;
 
 // Voz: la del aparato en ese idioma (rápida y sin internet); si no hay, la voz de Claude (en la demo publicada)
@@ -1518,10 +1601,7 @@ async function speakWord(k, lang = S.lang.cur, queue = false) {
 // Preguntas: una palabra y tres opciones (nunca la misma dos veces seguidas)
 let Q = null;
 function newQ() {
-  const pool = WKEYS.filter((k) => !Q || k !== Q.k);
-  const k = pool[Math.floor(Math.random() * pool.length)];
-  const others = WKEYS.filter((x) => x !== k).sort(() => Math.random() - 0.5).slice(0, 2);
-  Q = { k, opts: [k, ...others].sort(() => Math.random() - 0.5), wrong: [], solved: false };
+  Q = { ...pickWordQ(Q && Q.k), wrong: [], solved: false };
 }
 function answer(k) {
   if (!Q || Q.solved) return;
@@ -1530,6 +1610,8 @@ function answer(k) {
     Q.solved = true;
     chime("hi");
     if (!Q.wrong.length) {
+      noteHit(Q.k, lang);
+      repasoDone();
       S.lang.hits[lang] = (S.lang.hits[lang] || 0) + 1;
       S.lang.pts = (S.lang.pts || 0) + 1;
       if (S.lang.pts % 5 === 0) { S.cheese += 1; S.earned += 1; setTimeout(() => toast("¡5 aciertos! +1 quesito"), 900); }
@@ -1539,7 +1621,9 @@ function answer(k) {
     speakWord(Q.k, lang);
     $(".win")?.scrollIntoView({ block: "nearest", behavior: animOn() ? "smooth" : "auto" });
   } else {
+    if (!Q.wrong.length) noteMiss(Q.k, lang);
     Q.wrong.push(k);
+    save();
     render();
     say("Casi. ¡Prueba otra!", true);
     if (S.lang.mode === "oir") speakWord(Q.k, lang, true);
@@ -1810,11 +1894,10 @@ let R = null, roundsToday = 0;
 function roundQ(sub) {
   if (sub === "idiomas") {
     const lang = S.lang.cur, Ln = LANGS[lang], last = R && R.q && R.q.ok;
-    const pool = WKEYS.filter((k) => k !== last), k = pick(pool);
-    const others = WKEYS.filter((x) => x !== k).sort(() => Math.random() - 0.5).slice(0, 2);
+    const { k, opts: ks } = pickWordQ(last);
     const ask = `¿Cómo se dice «${WORDS[k].es}» en ${Ln.name.toLowerCase()}?`;
     return { sub, ask, say: ask, pic: animalPic(k), ok: k, wide: true, lang, fact: `${WORDS[k].es} = ${WORDS[k][lang]}`,
-      opts: [k, ...others].sort(() => Math.random() - 0.5).map((x) => ({ k: x, html: wordHtml(x, lang), label: WORDS[x][lang] })) };
+      opts: ks.map((x) => ({ k: x, html: wordHtml(x, lang), label: WORDS[x][lang] })) };
   }
   const gens = sub === "mates" ? MATH : GEO, topic = S.study[sub].topic, last = R && R.q && R.q.ask;
   let q;
@@ -1847,7 +1930,7 @@ function roundAnswer(k) {
     R.done++;
     if (!q.wrong.length) {
       R.first++;
-      if (q.sub === "idiomas") S.lang.hits[q.lang] = (S.lang.hits[q.lang] || 0) + 1;
+      if (q.sub === "idiomas") { S.lang.hits[q.lang] = (S.lang.hits[q.lang] || 0) + 1; noteHit(q.ok, q.lang); }
       else S.study[q.sub].hits++;
       save();
     }
@@ -1856,6 +1939,7 @@ function roundAnswer(k) {
     if (q.sub === "idiomas") speakWord(q.ok, q.lang); else say(`${q.praise} ${q.fact}`, true);
     $(".win")?.scrollIntoView({ block: "nearest", behavior: animOn() ? "smooth" : "auto" });
   } else {
+    if (!q.wrong.length && q.sub === "idiomas") { noteMiss(q.ok, q.lang); save(); }
     q.wrong.push(k);
     render();
     say(pick(TRYAGAIN), true);
@@ -1932,11 +2016,11 @@ function renderIdiomas() {
   const modes = [["aprender", "👀 Aprender"], ["oir", "🔊 Oír y tocar"], ["ver", "🖼️ Ver y elegir"]].map(([k, n]) => `<button class="soft-btn" aria-pressed="${k === L.mode}" data-lmode="${k}">${n}</button>`).join("");
   let body;
   if (L.mode === "aprender") {
-    const f = L.focus in WORDS ? L.focus : "elephant";
+    const f = curKeys().includes(L.focus) ? L.focus : curKeys()[0];
     body = `<div class="focus"><button class="qpic" data-sayword="${f}" aria-label="Escuchar">${animalPic(f)}</button>
       <div class="focus-t"><div class="small" ${sayA(WORDS[f].es)}>${esc(WORDS[f].es)} en ${Ln.name.toLowerCase()}:</div>${wordHtml(f, lang)}
         <div class="row" style="justify-content:center"><button class="big-btn" data-sayword="${f}">🔊 Escuchar</button>${micBtn(f)}</div><div id="micOut" class="mic-out" aria-live="polite"></div></div></div>
-      <div class="learn-grid">${WKEYS.map((k) => `<button class="lcard" aria-pressed="${k === f}" data-learn="${k}">${animalPic(k)}<span lang="${Ln.code}">${esc(WORDS[k][lang])}</span></button>`).join("")}</div>`;
+      <div class="learn-grid">${curKeys().map((k) => `<button class="lcard" aria-pressed="${k === f}" data-learn="${k}">${animalPic(k)}<span lang="${Ln.code}">${esc(WORDS[k][lang])}</span></button>`).join("")}</div>`;
   } else {
     const opts = Q.opts.map((k) => { const no = Q.wrong.includes(k), yes = Q.solved && k === Q.k; return `<button class="opt ${no ? "no" : ""} ${yes ? "yes" : ""}" data-ans="${k}" ${no || Q.solved ? "disabled" : ""} aria-label="${L.mode === "oir" ? esc(WORDS[k].es) : esc(WORDS[k][lang])}">${L.mode === "oir" ? animalPic(k) : wordHtml(k, lang)}</button>`; }).join("");
     const ask = L.mode === "oir"
@@ -1952,7 +2036,8 @@ function renderIdiomas() {
     <section class="card idi" aria-labelledby="idiT">
       <div class="row" style="justify-content:space-between"><h2 id="idiT" ${sayA("Idiomas. Elige un idioma.")}>Idiomas</h2><span class="cheese-count" ${sayA(`Tienes ${S.cheese} quesitos`)}>${SVG.cheese}${S.cheese}</span></div>
       <div class="langs">${langBtns}</div>
-      <div class="row lmodes"><span class="chip" ${sayA("Animales")}>🐾 Animales</span>${modes}</div>
+      ${S.settings.langTopics ? `<div class="row lmodes topics">${LTOPICS.map(([k, n]) => `<button class="soft-btn" aria-pressed="${k === langTopic()}" data-ltopic="${k}">${n}</button>`).join("")}${missKeys(lang).length >= 3 || (langTopic() === "repaso" && missKeys(lang).length) ? `<button class="soft-btn" aria-pressed="${langTopic() === "repaso"}" data-ltopic="repaso">🔁 Para repasar (${missKeys(lang).length})</button>` : ""}</div>
+      <div class="row lmodes">${modes}</div>` : `<div class="row lmodes"><span class="chip" ${sayA("Animales")}>🐾 Animales</span>${modes}</div>`}
       ${body}
       ${noVoice}
       <p class="small" style="margin:12px 0 0">Aciertos a la primera en ${Ln.name.toLowerCase()}: ${L.hits[lang] || 0}. Cada 5 aciertos, 1 quesito.</p>
@@ -2016,6 +2101,7 @@ document.addEventListener("click", (e) => {
   // Idiomas
   if (d.lang) { S.lang.cur = d.lang; save(); newQ(); render(); say(LANGS[d.lang].name, true); if (S.lang.mode === "oir") setTimeout(() => speakWord(Q.k, d.lang, true), 0); return; }
   if (d.lmode) { S.lang.mode = d.lmode; save(); newQ(); render(); if (d.lmode === "oir") speakWord(Q.k); else if (d.lmode === "ver") say(`¿Cómo se dice ${WORDS[Q.k].es}?`, true); return; }
+  if (d.ltopic) { if (d.ltopic === "repaso" && langTopic() !== "repaso") S.lang.prevTopic = langTopic(); S.lang.topic = d.ltopic; S.lang.focus = curKeys()[0]; save(); newQ(); render(); say(d.ltopic === "repaso" ? "Para repasar" : LTOPICS.find(([k]) => k === d.ltopic)[1].replace(/^\S+\s/, ""), true); return; }
   if (d.learn) { S.lang.focus = d.learn; save(); render(); speakWord(d.learn); return; }
   if (d.sayword) return speakWord(d.sayword);
   if (d.ans) return answer(d.ans);
@@ -2147,6 +2233,7 @@ document.addEventListener("change", (e) => {
   else if (id === "sVoiceName") S.settings.voiceName = e.target.value;
   else if (id === "sRate") S.settings.rate = Number(e.target.value);
   else if (id === "sSong") S.settings.songChance = Number(e.target.value);
+  else if (id === "sLangTopics") { S.settings.langTopics = e.target.checked; Q = null; }
   else if (id === "sRoundLen") S.settings.roundLen = Number(e.target.value);
   else if (id === "sMoveBreaks") S.settings.moveBreaks = e.target.checked;
   else if (id === "sMathMax") { S.settings.mathMax = Number(e.target.value); QS.mates = null; }
