@@ -164,12 +164,17 @@ body.no-anim .tour-spot { animation: none; transition: none; }
 /* Secciones apagadas: su botón no se ve */
 #nav button[hidden] { display: none !important; }
 /* Lectura, emociones, ordenar historias */
+.mood-face { display: block; width: 64px; height: 64px; margin: 0 auto 4px; }
+.mood-face svg, svg.face { width: 100%; height: 100%; }
 .read-word { font-family: var(--font-display); font-size: clamp(44px, 10vw, 72px); letter-spacing: 0.08em; padding: 10px 26px; border-radius: 20px; background: #fffaf0; border: 3px solid var(--line); }
 .read-letter { font-family: var(--font-display); font-size: clamp(44px, 9vw, 64px); line-height: 1; }
 .read-opt { font-family: var(--font-display); font-size: clamp(20px, 4.4vw, 30px); letter-spacing: 0.04em; }
 .feel-opt { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .feel-opt svg { width: 64px; height: auto; }
-.feel-opt b { font-size: 16px; }
+.feel-opt b { font-size: 20px; }
+.feel-face { width: 150px; height: 150px; margin: 4px auto; }
+.opts:has(.feel-opt) { grid-template-columns: 1fr; max-width: 320px; margin-inline: auto; }
+.feel-opt b { white-space: nowrap; }
 .sq-slots { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
 .sq-slot { min-height: 120px; border-radius: 18px; border: 3px dashed var(--line); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; padding: 6px; text-align: center; }
 .sq-slot small { font-weight: 800; color: var(--ink-soft); }
@@ -1768,6 +1773,7 @@ function repasoDone() {
 const curKeys = () => { const t = langTopic(); return t === "repaso" ? missKeys(S.lang.cur) : TOPIC_KEYS[t] || ANIMAL_KEYS; };
 // Elige palabra y dos opciones más del mismo tema (nunca la misma dos veces seguidas)
 function pickWordQ(last, l = lvOf("idiomas")) {
+  FACE_SEED++;
   const keys = curKeys(), lang = S.lang.cur, miss = S.settings.langTopics ? missKeys(lang).filter((k) => keys.includes(k) && k !== last) : [];
   const pool = keys.filter((k) => k !== last);
   const k = miss.length && Math.random() < 0.35 ? pick(miss) : pick(pool.length ? pool : keys);
@@ -1776,7 +1782,49 @@ function pickWordQ(last, l = lvOf("idiomas")) {
 }
 const WKEYS = ANIMAL_KEYS;
 const PIC_VB = { chick: "-26 -44 52 47", sheep: "-38 -60 80 66", pig: "-38 -60 82 66" };
-const animalPic = (k) => WORDS[k] && WORDS[k].c ? `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8c14 0 20 10 30 14s14 16 10 28 2 22-10 30-22 14-34 12-24-6-30-18S6 52 10 38 24 16 32 12s8-4 18-4z" fill="${WORDS[k].c}" stroke="#2e3a48" stroke-width="4"/><ellipse cx="36" cy="32" rx="10" ry="6" fill="#fff" opacity=".45"/></svg>`
+
+// ---------- Caras de personas para las emociones (para aprender a reconocer expresiones en caras reales)
+// Varias personas distintas: así reconoce la emoción en cualquier cara, no solo en un dibujo.
+const FACE_PEOPLE = [
+  { skin: "#f6d3b5", hair: "#6b4226", kind: "boy" },
+  { skin: "#e9b98f", hair: "#2b2018", kind: "girl" },
+  { skin: "#f3d1b8", hair: "#c9c9c9", kind: "grandpa" },
+  { skin: "#8d5a3b", hair: "#1d1512", kind: "woman" },
+  { skin: "#c68d62", hair: "#3a2a1e", kind: "man" },
+  { skin: "#a8714b", hair: "#20160f", kind: "curly" },
+];
+let FACE_SEED = 0;
+const faceWho = (k) => { let h = FACE_SEED * 7; for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return FACE_PEOPLE[h % FACE_PEOPLE.length]; };
+function personFace(emo, who) {
+  const P = who || FACE_PEOPLE[0], ink = "#2e3a48", lw = 'stroke="' + ink + '" stroke-width="3" stroke-linecap="round" fill="none"';
+  const hair = {
+    boy: '<path d="M21 50c-2-20 12-32 29-32s32 10 29 32c-6-8-14-12-22-12-10 0-14 4-24 4-6 0-9 4-12 8z" fill="' + P.hair + '" stroke="' + ink + '" stroke-width="3"/>',
+    girl: '<circle cx="16" cy="38" r="9" fill="' + P.hair + '" stroke="' + ink + '" stroke-width="3"/><circle cx="84" cy="38" r="9" fill="' + P.hair + '" stroke="' + ink + '" stroke-width="3"/><path d="M21 52c-3-22 12-34 29-34s32 12 29 34c-4-10-16-16-29-16s-25 6-29 16z" fill="' + P.hair + '" stroke="' + ink + '" stroke-width="3"/>',
+    grandpa: '<path d="M21 54c-4-12 0-20 6-22M79 54c4-12 0-20-6-22" stroke="' + P.hair + '" stroke-width="7" stroke-linecap="round" fill="none"/>',
+    woman: '<path d="M18 86c-6-30-4-66 32-66s38 36 32 66c-4-14-4-30-8-38-8-8-22-10-30-8-12 2-18 8-20 14-2 10 0 22-6 32z" fill="' + P.hair + '" stroke="' + ink + '" stroke-width="3"/>',
+    man: '<path d="M22 48c-2-18 10-28 28-28s30 10 28 28c-8-6-16-9-28-9s-20 3-28 9z" fill="' + P.hair + '" stroke="' + ink + '" stroke-width="3"/><path d="M26 66c2 16 12 22 24 22s22-6 24-22c-6 6-14 6-24 6s-18 0-24-6z" fill="' + P.hair + '" opacity=".9"/>',
+    curly: [26, 36, 48, 60, 72, 30, 70].map((x, i) => '<circle cx="' + x + '" cy="' + (i < 5 ? 26 - (i % 2) * 4 : 38) + '" r="9" fill="' + P.hair + '" stroke="' + ink + '" stroke-width="2.5"/>').join(""),
+  }[P.kind];
+  const eye = (x, y, r = 3.6) => '<ellipse cx="' + x + '" cy="' + y + '" rx="' + r + '" ry="' + (r * 1.15) + '" fill="' + ink + '"/>';
+  const bigEye = (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="6.5" fill="#fff" stroke="' + ink + '" stroke-width="2.5"/><circle cx="' + x + '" cy="' + y + '" r="2.6" fill="' + ink + '"/>';
+  const brow = (x1, y1, x2, y2, w = 3.5) => '<path d="M' + x1 + " " + y1 + "L" + x2 + " " + y2 + '" stroke="' + ink + '" stroke-width="' + w + '" stroke-linecap="round"/>';
+  const cheeks = (c, o) => '<ellipse cx="30" cy="66" rx="6" ry="3.5" fill="' + c + '" opacity="' + o + '"/><ellipse cx="70" cy="66" rx="6" ry="3.5" fill="' + c + '" opacity="' + o + '"/>';
+  const F = {
+    e_happy: '<path d="M34 54q5-6 10 0M56 54q5-6 10 0" ' + lw + '/>' + cheeks("#f08a8a", ".55") + '<path d="M36 66q14 16 28 0z" fill="#8a2f3a" stroke="' + ink + '" stroke-width="3" stroke-linejoin="round"/><path d="M40 67h20" stroke="#fff" stroke-width="3"/>',
+    e_sad: brow(32, 45, 44, 40) + brow(68, 45, 56, 40) + eye(39, 54) + eye(61, 54) + '<path d="M39 78q11-9 22 0" ' + lw + '/><path d="M37 60q-4 7 0 9q4-2 0-9z" fill="#5db3f0" stroke="#2f80c0" stroke-width="1.5"/>',
+    e_angry: brow(31, 40, 45, 47, 4.5) + brow(69, 40, 55, 47, 4.5) + eye(39, 54, 3) + eye(61, 54, 3) + cheeks("#e64545", ".5") + '<rect x="38" y="70" width="24" height="8" rx="3" fill="#fff" stroke="' + ink + '" stroke-width="3"/><path d="M44 70v8M50 70v8M56 70v8" stroke="' + ink + '" stroke-width="1.5"/>',
+    e_tired: '<path d="M33 54q6 5 12 0M55 54q6 5 12 0" ' + lw + '/><path d="M33 51h12M55 51h12" stroke="' + ink + '" stroke-width="2" stroke-linecap="round" opacity=".6"/><ellipse cx="50" cy="73" rx="5" ry="6" fill="#8a2f3a" stroke="' + ink + '" stroke-width="3"/><text x="78" y="26" font-size="16" font-weight="800" fill="#5a6b85" font-family="system-ui,sans-serif">z</text><text x="88" y="14" font-size="11" font-weight="800" fill="#5a6b85" font-family="system-ui,sans-serif">z</text>',
+    e_scared: brow(31, 42, 44, 36) + brow(69, 42, 56, 36) + bigEye(39, 53) + bigEye(61, 53) + '<path d="M38 74q3-5 6 0t6 0t6 0t6 0" ' + lw + '/><path d="M79 38q-4 7 0 9q4-2 0-9z" fill="#5db3f0" stroke="#2f80c0" stroke-width="1.5"/>',
+    e_surprised: '<path d="M31 41q8-8 15 0M54 41q8-8 15 0" ' + lw + '/>' + bigEye(39, 53) + bigEye(61, 53) + '<ellipse cx="50" cy="73" rx="6" ry="8" fill="#8a2f3a" stroke="' + ink + '" stroke-width="3"/>',
+    e_worried: brow(32, 45, 44, 41) + brow(68, 45, 56, 41) + eye(39, 54) + eye(61, 54) + '<path d="M39 74q4-4 8 0t8 0t6 0" ' + lw + '/>',
+  }[emo] || "";
+  const glasses = P.kind === "grandpa" ? '<circle cx="39" cy="54" r="9" fill="none" stroke="' + ink + '" stroke-width="2.5"/><circle cx="61" cy="54" r="9" fill="none" stroke="' + ink + '" stroke-width="2.5"/><path d="M48 54h4" stroke="' + ink + '" stroke-width="2.5"/>' : "";
+  const back = P.kind === "woman" ? hair : "", front = P.kind === "woman" ? "" : `<g transform="translate(0 -7)">${hair}</g>`; // el pelo, un poco arriba, para que se vean bien las cejas
+  return '<svg viewBox="0 0 100 100" aria-hidden="true" class="face">' + back +
+    '<circle cx="20" cy="58" r="6" fill="' + P.skin + '" stroke="' + ink + '" stroke-width="3"/><circle cx="80" cy="58" r="6" fill="' + P.skin + '" stroke="' + ink + '" stroke-width="3"/>' +
+    '<ellipse cx="50" cy="56" rx="30" ry="32" fill="' + P.skin + '" stroke="' + ink + '" stroke-width="3"/>' + front + F + glasses + '</svg>';
+}
+const animalPic = (k) => /^e_/.test(k) ? personFace(k, faceWho(k)) : WORDS[k] && WORDS[k].c ? `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8c14 0 20 10 30 14s14 16 10 28 2 22-10 30-22 14-34 12-24-6-30-18S6 52 10 38 24 16 32 12s8-4 18-4z" fill="${WORDS[k].c}" stroke="#2e3a48" stroke-width="4"/><ellipse cx="36" cy="32" rx="10" ry="6" fill="#fff" opacity=".45"/></svg>`
   : WORDS[k] && WORDS[k].n ? numPic(WORDS[k].n)
   : WORDS[k] && WORDS[k].e ? `<svg viewBox="0 0 100 100" aria-hidden="true"><text x="50" y="76" font-size="72" text-anchor="middle">${WORDS[k].e}</text></svg>`
   : k === "mouse" ? SVG.mouse : `<svg viewBox="${PIC_VB[k] || "-50 -92 112 98"}" aria-hidden="true">${ART[k]({})}</svg>`;
@@ -2348,16 +2396,17 @@ const FEEL_TIP = {
   e_surprised: "¡Sorpresa! A veces pasan cosas que no esperábamos.",
 };
 function feelQ(last) {
-  const e = pick(Object.keys(FEEL_SIT)), who = pick(ANIMAL_KEYS), fem = ["cow", "sheep"].includes(who) ? 1 : 0;
-  const art = fem ? "la" : "el", name = `${art} ${WORDS[who].es}`;
+  FACE_SEED++;
+  const e = pick(Object.keys(FEEL_SIT)), P = pick(FACE_PEOPLE), fem = ["girl", "woman"].includes(P.kind) ? 1 : 0;
+  const name = { boy: "el niño", girl: "la niña", grandpa: "el abuelo", woman: "la mujer", man: "el hombre", curly: "el niño" }[P.kind];
   let t = pick(FEEL_SIT[e]);
   if (t === last) t = pick(FEEL_SIT[e]);
   const text = t.replace("{Q}", cap(name)).replace("{q}", name);
   const lab = (x) => cap(PH_FEEL[x].es[fem]);
   const opts = [e, ...Object.keys(FEEL_SIT).filter((x) => x !== e).sort(() => Math.random() - 0.5).slice(0, 2)].sort(() => Math.random() - 0.5);
-  return { ask: `${text} ¿Cómo se siente?`, say: `${text} ¿Cómo se siente? ¿${listSay(opts.map(lab))}?`, tpl: t,
-    pic: `<div class="ph-scene"><span class="ph-pic">${animalPic(who)}</span></div>`, ok: e, fact: FEEL_TIP[e],
-    opts: opts.map((x) => ({ k: x, html: `<span class="feel-opt">${animalPic(x)}<b>${esc(lab(x))}</b></span>`, label: lab(x) })) };
+  return { ask: "Mira su cara. ¿Cómo se siente?", say: `Mira su cara. ¿Cómo se siente? ¿${listSay(opts.map(lab))}?`, tpl: t,
+    pic: `<div class="feel-face">${personFace(e, P)}</div>`, ok: e, fact: `Por ejemplo: ${text.charAt(0).toLowerCase() + text.slice(1)} ${FEEL_TIP[e]}`,
+    opts: opts.map((x) => ({ k: x, html: `<span class="feel-opt"><b>${esc(lab(x))}</b></span>`, label: lab(x) })) };
 }
 let R = null, roundsToday = 0;
 // Una pregunta de cualquier materia con la misma forma: { ask, pic, opts:[{k, html, label}], ok, fact, say }
@@ -3200,7 +3249,7 @@ function calmRoom() {
 }
 function moodPicker() {
   say("¿Cómo estás?");
-  layer(`<div class="sheet"><h2>¿Cómo estás?</h2><div class="moods">${[["😀", "contento"], ["😟", "nervioso"], ["😠", "enfadado"], ["😴", "cansado"]].map(([m, w]) => `<button data-moodpick="${m}" data-w="${w}"><span>${m}</span>${w}</button>`).join("")}</div><button class="soft-btn" data-close>Cerrar</button></div>`);
+  layer(`<div class="sheet"><h2>¿Cómo estás?</h2><div class="moods">${[["😀", "contento", "e_happy"], ["😟", "nervioso", "e_worried"], ["😠", "enfadado", "e_angry"], ["😴", "cansado", "e_tired"]].map(([m, w, f]) => `<button data-moodpick="${m}" data-w="${w}"><span class="mood-face">${personFace(f, FACE_PEOPLE[0])}</span>${w}</button>`).join("")}</div><button class="soft-btn" data-close>Cerrar</button></div>`);
 }
 
 // =================== Acciones ===================
