@@ -118,6 +118,34 @@ body.no-anim .song-lines li, body.no-anim .song-dong { opacity: 1; }
 .opt.no { opacity: 0.3; }
 .opt.yes { border-color: var(--ok); background: #e2f0e3; }
 .win.miss { background: #eef3fb; }
+.xmas-card { background: linear-gradient(135deg, #fff 60%, #fde8e8); }
+.xm-to { gap: 8px; margin: 8px 0; align-items: center; flex-wrap: wrap; }
+.xm-h3 { margin: 16px 0 8px; font-size: 18px; }
+.xm-list { display: flex; flex-direction: column; gap: 8px; }
+.xm-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--r); background: #fff8ec; border: 2px solid #f3e2c4; flex-wrap: wrap; }
+.xm-e { font-size: 30px; line-height: 1; }
+.xm-t { flex: 1 1 120px; font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+.xm-hb { border: 0; background: transparent; font-size: 20px; padding: 6px; min-height: 44px; cursor: pointer; }
+.xm-s { min-width: 48px; }
+.xm-s.ask { background: #fde2e2; }
+.xm-gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+.xm-g { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; border-radius: var(--r); border: 2px solid #e6e1d6; background: #fff; font: inherit; font-weight: 700; font-size: 14px; line-height: 1.2; text-align: center; cursor: pointer; min-height: 112px; }
+.xm-g small { font-weight: 500; color: #7a7f8c; font-size: 12px; }
+.xm-g.has { border-color: var(--ok); background: #e9f5ea; }
+.xm-ge { font-size: 38px; line-height: 1.1; }
+.xm-ok { position: absolute; top: 6px; right: 8px; color: var(--ok); font-size: 18px; }
+.xm-own { margin-top: 16px; display: flex; flex-direction: column; gap: 6px; font-weight: 700; }
+.xm-own input { flex: 1 1 180px; min-width: 0; font: inherit; padding: 12px; border-radius: 12px; border: 2px solid #ddd6c8; }
+.xletter { margin-top: 12px; padding: 22px 22px 16px; border-radius: var(--r); background: #fffdf6; border: 3px dashed #d9534f; font-size: 19px; line-height: 1.5; }
+.xletter p { margin: 0 0 8px; }
+.xl-g { font-family: var(--font-display); font-size: 26px; color: #b33a36; }
+.xl-top { text-align: center; font-size: 26px; margin-bottom: 8px; }
+.xl-list { margin: 0 0 10px; padding-left: 26px; }
+.xl-list li { margin: 4px 0; }
+.xl-list .xm-e { font-size: 24px; margin-right: 6px; vertical-align: middle; }
+.xl-list .xm-h { font-size: 14px; white-space: nowrap; }
+.xl-sign { text-align: right; }
+@media print { body * { visibility: hidden !important; } .xletter, .xletter * { visibility: visible !important; } .xletter { position: absolute; left: 0; top: 0; width: 100%; border-color: #d9534f; } }
 .win.miss .burst { font-size: 30px; color: #4a6a9a; animation: none; }
 .py { display: block; font-family: var(--font-body); font-size: 0.6em; color: var(--ink-soft); }
 .fw { font-family: var(--font-display); }
@@ -845,6 +873,7 @@ const SECTIONS = [
   { id: "geo", name: "🗺️ Geografía", on: true },
   { id: "mates", name: "🔢 Mates", on: true },
   { id: "premios", name: "🎁 Mis premios", on: true },
+  { id: "navidad", name: "🎄 Mi lista de Navidad (tarjeta en Hoy)", on: true },
 ];
 // Idiomas, Geografía y Mates viven dentro de Aprender (si Aprender está apagada, vuelven a la barra de abajo)
 const SUBJ = ["idiomas", "geo", "mates"];
@@ -1176,6 +1205,7 @@ function renderHoy() {
       <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
         <section class="card" aria-label="Primero y después"><div class="now-next">${main}${after}</div></section>
         <section class="card" aria-labelledby="boardT"><h2 id="boardT">Mi tablero de quesitos</h2>${boardHtml()}</section>
+        ${secOn("navidad") ? `<section class="card xmas-card" aria-labelledby="xmCT"><h2 id="xmCT">🎄 Mi lista de Navidad</h2><p class="small" style="margin:0 0 10px">${(S.xmas && S.xmas.items && S.xmas.items.length) ? `Tienes ${S.xmas.items.length} ${S.xmas.items.length === 1 ? "regalo" : "regalos"} en tu lista` : "¿Qué te gustaría pedir esta Navidad?"}</p><button class="big-btn" data-view="navidad">🎁 Mi lista de regalos</button></section>` : ""}
         <section class="card" aria-labelledby="dayT"><h2 id="dayT">Mi día</h2><div class="day-list">${list || '<p class="small" style="margin:0">Aquí saldrán las tareas del día.</p>'}</div></section>
       </div>
     </div>`;
@@ -3177,6 +3207,7 @@ function useWhere() {
     return ["🎯 Aprender (eligiendo)", ""];
   }
   const nt = view === "hoy" && nowTask();
+  if (view === "navidad") return ["🎄 Lista de Navidad", XM.tab === "letter" ? "mirando su carta" : `${((S.xmas || {}).items || []).length} regalos en la lista`];
   return ({ hoy: ["🕰️ Hoy", nt ? `tarea de ahora: ${nt.title}` : ""], cancion: VM && VM.open ? ["🎥 Mi vídeo", VM.mode === "rec" || VM.mode === "count" ? "grabando movimientos" : VM.mode === "play" ? "viendo su vídeo" : VM.mode === "export" ? "haciendo el vídeo para la tablet" : "preparando su vídeo"] : ["🎬 Canción", SONG.playing ? "cantando su canción" : songOk() ? "inventando su canción" : "con el candado (le faltaban ejercicios)"], granja: ["🌾 Mi granja", ""], idiomas: ["🌍 Idiomas", LANGS[S.lang.cur] ? LANGS[S.lang.cur].name : ""], geo: ["🗺️ Geografía", ""], mates: ["🔢 Mates", ""], premios: ["🎁 Mis premios", ""] })[view] || [view, ""];
 }
 function useTick(force) {
@@ -3227,7 +3258,7 @@ function render() {
   if (!adult && view !== "hoy" && !secOn(view)) view = "hoy";
   for (const b of document.querySelectorAll("#nav [data-view]")) b.hidden = !navShown(b.dataset.view);
   const app = $("#app");
-  app.innerHTML = (!adult && inAprender(view) ? '<div class="back-ap"><button class="soft-btn" data-view="aprender">← Aprender</button></div>' : "") + (adult ? renderAdult() : view === "granja" ? renderGranja() : view === "idiomas" ? renderIdiomas() : view === "aprender" ? renderAprender() : view === "cancion" ? (VM && VM.open ? renderVideo() : renderCancion()) : view === "geo" || view === "mates" ? renderStudy(view) : view === "premios" ? renderPremios() : renderHoy());
+  app.innerHTML = (!adult && inAprender(view) ? '<div class="back-ap"><button class="soft-btn" data-view="aprender">← Aprender</button></div>' : "") + (adult ? renderAdult() : view === "granja" ? renderGranja() : view === "idiomas" ? renderIdiomas() : view === "aprender" ? renderAprender() : view === "cancion" ? (VM && VM.open ? renderVideo() : renderCancion()) : view === "geo" || view === "mates" ? renderStudy(view) : view === "premios" ? renderPremios() : view === "navidad" && secOn("navidad") ? renderNavidad() : renderHoy());
   const navView = inAprender(view) ? "aprender" : view;
   for (const b of document.querySelectorAll("#nav [data-view]")) b.setAttribute("aria-current", !adult && b.dataset.view === navView ? "page" : "false");
   cancelAnimationFrame(farmRAF);
@@ -5332,6 +5363,98 @@ function vmClick(d) {
   save(); render(); return true;
 }
 
+// =================== 🎄 Mi lista de Navidad ===================
+// Él elige regalos de una galería (o escribe uno), marca cuánto los quiere (❤️ 1-3) y sale su carta para Papá Noel
+// o los Reyes Magos, que se puede escuchar e imprimir. Todo se queda en este aparato (S.xmas).
+const XM_GIFTS = [
+  ["🚜", "Un tractor", "a tractor"], ["🐘", "Un elefante de peluche", "a toy elephant"], ["🕰️", "Un reloj de Hickory", "a Hickory clock"],
+  ["🧸", "Un peluche", "a teddy bear"], ["🚂", "Un tren", "a train"], ["🚗", "Coches de juguete", "toy cars"], ["🚒", "Un camión de bomberos", "a fire truck"],
+  ["🧱", "Piezas de construcción", "building blocks"], ["🧩", "Un puzle", "a puzzle"], ["🎲", "Un juego de mesa", "a board game"], ["📚", "Un libro", "a book"],
+  ["🎨", "Pinturas", "paints"], ["🖍️", "Ceras de colores", "crayons"], ["✂️", "Manualidades", "crafts"], ["⚽", "Una pelota", "a ball"],
+  ["🚲", "Una bici", "a bike"], ["🛴", "Un patinete", "a scooter"], ["🪁", "Una cometa", "a kite"], ["🎸", "Una guitarra", "a guitar"],
+  ["🥁", "Un tambor", "a drum"], ["🎹", "Un piano", "a piano"], ["🎧", "Unos cascos", "headphones"], ["📷", "Una cámara de fotos", "a camera"],
+  ["🎥", "Una cámara de vídeo", "a video camera"], ["🌍", "Un globo terráqueo", "a globe"], ["🗺️", "Un mapa del mundo", "a world map"],
+  ["🔭", "Un telescopio", "a telescope"], ["🔬", "Un microscopio", "a microscope"], ["🦖", "Un dinosaurio", "a dinosaur"], ["🐄", "Animales de granja", "farm animals"],
+  ["🚀", "Un cohete", "a rocket"], ["🤖", "Un robot", "a robot"], ["🦸", "Un disfraz", "a costume"], ["🎮", "Un videojuego", "a video game"],
+  ["⏰", "Un despertador", "an alarm clock"], ["🏕️", "Una tienda de campaña", "a tent"], ["🎈", "Globos", "balloons"], ["🍪", "Galletas", "cookies"],
+];
+const XM_MAX = 20;
+const XM = { tab: "list", del: null };
+function xmData() {
+  if (!S.xmas || typeof S.xmas !== "object") S.xmas = {};
+  if (!Array.isArray(S.xmas.items)) S.xmas.items = [];
+  if (S.xmas.to !== "noel" && S.xmas.to !== "reyes") S.xmas.to = "reyes";
+  return S.xmas;
+}
+const xmTo = (x) => (x.to === "noel" ? "Querido Papá Noel" : "Queridos Reyes Magos");
+const xmHearts = (h) => "❤️".repeat(h) + "🤍".repeat(3 - h);
+function xmLetterText(x) {
+  const its = x.items.map((it) => it.t).join(". ");
+  return `${xmTo(x)}: ${S.name ? `Me llamo ${S.name}. ` : ""}Este año he aprendido muchas cosas y he intentado portarme muy bien. Me gustaría: ${its || "una sorpresa"}. ¡Muchas gracias! Un abrazo${S.name ? `, ${S.name}` : ""}.`;
+}
+function renderNavidad() {
+  const x = xmData();
+  const toBtns = [["reyes", "👑 Reyes Magos"], ["noel", "🎅 Papá Noel"]].map(([k, n]) => `<button class="soft-btn" aria-pressed="${x.to === k}" data-xto="${k}">${n}</button>`).join("");
+  const tabs = `<div class="row lmodes"><button class="soft-btn" aria-pressed="${XM.tab === "list"}" data-xtab="list">✏️ Hacer mi lista</button><button class="soft-btn" aria-pressed="${XM.tab === "letter"}" data-xtab="letter">💌 Ver mi carta</button></div>`;
+  let body;
+  if (XM.tab === "letter") {
+    const its = x.items.map((it) => `<li><span class="xm-e" aria-hidden="true">${it.e}</span>${esc(it.t)} <span class="xm-h" aria-label="${it.h} corazones">${xmHearts(it.h)}</span></li>`).join("");
+    body = `<div class="xletter" ${sayA(xmLetterText(x))}>
+        <div class="xl-top" aria-hidden="true">${x.to === "noel" ? "🎅" : "👑👑👑"} 🎄 ⭐</div>
+        <p class="xl-g">${xmTo(x)}:</p>
+        ${S.name ? `<p>Me llamo <b>${esc(S.name)}</b>.</p>` : ""}
+        <p>Este año he aprendido muchas cosas y he intentado portarme muy bien.</p>
+        <p>Me gustaría:</p>
+        ${its ? `<ol class="xl-list">${its}</ol>` : `<p class="small">(Todavía no hay regalos en tu lista. Ve a «✏️ Hacer mi lista».)</p>`}
+        <p>¡Muchas gracias!</p>
+        <p class="xl-sign">Un abrazo${S.name ? `,<br><b>${esc(S.name)}</b>` : ""}</p>
+        <div class="xl-top" aria-hidden="true">🐘 🕰️ 🐭</div>
+      </div>
+      <div class="row" style="justify-content:center;margin-top:12px"><button class="big-btn" data-xread>🔊 Leer mi carta</button><button class="soft-btn" data-xprint>🖨️ Imprimir</button></div>`;
+  } else {
+    const mine = x.items.map((it, i) => `<div class="xm-item">
+        <span class="xm-e" aria-hidden="true">${it.e}</span><span class="xm-t">${esc(it.t)}</span>
+        <button class="xm-hb" data-xheart="${it.id}" aria-label="Cuánto lo quiero: ${it.h} de 3">${xmHearts(it.h)}</button>
+        <button class="soft-btn xm-s" data-xup="${it.id}" ${i === 0 ? "disabled" : ""} aria-label="Subir">⬆️</button>
+        <button class="soft-btn xm-s ${XM.del === it.id ? "ask" : ""}" data-xdel="${it.id}" aria-label="Quitar">${XM.del === it.id ? "¿Quitar?" : "🗑️"}</button>
+      </div>`).join("");
+    const gal = XM_GIFTS.map(([e, t, en], i) => { const has = x.items.some((it) => it.t === t); return `<button class="xm-g ${has ? "has" : ""}" data-xgift="${i}" aria-label="${esc(t)}"><span class="xm-ge" aria-hidden="true">${e}</span><span>${esc(t)}</span><small lang="en">${esc(en)}</small>${has ? '<b class="xm-ok" aria-hidden="true">✓</b>' : ""}</button>`; }).join("");
+    body = `<h3 class="xm-h3">Mi lista (${x.items.length})</h3>
+      <div class="xm-list">${mine || '<p class="small" style="margin:0">Toca los regalos de abajo para ponerlos en tu lista.</p>'}</div>
+      <p class="small" style="margin:6px 0 0">Toca los ❤️ para decir cuánto lo quieres. ⬆️ lo sube en la lista.</p>
+      <h3 class="xm-h3">🎁 Elige regalos</h3>
+      <div class="xm-gal">${gal}</div>
+      <div class="xm-own"><label for="xOwn">✍️ Escribir otro regalo</label><div class="row"><input id="xOwn" maxlength="40" placeholder="Por ejemplo: un tractor rojo"><button class="big-btn" data-xown>Añadir</button></div></div>`;
+  }
+  return `${header()}
+    <section class="card xmas" aria-labelledby="xmT">
+      <div class="row" style="justify-content:space-between"><h2 id="xmT" ${sayA("Mi lista de Navidad")}>🎄 Mi lista de Navidad</h2><button class="soft-btn" data-view="hoy">← Hoy</button></div>
+      <div class="row xm-to"><span class="small">Mi carta es para:</span>${toBtns}</div>
+      ${tabs}
+      ${body}
+    </section>`;
+}
+function xmAdd(e, t) {
+  const x = xmData();
+  if (x.items.some((it) => it.t.toLowerCase() === t.toLowerCase())) { say(`${t} ya está en tu lista`, true); toast("Ya está en tu lista ✓"); return; }
+  if (x.items.length >= XM_MAX) { say("Tu lista ya está llena. Quita uno para poner otro.", true); toast(`Máximo ${XM_MAX} regalos`); return; }
+  x.items.push({ id: "x" + Date.now().toString(36) + Math.floor(Math.random() * 1000), e, t, h: 2 });
+  useLog("🎄", `Pone en su lista de Navidad: ${t}`);
+  save(); render(); chime("pop"); say(t, true);
+}
+function xmClick(d) {
+  if (d.xgift !== undefined) { const g = XM_GIFTS[+d.xgift]; if (g) xmAdd(g[0], g[1]); return true; }
+  if ("xown" in d) { const inp = $("#xOwn"), t = inp ? inp.value.trim().replace(/\s+/g, " ") : ""; if (!t) { say("Escribe el regalo primero", true); inp && inp.focus(); return true; } xmAdd("🎁", t.charAt(0).toUpperCase() + t.slice(1)); return true; }
+  if (d.xheart) { const it = xmData().items.find((i) => i.id === d.xheart); if (it) { it.h = it.h >= 3 ? 1 : it.h + 1; save(); render(); chime("hi"); say(["", "Lo quiero un poco", "Lo quiero bastante", "¡Lo quiero mucho!"][it.h], true); } return true; }
+  if (d.xup) { const l = xmData().items, i = l.findIndex((it) => it.id === d.xup); if (i > 0) { [l[i - 1], l[i]] = [l[i], l[i - 1]]; save(); render(); } return true; }
+  if (d.xdel) { const x = xmData(); if (XM.del === d.xdel) { const it = x.items.find((i) => i.id === d.xdel); x.items = x.items.filter((i) => i.id !== d.xdel); XM.del = null; save(); render(); if (it) say(`He quitado ${it.t}`, true); } else { XM.del = d.xdel; render(); say("¿Lo quito? Toca otra vez", true); setTimeout(() => { if (XM.del === d.xdel) { XM.del = null; if (view === "navidad") render(); } }, 3500); } return true; }
+  if (d.xto) { xmData().to = d.xto; save(); render(); say(d.xto === "noel" ? "Para Papá Noel" : "Para los Reyes Magos", true); return true; }
+  if (d.xtab) { XM.tab = d.xtab; XM.del = null; render(); if (d.xtab === "letter") say("Mi carta", true); return true; }
+  if ("xread" in d) { say(xmLetterText(xmData()), true); return true; }
+  if ("xprint" in d) { try { window.print(); } catch {} return true; }
+  return false;
+}
+
 // =================== Frases (constructor de frases) ===================
 // Frases cortas y correctas en 5 idiomas: «El elefante come una manzana», «La vaca está contenta».
 // Se arman en 3 piezas (quién · verbo · qué/cómo) para inventarlas o para ordenarlas.
@@ -5539,9 +5662,10 @@ document.addEventListener("click", (e) => {
   if (vmClick(d)) return;
   if (d.view && VM && VM.open) vmClose();
   if (d.view || d.round) { PLAYREST = false; if (d.view) { if (MM) MM.open = false; ecStop(); if (EC) EC.open = false; } }
-  if (d.view) { adult = false; view = d.view; render(); window.scrollTo(0, 0); if (d.view === "geo" || d.view === "mates") { newStudyQ(d.view); render(); say(QS[d.view].say); return; }
+  if (xmClick(d)) return;
+  if (d.view) { adult = false; view = d.view; if (d.view === "navidad") { XM.tab = "list"; XM.del = null; } render(); window.scrollTo(0, 0); if (d.view === "geo" || d.view === "mates") { newStudyQ(d.view); render(); say(QS[d.view].say); return; }
     if (d.view === "idiomas") { newQ(); render(); say("Idiomas"); if (S.lang.mode === "oir") setTimeout(() => speakWord(Q.k), 900); return; } if (d.view === "aprender") { R = null; SQ = null; if (CG) { CG.running = false; CG.open = false; } }
-    say({ hoy: "Hoy", granja: "Mi granja", premios: "Mis premios", aprender: "Aprender", cancion: "Mi canción del reloj" }[d.view] || "");
+    say({ hoy: "Hoy", navidad: "Mi lista de Navidad", granja: "Mi granja", premios: "Mis premios", aprender: "Aprender", cancion: "Mi canción del reloj" }[d.view] || "");
     if (d.view !== "cancion") songStop(); return; }
   // Tractor: cosechar y personalizar
   if ("harvest" in d) return startHarvest();
