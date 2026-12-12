@@ -117,6 +117,8 @@ body.no-anim .song-lines li, body.no-anim .song-dong { opacity: 1; }
 .opt { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 96px; padding: 10px; border-radius: 22px; background: #fff; border: 3px solid var(--line); font-family: var(--font-display); font-size: clamp(20px, 3.4vw, 32px); line-height: 1.1; overflow-wrap: anywhere; }
 .opt.no { opacity: 0.3; }
 .opt.yes { border-color: var(--ok); background: #e2f0e3; }
+.win.miss { background: #eef3fb; }
+.win.miss .burst { font-size: 30px; color: #4a6a9a; animation: none; }
 .py { display: block; font-family: var(--font-body); font-size: 0.6em; color: var(--ink-soft); }
 .fw { font-family: var(--font-display); }
 .win { margin-top: 16px; padding: 16px; border-radius: var(--r); background: #fff4dc; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
@@ -856,7 +858,7 @@ const FARM_MORE = [["gallina","hen","Gallina","¡Coc, coc!","La gallina dice: ¡
 function seed() {
   return {
     v: 1, reset: RESET, name: "", actor: "Mamá",
-    settings: { sound: false, voice: true, anim: true, hardDay: false, autoRead: true, voiceName: "", rate: 0.82, songChance: 0.25, mathMax: 10, geoLevel: "facil", pin: DEFAULT_PIN, tapSound: true, hourChime: true, clockNums: "arabe", showTime: true, sections: {}, roundLen: 5, moveBreaks: true, langTopics: true, langPhrases: true, codeGame: true, readGame: true, feelGame: true, songVoice: true, songNeed: 2, songMusic: true, seqGame: true, allOn1: true, memGame: true, echoGame: true, gameMins: 10, gameBonus: true, challenge: 1, farm3d: true },
+    settings: { sound: false, voice: true, anim: true, hardDay: false, autoRead: true, voiceName: "", rate: 0.82, songChance: 0.25, mathMax: 10, geoLevel: "facil", pin: DEFAULT_PIN, tapSound: true, hourChime: true, clockNums: "arabe", showTime: true, sections: {}, roundLen: 5, moveBreaks: true, langTopics: true, langPhrases: true, codeGame: true, readGame: true, feelGame: true, songVoice: true, songNeed: 2, songMusic: true, missNew: true, seqGame: true, allOn1: true, memGame: true, echoGame: true, gameMins: 10, gameBonus: true, challenge: 1, farm3d: true },
     tractor: { body: "#b8604a", rim: "#efc25a", owned: [], on: {} },
     harvested: null,
     cheese: 0, earned: 0, board: 0, boardSize: 5,
@@ -3102,6 +3104,7 @@ function renderAdult() {
       <label>Aprender: preguntas por ronda<select id="sRoundLen">${[3, 5, 8].map((n) => `<option value="${n}" ${n === S.settings.roundLen ? "selected" : ""}>${n}${n === 5 ? " (recomendado)" : ""}</option>`).join("")}</select></label>
       <label class="switch">Aprender: «📖 Lectura» (leer palabras y primeras letras)<input type="checkbox" id="sReadGame" ${S.settings.readGame ? "checked" : ""}></label>
       <label class="switch">Aprender: «💛 Emociones» (¿cómo se siente? y qué ayuda)<input type="checkbox" id="sFeelGame" ${S.settings.feelGame ? "checked" : ""}></label>
+      <label class="switch">Aprender: si falla, la pregunta cambia (se le enseña la respuesta y pasa a otra; en las rondas esa no cuenta). Así no sirve tocar todo sin leer<input type="checkbox" id="sMissNew" ${S.settings.missNew !== false ? "checked" : ""}></label>
       <label class="switch">Canción: música de Hickory Dickory Dock (caja de música, suena aunque «Sonidos» esté apagado)<input type="checkbox" id="sSongMusic" ${S.settings.songMusic ? "checked" : ""}></label>
       <label>Canción: se gana con ejercicios de Aprender<select id="sSongNeed">${[[1, "1 ejercicio"], [2, "2 ejercicios (recomendado)"], [3, "3 ejercicios"], [0, "Sin límite"]].map(([v, n]) => `<option value="${v}" ${v === songNeed() ? "selected" : ""}>${n}</option>`).join("")}</select></label>
       <label class="switch">Canción: grabar las frases con su voz (se guardan solo en este aparato, no van en la copia de seguridad)<input type="checkbox" id="sSongVoice" ${S.settings.songVoice ? "checked" : ""}></label>
@@ -3588,7 +3591,7 @@ function newQ() {
   Q = { ...pickWordQ(Q && Q.k, g.l), rev: g.l >= 3 && Math.random() < Math.max(ILV[g.l].rev, g.reto ? 0.5 : 0), reto: g.reto, wrong: [], solved: false };
 }
 function answer(k) {
-  if (!Q || Q.solved) return;
+  if (!Q || Q.solved || Q.gone) return;
   const lang = S.lang.cur;
   if (k === Q.k) {
     Q.solved = true;
@@ -3606,8 +3609,15 @@ function answer(k) {
     speakWord(Q.k, lang);
     $(".win")?.scrollIntoView({ block: "nearest", behavior: animOn() ? "smooth" : "auto" });
   } else {
+    if (Q.gone) return;
     if (!Q.wrong.length) noteMiss(Q.k, lang);
     Q.wrong.push(k);
+    if (missOn()) {
+      lvNote("idiomas", lang, false, Q.reto);
+      const q = Q; missLater(q, () => Q === q && view === "idiomas" && !adult, () => { newQ(); render(); if (S.lang.mode === "oir") speakWord(Q.k, lang); });
+      save(); render(); speakWord(Q.k, lang);
+      return;
+    }
     save();
     render();
     say("Casi. ¡Prueba otra!", true);
@@ -3695,6 +3705,18 @@ function numOpts(ok, hi, n) {
   return shuffle([ok, ...[...new Set(c)].slice(0, n)]).map(nOpt);
 }
 const PRAISE = ["¡Muy bien!", "¡Genial!", "¡Bravo!", "¡Lo has conseguido!", "¡Fenomenal!"];
+// Al fallar (ajuste missNew): se marca la buena, se dice con calma y a los 2,6 s sale OTRA pregunta.
+// Así tocar todo sin leer no sirve: la pregunta fallada no cuenta (en las rondas el ratón no sube).
+const missOn = () => S.settings.missNew !== false;
+let MISS_T = null;
+function missLater(q, isCur, next) {
+  q.gone = true;
+  clearTimeout(MISS_T);
+  MISS_T = setTimeout(() => { MISS_T = null; if (isCur()) next(); }, 2600);
+}
+// Si se fue de la pantalla justo después de fallar, al volver ya tiene otra pregunta (no se queda bloqueada)
+const missStale = (q) => q && q.gone && !MISS_T;
+const missBox = (txt) => `<div class="win miss" role="status"><div class="burst">¡Uy! Era esta</div>${txt ? `<p class="fact">${txt}</p>` : ""}<p class="small" style="margin:0">Ahora viene otra. Lee bien antes de tocar 👀</p></div>`;
 const TRYAGAIN = ["¡Casi! Prueba otra.", "¡Buen intento! Mira otra vez.", "Vamos a probar otra."];
 
 // ---- Matemáticas ----
@@ -3998,7 +4020,7 @@ function newStudyQ(sub) {
 }
 function studyAnswer(sub, k) {
   const q = QS[sub];
-  if (!q || q.solved) return;
+  if (!q || q.solved || q.gone) return;
   if (k === q.ok) {
     q.solved = true;
     q.praise = pick(PRAISE);
@@ -4015,17 +4037,23 @@ function studyAnswer(sub, k) {
     $(".win")?.scrollIntoView({ block: "nearest", behavior: animOn() ? "smooth" : "auto" });
   } else {
     q.wrong.push(k);
+    if (missOn()) {
+      lvNote(sub, null, false, q.reto);
+      missLater(q, () => QS[sub] === q && view === sub && !adult, () => { newStudyQ(sub); render(); say(QS[sub].say, true); });
+      render(); say(`Era ${(q.opts.find((o) => o.k === q.ok) || {}).label || "esta"}. Vamos con otra.`, true);
+      return;
+    }
     render();
     say(pick(TRYAGAIN), true);
   }
 }
 function renderStudy(sub) {
-  if (!QS[sub]) newStudyQ(sub);
+  if (!QS[sub] || missStale(QS[sub])) newStudyQ(sub);
   const q = QS[sub], st = S.study[sub], title = sub === "mates" ? "Mates" : "Geografía";
   const tlist = studyTopics(sub), cur = tlist.some(([k]) => k === st.topic) ? st.topic : "mezcla";
   const topics = tlist.map(([k, n]) => `<button class="soft-btn" aria-pressed="${k === cur}" data-stopic="${k}">${n}</button>`).join("");
-  const opts = q.opts.map((o) => { const no = q.wrong.includes(o.k), yes = q.solved && o.k === q.ok; return `<button class="opt ${/^\d+$/.test(o.k) ? "num" : ""} ${no ? "no" : ""} ${yes ? "yes" : ""}" data-sans="${esc(o.k)}" ${no || q.solved ? "disabled" : ""}>${o.html}</button>`; }).join("");
-  const win = q.solved ? `<div class="win" role="status"><div class="burst">${esc(q.praise)}</div><p class="fact">${esc(q.fact)}</p>
+  const opts = q.opts.map((o) => { const no = q.wrong.includes(o.k), yes = (q.solved || q.gone) && o.k === q.ok; return `<button class="opt ${/^\d+$/.test(o.k) ? "num" : ""} ${no ? "no" : ""} ${yes ? "yes" : ""}" data-sans="${esc(o.k)}" ${no || q.solved || q.gone ? "disabled" : ""}>${o.html}</button>`; }).join("");
+  const win = q.gone ? missBox(esc((q.opts.find((o) => o.k === q.ok) || {}).label || "")) : q.solved ? `<div class="win" role="status"><div class="burst">${esc(q.praise)}</div><p class="fact">${esc(q.fact)}</p>
     <div class="row" style="justify-content:center">${q.link && secOn("idiomas") ? `<button class="soft-btn" data-golang="${q.link}">🌍 Aprender ${esc(LANGS[q.link].name.toLowerCase())}</button>` : ""}<button class="big-btn" data-snext>Siguiente →</button></div></div>` : "";
   return `${header()}
     <section class="card idi" aria-labelledby="stT">
@@ -4164,7 +4192,7 @@ function roundNext() {
 }
 function roundAnswer(k) {
   const q = R && R.q;
-  if (!q || q.solved) return;
+  if (!q || q.solved || q.gone) return;
   if (k === q.ok) {
     q.solved = true;
     q.praise = pick(PRAISE);
@@ -4183,6 +4211,12 @@ function roundAnswer(k) {
   } else {
     if (!q.wrong.length && q.sub === "idiomas") { noteMiss(q.ok, q.lang); save(); }
     q.wrong.push(k);
+    if (missOn()) {
+      lvNote(q.sub, q.lang, false, q.reto); save();
+      const r = R; missLater(q, () => R === r && R.q === q && view === "aprender" && !adult, () => roundNext());
+      render(); if (q.sub === "idiomas") speakWord(q.ok, q.lang); else say(`Era ${(q.opts.find((o) => o.k === q.ok) || {}).label || "esta"}. Vamos con otra.`, true);
+      return;
+    }
     render();
     say(pick(TRYAGAIN), true);
   }
@@ -4682,9 +4716,10 @@ function renderAprender() {
       <p class="lead">+1 quesito${R.first ? ` · ⭐ ${R.first} a la primera` : ""}</p>
       <div class="row" style="justify-content:center"><button class="big-btn" data-round="${R.mix ? "mezcla" : R.sub}">Otra ronda</button><button class="soft-btn" data-rexit>Volver</button></div></div>`;
   } else {
+    if (missStale(R.q)) R.q = { ...roundQ(R.mix ? pick(R.subs) : R.sub), wrong: [], solved: false };
     const q = R.q;
-    const opts = q.opts.map((o) => { const no = q.wrong.includes(o.k), yes = q.solved && o.k === q.ok; return `<button class="opt ${/^\d+$/.test(o.k) ? "num" : ""} ${no ? "no" : ""} ${yes ? "yes" : ""}" data-rans="${esc(o.k)}" ${no || q.solved ? "disabled" : ""} aria-label="${esc(o.label)}">${o.html}</button>`; }).join("");
-    const win = q.solved ? `<div class="win" role="status"><div class="burst">${esc(q.praise)}</div><p class="fact">${esc(q.fact)}</p><button class="big-btn" data-rnext>${R.done >= R.n ? "¡Al reloj! 🕰️" : "Siguiente →"}</button></div>` : "";
+    const opts = q.opts.map((o) => { const no = q.wrong.includes(o.k), yes = (q.solved || q.gone) && o.k === q.ok; return `<button class="opt ${/^\d+$/.test(o.k) ? "num" : ""} ${no ? "no" : ""} ${yes ? "yes" : ""}" data-rans="${esc(o.k)}" ${no || q.solved || q.gone ? "disabled" : ""} aria-label="${esc(o.label)}">${o.html}</button>`; }).join("");
+    const win = q.gone ? missBox(esc((q.opts.find((o) => o.k === q.ok) || {}).label || "")) : q.solved ? `<div class="win" role="status"><div class="burst">${esc(q.praise)}</div><p class="fact">${esc(q.fact)}</p><button class="big-btn" data-rnext>${R.done >= R.n ? "¡Al reloj! 🕰️" : "Siguiente →"}</button></div>` : "";
     body = `<div class="q">${q.reto ? RETO_TAG : ""}${q.pic ? `<div class="spic">${q.pic}</div>` : ""}<p>${esc(q.ask)}</p><button class="soft-btn" data-rsay>🔊 Escuchar la pregunta</button></div>
       <div class="opts ${q.opts.length === 2 ? "two" : ""} ${q.wide ? "wide" : ""}">${opts}</div>${win}`;
   }
@@ -5412,7 +5447,7 @@ function phTile(i) {
 
 function renderIdiomas() {
   const L = S.lang, lang = L.cur, Ln = LANGS[lang];
-  if (!Q) newQ();
+  if (!Q || missStale(Q)) newQ();
   const langBtns = Object.entries(LANGS).map(([k, l]) => `<button class="lang-btn" style="--lc:${l.color}" aria-pressed="${k === lang}" data-lang="${k}"><b>${l.name}</b><span lang="${l.code}">${l.own}</span></button>`).join("");
   if (L.mode === "frases" && !S.settings.langPhrases) L.mode = "aprender";
   const modes = [["aprender", "👀 Aprender"], ["oir", "🔊 Oír y tocar"], ["ver", "🖼️ Ver y elegir"], ...(S.settings.langPhrases ? [["frases", "🧩 Frases"]] : [])].map(([k, n]) => `<button class="soft-btn" aria-pressed="${k === L.mode}" data-lmode="${k}">${n}</button>`).join("");
@@ -5427,12 +5462,12 @@ function renderIdiomas() {
       <div class="learn-grid">${curKeys().map((k) => `<button class="lcard" aria-pressed="${k === f}" data-learn="${k}">${animalPic(k)}<span lang="${Ln.code}">${esc(WORDS[k][lang])}</span></button>`).join("")}</div>`;
   } else {
     const pics = L.mode === "oir" || Q.rev;
-    const opts = Q.opts.map((k) => { const no = Q.wrong.includes(k), yes = Q.solved && k === Q.k; return `<button class="opt ${no ? "no" : ""} ${yes ? "yes" : ""}" data-ans="${k}" ${no || Q.solved ? "disabled" : ""} aria-label="${pics ? esc(WORDS[k].es) : esc(WORDS[k][lang])}">${pics ? animalPic(k) : wordHtml(k, lang)}</button>`; }).join("");
+    const opts = Q.opts.map((k) => { const no = Q.wrong.includes(k), yes = (Q.solved || Q.gone) && k === Q.k; return `<button class="opt ${no ? "no" : ""} ${yes ? "yes" : ""}" data-ans="${k}" ${no || Q.solved || Q.gone ? "disabled" : ""} aria-label="${pics ? esc(WORDS[k].es) : esc(WORDS[k][lang])}">${pics ? animalPic(k) : wordHtml(k, lang)}</button>`; }).join("");
     const ask = L.mode === "oir"
       ? `<button class="speak-big" data-sayword="${Q.k}" aria-label="Escuchar otra vez">🔊</button><p ${sayA("Escucha y toca el dibujo")}>Escucha y toca el dibujo</p>`
       : Q.rev ? `<div class="rev-word" data-sayword="${Q.k}">${wordHtml(Q.k, lang)}</div><p ${sayA("¿Qué significa? Toca el dibujo.")}>¿Qué significa? Toca el dibujo.</p>`
       : `<div class="qpic">${animalPic(Q.k)}</div><p ${sayA(`¿Cómo se dice ${WORDS[Q.k].es} en ${Ln.name.toLowerCase()}?`)}>¿Cómo se dice «${esc(WORDS[Q.k].es)}» en ${Ln.name.toLowerCase()}?</p>`;
-    const win = Q.solved ? `<div class="win" role="status"><div class="burst">¡Muy bien!</div>${L.mode === "oir" ? wordHtml(Q.k, lang) : Q.rev ? `<p class="fact">«${esc(WORDS[Q.k][lang])}» = ${esc(WORDS[Q.k].es)}</p>` : ""}
+    const win = Q.gone ? missBox(`«${esc(WORDS[Q.k][lang])}» = ${esc(WORDS[Q.k].es)}`) : Q.solved ? `<div class="win" role="status"><div class="burst">¡Muy bien!</div>${L.mode === "oir" ? wordHtml(Q.k, lang) : Q.rev ? `<p class="fact">«${esc(WORDS[Q.k][lang])}» = ${esc(WORDS[Q.k].es)}</p>` : ""}
       <div class="row" style="justify-content:center"><button class="soft-btn" data-sayword="${Q.k}">🔊 Otra vez</button>${micBtn(Q.k)}<button class="big-btn" data-lnext>Siguiente →</button></div>
       <div id="micOut" class="mic-out" aria-live="polite"></div></div>` : "";
     body = `<div class="q">${Q.reto && L.mode !== "oir" ? RETO_TAG : ""}${ask}</div><div class="opts ${pics ? "pics" : "words"}">${opts}</div>${win}`;
@@ -5720,6 +5755,7 @@ document.addEventListener("change", (e) => {
   else if (id === "sReadGame") S.settings.readGame = e.target.checked;
   else if (id === "sFeelGame") S.settings.feelGame = e.target.checked;
   else if (id === "sSongVoice") S.settings.songVoice = e.target.checked;
+  else if (id === "sMissNew") S.settings.missNew = e.target.checked;
   else if (id === "sSongMusic") { S.settings.songMusic = e.target.checked; if (!e.target.checked) songMusicStop(); }
   else if (id === "sSongNeed") { S.settings.songNeed = Number(e.target.value); if (songNeed()) S.songTok = Math.min(songNeed(), songTok()); }
   else if (id === "sSeqGame") S.settings.seqGame = e.target.checked;
