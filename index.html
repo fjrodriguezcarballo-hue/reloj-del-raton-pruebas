@@ -737,7 +737,46 @@ const ARA_TASK = {
 };
 const PICTO_NAME = { "👕": "vestirse", "🥣": "desayunar", "🪥": "lavarse los dientes", "🎒": "colegio", "✏️": "deberes", "🗣️": "hablar", "🛁": "bañarse", "👟": "zapatillas", "🧸": "jugar", "📖": "leer", "💧": "beber agua", "💇": "peinarse", "🥦": "comer", "🚽": "ir al váter", "🛏️": "dormir", "🙋": "pedir", "🧼": "lavarse las manos", "🌳": "parque", "🍽️": "cenar", "🚗": "coche" };
 const taskPic = (p) => ARA_TASK[p] ? `<svg viewBox="0 0 100 100" class="tp" aria-hidden="true"><image href="${ARA_TASK[p]}" width="100" height="100"/></svg>` : esc(p || "⭐");
-const HELP = { solo: "Solo", palabra: "Con ayuda de palabra", fisica: "Con ayuda física" };
+const HELP = { solo: "Solo", aviso: "Con un aviso", palabra: "Con ayuda de palabra", fisica: "Con ayuda física" };
+// Quesitos por tarea según la ayuda que necesitó: 10 si la hace solo y menos cuanta más ayuda
+const HELP_Q = { solo: 10, aviso: 7, palabra: 4, fisica: 2 };
+const helpQ = (h) => HELP_Q[h] ?? HELP_Q.solo;
+// Un día normal: se añade una vez (también a datos antiguos) y el adulto puede quitar o cambiar lo que quiera
+const PIS_CRIT = "Va al baño, hace pis en el váter, tira de la cadena y se lava las manos.";
+const BASIC_DAY = [
+  ["08:00", "Hacer pis en el baño", "🚽", "autonomia", PIS_CRIT, true],
+  ["08:10", "Vestirse", "👕", "rutina", "Se pone la ropa que le hemos dejado preparada.", true],
+  ["08:30", "Desayunar", "🥣", "rutina", "Se sienta a la mesa y desayuna.", true],
+  ["08:45", "Lavarse los dientes", "🪥", "rutina", "Se cepilla los dientes de arriba y de abajo.", true],
+  ["08:50", "Peinarse", "💇", "rutina", "Se peina o se deja peinar.", false],
+  ["09:00", "Ir al cole", "🎒", "cole", "Coge la mochila y se pone las zapatillas.", false],
+  ["13:30", "Lavarse las manos", "🧼", "rutina", "Con agua y jabón antes de comer.", true],
+  ["14:00", "Comer", "🥦", "rutina", "Come sentado a la mesa.", true],
+  ["14:30", "Hacer pis en el baño", "🚽", "autonomia", PIS_CRIT, true],
+  ["18:00", "Hacer pis en el baño", "🚽", "autonomia", PIS_CRIT, false],
+  ["20:00", "Bañarse", "🛁", "rutina", "Se baña y se seca con la toalla.", false],
+  ["20:30", "Cenar", "🍽️", "rutina", "Cena sentado a la mesa.", true],
+  ["21:00", "Lavarse los dientes", "🪥", "rutina", "Se cepilla los dientes de arriba y de abajo.", true],
+  ["21:10", "Hacer pis en el baño", "🚽", "autonomia", PIS_CRIT, true],
+  ["21:30", "Dormir", "🛏️", "rutina", "Se mete en la cama con su peluche.", true],
+];
+function addBasicDay(st) {
+  st.tasks = st.tasks || [];
+  // Si ya tiene esa tarea (aunque sea a otra hora) no se repite; las que van varias veces (pis, dientes) se completan
+  const left = {}; st.tasks.forEach((t) => { const k = String(t.title).trim().toLowerCase(); left[k] = (left[k] || 0) + 1; });
+  BASIC_DAY.forEach(([time, title, p, kind, crit, essential], i) => { const k = title.toLowerCase(); if (left[k] > 0) { left[k]--; return; } st.tasks.push({ id: "b" + Date.now() + "-" + i, time, title, p, kind, q: 10, by: st.actor || "Mamá", crit, status: "pending", essential }); });
+  st.tasks.sort((a, b) => a.time.localeCompare(b.time));
+  st.basicDay = 1;
+}
+// Cada día nuevo, las tareas vuelven a estar por hacer (la ayuda que necesitó queda guardada en el historial)
+function taskNewDay() {
+  const k = new Date().toDateString();
+  if (!S.taskDay) { S.taskDay = k; save(); return; }
+  if (S.taskDay === k) return;
+  S.taskDay = k;
+  S.tasks.forEach((t) => { t.status = "pending"; delete t.help; delete t.got; });
+  save();
+}
 // Vídeos de ejemplo (canales infantiles conocidos, comprobados el 10/12/2026). Los adultos pueden quitar o añadir.
 const VIDEOS_DEMO = [
   { id: "s3xQhBeA3F4", title: "El elefante (Happy Learning)", kind: "elefante" },
@@ -790,7 +829,7 @@ function seed() {
     study: { geo: { topic: "mezcla", hits: 0 }, mates: { topic: "mezcla", hits: 0 }, pts: 0 },
     videos: VIDEOS_DEMO.map((v) => ({ ...v })),
     // Mi día empieza vacío: la familia añade las tareas en Adultos › Tareas
-    tasks: [],
+    tasks: [], basicDay: 0,
     shop: [
       { id: "pollito", name: "Pollito", e: "🐤", cost: 4 },
       { id: "sombrero", name: "Sombrero para el elefante", e: "🎩", cost: 5 },
@@ -829,11 +868,12 @@ function load() {
       if (!s.study) s.study = d.study;
       if (s.name === "Leo") s.name = ""; // nombre de ejemplo de versiones anteriores
       if (s.tourDone === undefined) s.tourDone = false;
+      if (!s.basicDay) addBasicDay(s);
       if (!Array.isArray(s.videos)) { s.videos = d.videos; s.videoTickets = d.videoTickets; s.lastVideo = null; }
       return s;
     }
   } catch {}
-  return seed();
+  const st = seed(); addBasicDay(st); return st;
 }
 // =================== Copia de seguridad ===================
 // Archivo .json con todos los datos de este aparato, para guardarlo fuera y recuperarlo si hace falta
@@ -2947,18 +2987,19 @@ function renderAdult() {
   let body = "";
   if (adultTab === "hoy") {
     const w = S.tasks.filter((t) => t.status === "waiting" || t.status === "pending");
-    body = w.length ? w.map((t) => `<div class="confirm-item"><div class="row"><div class="picto" style="width:48px;height:48px;font-size:28px;border-width:2px;border-radius:12px">${taskPic(t.p)}</div><div style="flex:1;min-width:0"><b>${esc(t.title)}</b> <span class="badge ${t.status === "waiting" ? "wait" : "later"}">${t.status === "waiting" ? "Dice que está hecha" : "Pendiente"}</span><div class="small">Criterio: ${esc(t.crit)} · ${t.q} quesitos · ${esc(t.by)}</div></div></div>
-      <div class="small"><b>¿Cuánta ayuda necesitó?</b> (al confirmar)</div>
-      <div class="help-chips">${Object.entries(HELP).map(([k, v], i) => `<button class="${i === 0 ? "primary" : ""}" data-confirm="${t.id}" data-help="${k}">✓ ${v}</button>`).join("")}<button data-later="${t.id}">Para luego</button></div></div>`).join("") : '<p class="small">No hay nada pendiente. ¡Buen trabajo!</p>';
+    body = w.length ? w.map((t) => `<div class="confirm-item"><div class="row"><div class="picto" style="width:48px;height:48px;font-size:28px;border-width:2px;border-radius:12px">${taskPic(t.p)}</div><div style="flex:1;min-width:0"><b>${esc(t.title)}</b> <span class="badge ${t.status === "waiting" ? "wait" : "later"}">${t.status === "waiting" ? "Dice que está hecha" : "Pendiente"}</span><div class="small">Criterio: ${esc(t.crit)} · hasta ${HELP_Q.solo} quesitos · ${esc(t.by)}</div></div></div>
+      <div class="small"><b>¿Cuánta ayuda necesitó?</b> Solo: 10 quesitos; con más ayuda, menos.</div>
+      <div class="help-chips">${Object.entries(HELP).map(([k, v], i) => `<button class="${i === 0 ? "primary" : ""}" data-confirm="${t.id}" data-help="${k}">✓ ${v} · ${HELP_Q[k]} 🧀</button>`).join("")}<button data-later="${t.id}">Para luego</button></div></div>`).join("") : '<p class="small">No hay nada pendiente. ¡Buen trabajo!</p>';
   } else if (adultTab === "tareas") {
     body = `<form class="form" id="taskForm" autocomplete="off"><h3>Nueva tarea</h3>
       <label>Qué tiene que hacer<input id="tTitle" maxlength="40" placeholder="Ponerse los zapatos" required></label>
       <div><b>Pictograma</b><div class="picto-pick" id="tPicto">${PICTOS.map((p, i) => `<button type="button" aria-pressed="${i === 7}" data-p="${p}" aria-label="${PICTO_NAME[p] || p}" title="${PICTO_NAME[p] || p}">${taskPic(p)}</button>`).join("")}</div><div class="small">Pictogramas: ARASAAC (Sergio Palao) · Gobierno de Aragón · CC BY-NC-SA</div></div>
-      <div class="row"><label style="flex:1">Hora<input id="tTime" type="time" value="19:00"></label><label style="flex:1">Quesitos<select id="tQ">${[1, 2, 3, 4, 5].map((n) => `<option ${n === 2 ? "selected" : ""}>${n}</option>`).join("")}</select></label><label style="flex:1">Tipo<select id="tKind">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label></div>
+      <div class="row"><label style="flex:1">Hora<input id="tTime" type="time" value="19:00"></label><label style="flex:1">Tipo<select id="tKind">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label></div>
       <label>Cuándo está «hecha» (igual para todos los adultos)<input id="tCrit" maxlength="120" placeholder="Se los pone él solo, con velcro"></label>
       <label class="switch">Imprescindible (se mantiene en los días tranquilos)<input type="checkbox" id="tEss"></label>
+      <p class="small" style="margin:0">🧀 Cada tarea da 10 quesitos si la hace solo, 7 con un aviso, 4 con ayuda de palabra y 2 con ayuda física.</p>
       <button class="big-btn" type="submit">Añadir tarea</button></form>
-      <h3 style="margin-top:12px">Tareas de hoy</h3><div class="day-list">${S.tasks.map((t) => `<div class="day-item"><span class="time">${esc(t.time)}</span><div class="picto">${taskPic(t.p)}</div><div class="t">${esc(t.title)}<small>${KINDS[t.kind]} · ${t.q} quesitos · ${esc(t.by)}${t.essential ? " · imprescindible" : ""}</small></div></div>`).join("")}</div>`;
+      <h3 style="margin-top:12px">Tareas de hoy</h3><div class="day-list">${S.tasks.map((t) => `<div class="day-item"><span class="time">${esc(t.time)}</span><div class="picto">${taskPic(t.p)}</div><div class="t">${esc(t.title)}<small>${KINDS[t.kind]} · hasta ${HELP_Q.solo} quesitos · ${esc(t.by)}${t.essential ? " · imprescindible" : ""}</small></div></div>`).join("")}</div>`;
   } else if (adultTab === "premios") {
     body = `<form class="form" id="goalForm" autocomplete="off"><h3>Nuevo premio del mundo real</h3>
       <label>Premio<input id="gTitle" maxlength="40" placeholder="Ir al zoo a ver elefantes" required></label>
@@ -2978,12 +3019,12 @@ function renderAdult() {
       <h3>Entregar premios</h3>${S.goals.map((g) => { const done = S.earned - g.start >= g.goal; return `<div class="switch">${g.e} ${esc(g.title)} <span class="small">${Math.min(g.goal, S.earned - g.start)}/${g.goal}</span>${done ? `<button class="soft-btn" data-deliver="${g.id}">Marcar entregado</button>` : ""}</div>`; }).join("")}`;
   } else if (adultTab === "progreso") {
     const rows = S.tasks.filter((t) => t.log && t.log.length).map((t) => {
-      const c = { solo: 0, palabra: 0, fisica: 0 };
+      const c = { solo: 0, aviso: 0, palabra: 0, fisica: 0 };
       t.log.forEach((h) => c[h]++);
       const n = t.log.length;
-      return `<div class="bar-row"><span>${taskPic(t.p)} ${esc(t.title)}</span><div class="bar" role="img" aria-label="${c.solo} solo, ${c.palabra} con ayuda de palabra, ${c.fisica} con ayuda física"><i style="width:${(c.solo / n) * 100}%;background:#4e8f58"></i><i style="width:${(c.palabra / n) * 100}%;background:#efc25a"></i><i style="width:${(c.fisica / n) * 100}%;background:#b8604a"></i></div></div>`;
+      return `<div class="bar-row"><span>${taskPic(t.p)} ${esc(t.title)}</span><div class="bar" role="img" aria-label="${c.solo} solo, ${c.aviso} con un aviso, ${c.palabra} con ayuda de palabra, ${c.fisica} con ayuda física"><i style="width:${(c.solo / n) * 100}%;background:#4e8f58"></i><i style="width:${(c.aviso / n) * 100}%;background:#9cc46a"></i><i style="width:${(c.palabra / n) * 100}%;background:#efc25a"></i><i style="width:${(c.fisica / n) * 100}%;background:#b8604a"></i></div></div>`;
     }).join("");
-    body = `<h3>Ayuda que necesita en cada tarea</h3><div class="legend"><span><i style="background:#4e8f58"></i>Solo</span><span><i style="background:#efc25a"></i>Ayuda de palabra</span><span><i style="background:#b8604a"></i>Ayuda física</span></div><div class="bars">${rows || '<p class="small" style="margin:0">Todavía no hay datos. Saldrán aquí al confirmar tareas en «Hoy».</p>'}</div>
+    body = `<h3>Ayuda que necesita en cada tarea</h3><div class="legend"><span><i style="background:#4e8f58"></i>Solo</span><span><i style="background:#9cc46a"></i>Con un aviso</span><span><i style="background:#efc25a"></i>Ayuda de palabra</span><span><i style="background:#b8604a"></i>Ayuda física</span></div><div class="bars">${rows || '<p class="small" style="margin:0">Todavía no hay datos. Saldrán aquí al confirmar tareas en «Hoy».</p>'}</div>
       <h3>Cómo se ha sentido</h3><div class="day-list">${S.moods.length ? "" : '<p class="small" style="margin:0">Todavía no ha dicho cómo se siente (botón «¿Cómo estoy?»).</p>'}${S.moods.slice(-6).reverse().map((m) => `<div class="day-item"><span style="font-size:28px">${m.m}</span><div class="t">${esc(m.w)}<small>${esc(m.t)}</small></div></div>`).join("")}</div>
       <h3>Aprender (aciertos a la primera)</h3><div class="day-list">${[["🌍", "Idiomas", Object.values(S.lang.hits).reduce((a, b) => a + b, 0)], ["🗺️", "Geografía", S.study.geo.hits], ["🔢", "Mates", S.study.mates.hits]].map(([e, n, h]) => `<div class="day-item"><span style="font-size:26px">${e}</span><div class="t">${n}<small>${h} aciertos a la primera</small></div></div>`).join("")}</div>
       <p class="small">Ha pedido un descanso ${S.breaks} ${S.breaks === 1 ? "vez" : "veces"}. Pedir un descanso también es un logro.</p>`;
@@ -3053,6 +3094,7 @@ function renderAdult() {
 
 // =================== Pintar ===================
 function render() {
+  taskNewDay();
   document.body.classList.toggle("no-anim", !S.settings.anim);
   if (!adult && view !== "hoy" && !secOn(view)) view = "hoy";
   for (const b of document.querySelectorAll("#nav [data-view]")) b.hidden = !navShown(b.dataset.view);
@@ -3159,7 +3201,7 @@ function mouseClimb(from, then) {
 function celebrate(t) {
   chime("hi");
   setTimeout(() => chime("coin"), 350);
-  layer(`<div class="sheet celebrate"><div style="width:150px;height:150px">${SVG.elephant("happy")}</div><div class="burst">¡Bien hecho!</div><p>${esc(t.title)} · +${t.q} quesitos</p><button class="big-btn" data-close>¡Sí!</button></div>`);
+  layer(`<div class="sheet celebrate"><div style="width:150px;height:150px">${SVG.elephant("happy")}</div><div class="burst">¡Bien hecho!</div><p>${esc(t.title)} · +${t.got ?? helpQ("solo")} quesitos</p><button class="big-btn" data-close>¡Sí!</button></div>`);
   say(`¡Muy bien${nm()}!`);
 }
 function bigDong() {
@@ -5026,7 +5068,7 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (d.tacc) { const on = !S.tractor.on[d.tacc]; S.tractor.on[d.tacc] = on; save(); render(); const a = T_ACCS.find((x) => x.id === d.tacc); say(`${a.name}: ${on ? "puesto" : "guardado"}`); return; }
-  if ("tdemo" in d) { S.tasks.forEach((t) => { if (todays().includes(t) && t.status !== "done" && t.status !== "later") { t.status = "done"; S.cheese += t.q; S.earned += t.q; } }); S.harvested = null; save(); adult = false; view = "granja"; render(); window.scrollTo(0, 0); toast("Tareas de hoy hechas: ¡las zanahorias están listas!"); return; }
+  if ("tdemo" in d) { S.tasks.forEach((t) => { if (todays().includes(t) && t.status !== "done" && t.status !== "later") { t.status = "done"; t.got = helpQ("solo"); S.cheese += t.got; S.earned += t.got; } }); S.harvested = null; save(); adult = false; view = "granja"; render(); window.scrollTo(0, 0); toast("Tareas de hoy hechas: ¡las zanahorias están listas!"); return; }
   if ("voicetest" in d) return say(`Hola${nm()}. Soy la voz de tu reloj. Hickory dickory dock.`, true);
   if (d.say) return say(d.say);
   if ("calm" in d) return calmRoom();
@@ -5079,8 +5121,9 @@ document.addEventListener("click", (e) => {
     t.status = "done";
     t.help = d.help;
     (t.log = t.log || []).push(d.help);
-    S.cheese += t.q;
-    S.earned += t.q;
+    t.got = helpQ(d.help);
+    S.cheese += t.got;
+    S.earned += t.got;
     S.board = Math.min(S.boardSize, S.board + 1);
     const full = S.board >= S.boardSize;
     if (full) { S.board = 0; S.videoTickets = (S.videoTickets || 0) + 1; }
@@ -5155,7 +5198,7 @@ document.addEventListener("submit", (e) => {
   e.preventDefault();
   if (e.target.id === "taskForm") {
     const p = $("#tPicto [aria-pressed='true']")?.dataset.p || "⭐";
-    S.tasks.push({ id: "t" + Date.now(), time: $("#tTime").value || "19:00", title: $("#tTitle").value.trim(), p, kind: $("#tKind").value, q: Number($("#tQ").value), by: S.actor, crit: $("#tCrit").value.trim() || "Lo hace como acordamos.", status: "pending", essential: $("#tEss").checked });
+    S.tasks.push({ id: "t" + Date.now(), time: $("#tTime").value || "19:00", title: $("#tTitle").value.trim(), p, kind: $("#tKind").value, q: HELP_Q.solo, by: S.actor, crit: $("#tCrit").value.trim() || "Lo hace como acordamos.", status: "pending", essential: $("#tEss").checked });
     S.tasks.sort((a, b) => a.time.localeCompare(b.time));
     save();
     render();
