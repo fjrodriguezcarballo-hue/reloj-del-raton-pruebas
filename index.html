@@ -499,6 +499,31 @@ body.no-anim .shake { animation: none; }
 .day-item .t { flex: 1; min-width: 0; font-weight: 700; }
 .day-item .t small { display: block; font-weight: 400; color: var(--ink-soft); }
 .day-item.done { opacity: 0.55; }
+.task-adm { flex-wrap: wrap; } .task-adm.off { opacity: 0.55; }
+.task-ctl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.task-ctl .soft-btn { padding: 6px 10px; font-size: 14px; }
+.t-on[aria-pressed="false"] { background: #f1f1f1; }
+.wd-chips { display: inline-flex; gap: 3px; flex-wrap: wrap; }
+.wd { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--line); background: #fff; font-weight: 800; font-size: 13px; color: var(--ink-soft); padding: 0; }
+.wd[aria-pressed="true"] { background: var(--ok); border-color: var(--ok); color: #fff; }
+.uso-last { margin: 10px 0; padding: 10px 12px; border-radius: 14px; background: #fff7e0; }
+.uso-nav { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 12px 0 6px; }
+.uso-nav h3 { margin: 0; min-width: 160px; text-align: center; text-transform: capitalize; }
+.uso-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 8px; }
+.uso-tile { background: #f6f9fb; border-radius: 14px; padding: 8px; text-align: center; }
+.uso-tile b { display: block; font-size: 20px; } .uso-tile span { font-size: 12px; color: var(--ink-soft); }
+.uso-bars { display: flex; flex-direction: column; gap: 6px; }
+.uso-row { display: grid; grid-template-columns: minmax(110px, 38%) 1fr auto; gap: 8px; align-items: center; font-size: 14px; }
+.uso-row small { color: var(--ink-soft); white-space: nowrap; }
+.uso-bar { height: 14px; background: #eef2f5; border-radius: 7px; overflow: hidden; } .uso-bar i { display: block; height: 100%; background: #6fa36b; border-radius: 7px; }
+.uso-hours { display: flex; align-items: flex-end; gap: 3px; height: 90px; }
+.uso-h { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; }
+.uso-h i { display: block; width: 100%; background: #efc25a; border-radius: 4px 4px 0 0; } .uso-h small { font-size: 10px; color: var(--ink-soft); }
+.uso-sum { display: flex; flex-wrap: wrap; gap: 6px; } .uso-sum span { background: #f6f9fb; border-radius: 999px; padding: 4px 10px; font-size: 14px; }
+.uso-ev { display: flex; flex-direction: column; gap: 4px; max-height: 360px; overflow: auto; }
+.uso-ev > div { display: grid; grid-template-columns: 48px 26px 1fr; gap: 4px; font-size: 14px; padding: 4px 6px; border-radius: 8px; background: #f6f9fb; }
+.uso-ev .time { color: var(--ink-soft); }
+@media (max-width: 500px) { .uso-row { grid-template-columns: 1fr auto; } .uso-row .uso-bar { grid-column: 1 / -1; grid-row: 2; } }
 .badge { font-size: 13px; font-weight: 700; border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
 .badge.ok { background: #e2f0e3; color: var(--ok); }
 .badge.wait { background: #fbefd8; color: #9b6a1f; }
@@ -749,7 +774,7 @@ const BASIC_DAY = [
   ["08:30", "Desayunar", "🥣", "rutina", "Se sienta a la mesa y desayuna.", true],
   ["08:45", "Lavarse los dientes", "🪥", "rutina", "Se cepilla los dientes de arriba y de abajo.", true],
   ["08:50", "Peinarse", "💇", "rutina", "Se peina o se deja peinar.", false],
-  ["09:00", "Ir al cole", "🎒", "cole", "Coge la mochila y se pone las zapatillas.", false],
+  ["09:00", "Ir al cole", "🎒", "cole", "Coge la mochila y se pone las zapatillas.", false, [1, 2, 3, 4, 5]],
   ["13:30", "Lavarse las manos", "🧼", "rutina", "Con agua y jabón antes de comer.", true],
   ["14:00", "Comer", "🥦", "rutina", "Come sentado a la mesa.", true],
   ["14:30", "Hacer pis en el baño", "🚽", "autonomia", PIS_CRIT, true],
@@ -764,9 +789,9 @@ function addBasicDay(st) {
   st.tasks = st.tasks || [];
   // Si ya tiene esa tarea (aunque sea a otra hora) no se repite; las que van varias veces (pis, dientes) se completan
   const left = {}; st.tasks.forEach((t) => { const k = String(t.title).trim().toLowerCase(); left[k] = (left[k] || 0) + 1; });
-  BASIC_DAY.forEach(([time, title, p, kind, crit, essential], i) => { const k = title.toLowerCase(); if (left[k] > 0) { left[k]--; return; } st.tasks.push({ id: "b" + Date.now() + "-" + i, time, title, p, kind, q: 10, by: st.actor || "Mamá", crit, status: "pending", essential }); });
+  BASIC_DAY.forEach(([time, title, p, kind, crit, essential, days], i) => { const k = title.toLowerCase(); if (left[k] > 0) { left[k]--; return; } st.tasks.push({ id: "b" + Date.now() + "-" + i, time, title, p, kind, q: 10, by: st.actor || "Mamá", crit, status: "pending", essential, ...(days ? { days } : {}) }); });
   st.tasks.sort((a, b) => a.time.localeCompare(b.time));
-  st.basicDay = 1;
+  st.basicDay = 1; st.coleDays = 1;
 }
 // Cada día nuevo, las tareas vuelven a estar por hacer (la ayuda que necesitó queda guardada en el historial)
 function taskNewDay() {
@@ -869,6 +894,8 @@ function load() {
       if (s.name === "Leo") s.name = ""; // nombre de ejemplo de versiones anteriores
       if (s.tourDone === undefined) s.tourDone = false;
       if (!s.basicDay) addBasicDay(s);
+      // «Ir al cole» solo de lunes a viernes (se puede cambiar en Adultos › Tareas)
+      if (!s.coleDays) { s.tasks.forEach((t) => { if (/^ir al cole$/i.test(String(t.title).trim()) && !Array.isArray(t.days)) t.days = [1, 2, 3, 4, 5]; }); s.coleDays = 1; }
       if (!Array.isArray(s.videos)) { s.videos = d.videos; s.videoTickets = d.videoTickets; s.lastVideo = null; }
       return s;
     }
@@ -1025,7 +1052,11 @@ function chime(kind) {
     else { [523, 659, 784, 1047].forEach((f, i) => tone(a, f, t + i * 0.07, 0.35, 0.06, "triangle")); }
   } catch {}
 }
-const todays = () => S.tasks.filter((t) => !S.settings.hardDay || t.essential);
+// Una tarea sale hoy si está activa y toca este día de la semana (sin días = todos)
+const taskOnToday = (t) => !t.off && (!Array.isArray(t.days) || t.days.includes(new Date().getDay()));
+const todays = () => S.tasks.filter((t) => taskOnToday(t) && (!S.settings.hardDay || t.essential));
+const WDAYS = [[1, "L", "lunes"], [2, "M", "martes"], [3, "X", "miércoles"], [4, "J", "jueves"], [5, "V", "viernes"], [6, "S", "sábado"], [0, "D", "domingo"]];
+let TDEL_ASK = null;
 const progress = () => {
   const list = todays().filter((t) => t.status !== "later");
   return list.length ? list.filter((t) => t.status === "done").length / list.length : 0;
@@ -1963,6 +1994,7 @@ function startHarvest() {
 }
 function finishHarvest() {
   if (harvestedToday()) return;
+  useLog("🚜", "El tractor ha cosechado el huerto");
   S.harvested = todayKey();
   S.cheese += 2;
   S.earned += 2;
@@ -2983,10 +3015,10 @@ function renderPremios() {
 
 // =================== Panel de adultos ===================
 function renderAdult() {
-  const tabs = [["hoy", "Por confirmar"], ["tareas", "Tareas"], ["premios", "Premios"], ["progreso", "Progreso"], ["ajustes", "Ajustes"]];
+  const tabs = [["hoy", "Por confirmar"], ["tareas", "Tareas"], ["premios", "Premios"], ["progreso", "Progreso"], ["uso", "📊 Uso"], ["ajustes", "Ajustes"]];
   let body = "";
   if (adultTab === "hoy") {
-    const w = S.tasks.filter((t) => t.status === "waiting" || t.status === "pending");
+    const w = todays().filter((t) => t.status === "waiting" || t.status === "pending");
     body = w.length ? w.map((t) => `<div class="confirm-item"><div class="row"><div class="picto" style="width:48px;height:48px;font-size:28px;border-width:2px;border-radius:12px">${taskPic(t.p)}</div><div style="flex:1;min-width:0"><b>${esc(t.title)}</b> <span class="badge ${t.status === "waiting" ? "wait" : "later"}">${t.status === "waiting" ? "Dice que está hecha" : "Pendiente"}</span><div class="small">Criterio: ${esc(t.crit)} · hasta ${HELP_Q.solo} quesitos · ${esc(t.by)}</div></div></div>
       <div class="small"><b>¿Cuánta ayuda necesitó?</b> Solo: 10 quesitos; con más ayuda, menos.</div>
       <div class="help-chips">${Object.entries(HELP).map(([k, v], i) => `<button class="${i === 0 ? "primary" : ""}" data-confirm="${t.id}" data-help="${k}">✓ ${v} · ${HELP_Q[k]} 🧀</button>`).join("")}<button data-later="${t.id}">Para luego</button></div></div>`).join("") : '<p class="small">No hay nada pendiente. ¡Buen trabajo!</p>';
@@ -2996,10 +3028,12 @@ function renderAdult() {
       <div><b>Pictograma</b><div class="picto-pick" id="tPicto">${PICTOS.map((p, i) => `<button type="button" aria-pressed="${i === 7}" data-p="${p}" aria-label="${PICTO_NAME[p] || p}" title="${PICTO_NAME[p] || p}">${taskPic(p)}</button>`).join("")}</div><div class="small">Pictogramas: ARASAAC (Sergio Palao) · Gobierno de Aragón · CC BY-NC-SA</div></div>
       <div class="row"><label style="flex:1">Hora<input id="tTime" type="time" value="19:00"></label><label style="flex:1">Tipo<select id="tKind">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label></div>
       <label>Cuándo está «hecha» (igual para todos los adultos)<input id="tCrit" maxlength="120" placeholder="Se los pone él solo, con velcro"></label>
+      <div><b>Qué días</b><div class="wd-chips" id="tDays">${WDAYS.map(([n, l, name]) => `<button type="button" class="wd" aria-pressed="true" data-d="${n}" aria-label="${name}">${l}</button>`).join("")}</div></div>
       <label class="switch">Imprescindible (se mantiene en los días tranquilos)<input type="checkbox" id="tEss"></label>
       <p class="small" style="margin:0">🧀 Cada tarea da 10 quesitos si la hace solo, 7 con un aviso, 4 con ayuda de palabra y 2 con ayuda física.</p>
       <button class="big-btn" type="submit">Añadir tarea</button></form>
-      <h3 style="margin-top:12px">Tareas de hoy</h3><div class="day-list">${S.tasks.map((t) => `<div class="day-item"><span class="time">${esc(t.time)}</span><div class="picto">${taskPic(t.p)}</div><div class="t">${esc(t.title)}<small>${KINDS[t.kind]} · hasta ${HELP_Q.solo} quesitos · ${esc(t.by)}${t.essential ? " · imprescindible" : ""}</small></div></div>`).join("")}</div>`;
+      <h3 style="margin-top:12px">Todas las tareas</h3><p class="small" style="margin:0 0 6px">Pulsa «Activa» para apagarla o encenderla, y los días para elegir cuándo sale. Hoy es ${WDAYS.find(([n]) => n === new Date().getDay())[2]}.</p><div class="day-list">${S.tasks.map((t) => `<div class="day-item task-adm ${taskOnToday(t) ? "" : "off"}"><span class="time">${esc(t.time)}</span><div class="picto">${taskPic(t.p)}</div><div class="t">${esc(t.title)}<small>${KINDS[t.kind]} · hasta ${HELP_Q.solo} quesitos · ${esc(t.by)}${t.essential ? " · imprescindible" : ""}${!t.off && !taskOnToday(t) ? " · hoy no toca" : ""}</small>
+        <div class="task-ctl"><button class="soft-btn t-on" aria-pressed="${!t.off}" data-toff="${t.id}">${t.off ? "⏸️ Apagada" : "✅ Activa"}</button><span class="wd-chips" role="group" aria-label="Días">${WDAYS.map(([n, l, name]) => `<button class="wd" aria-pressed="${!Array.isArray(t.days) || t.days.includes(n)}" data-tday="${t.id}:${n}" aria-label="${name}">${l}</button>`).join("")}</span><button class="soft-btn t-del" data-tdel="${t.id}">${TDEL_ASK === t.id ? "¿Seguro? Pulsa otra vez" : "🗑️"}</button></div></div></div>`).join("")}</div>`;
   } else if (adultTab === "premios") {
     body = `<form class="form" id="goalForm" autocomplete="off"><h3>Nuevo premio del mundo real</h3>
       <label>Premio<input id="gTitle" maxlength="40" placeholder="Ir al zoo a ver elefantes" required></label>
@@ -3017,6 +3051,8 @@ function renderAdult() {
       <div class="row"><button class="soft-btn" data-videotest>▶ Probar: vídeo al azar</button><span class="small">Vídeos ganados sin ver: ${S.videoTickets || 0}</span></div>
       <h3 style="margin-top:12px">Tablero de quesitos</h3><p class="small">Al llenar ${S.boardSize} quesitos gana: ${esc(S.boardPrize.e)} ${esc(S.boardPrize.title)}.</p>
       <h3>Entregar premios</h3>${S.goals.map((g) => { const done = S.earned - g.start >= g.goal; return `<div class="switch">${g.e} ${esc(g.title)} <span class="small">${Math.min(g.goal, S.earned - g.start)}/${g.goal}</span>${done ? `<button class="soft-btn" data-deliver="${g.id}">Marcar entregado</button>` : ""}</div>`; }).join("")}`;
+  } else if (adultTab === "uso") {
+    body = renderUso();
   } else if (adultTab === "progreso") {
     const rows = S.tasks.filter((t) => t.log && t.log.length).map((t) => {
       const c = { solo: 0, aviso: 0, palabra: 0, fisica: 0 };
@@ -3093,6 +3129,76 @@ function renderAdult() {
 }
 
 // =================== Pintar ===================
+// =================== Uso de la app (se guarda SOLO en este aparato) ===================
+// Cada 5 s, si la app está a la vista, no está el panel de adultos y alguien la ha tocado en los últimos 3 min,
+// se suma ese tiempo al día, al apartado y a la hora. También se apunta dónde estaba (para saber qué hacía al dejarla)
+// y una lista de lo que ha completado. Se guardan los últimos 30 días.
+const USE_KEEP = 30, USE_IDLE = 180000, USE_TICK = 5000;
+const dayK = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+let USO_DAY = null, USO_ASK = false, useAct = Date.now(), useLastTick = Date.now(), useDirty = 0;
+function useDay(k = dayK()) {
+  if (!S.usage || !S.usage.days) S.usage = { days: {}, last: null };
+  const u = S.usage.days;
+  if (!u[k]) { u[k] = { ms: 0, sec: {}, hr: {}, ses: [], ev: [], e0: S.earned, e1: S.earned }; const ks = Object.keys(u).sort(); while (ks.length > USE_KEEP) delete u[ks.shift()]; }
+  return u[k];
+}
+function useLog(ico, txt) { try { const ev = useDay().ev; ev.push([Date.now(), ico, String(txt)]); if (ev.length > 250) ev.shift(); } catch {} }
+function useWhere() {
+  if (adult) return null;
+  if (view === "aprender") {
+    if (SQ && SQ.open) return ["🧩 Ordena la historia", SEQS[SQ.i] ? SEQS[SQ.i].t : ""];
+    if (CG && CG.open) return ["🐭 Programa al ratón", `nivel ${codeData().level}`];
+    if (MM && MM.open) return ["🃏 Parejas", `nivel ${memData().level}`];
+    if (EC && EC.open) return ["🎶 Eco de la granja", ""];
+    if (R) { const nm2 = R.mix ? "sorpresa" : (ROUND_SUBS.find(([id]) => id === R.sub) || [])[2] || R.sub; return [`🎯 Ronda de ${nm2}`, R.phase === "end" ? "acababa de terminar la ronda" : R.phase === "move" ? "en la pausa para moverse" : `pregunta ${Math.min(R.done + 1, R.n)} de ${R.n}${R.q && R.q.ask ? ": " + R.q.ask : ""}`]; }
+    if (PLAYREST) return ["🌙 Descanso de juegos", ""];
+    return ["🎯 Aprender (eligiendo)", ""];
+  }
+  const nt = view === "hoy" && nowTask();
+  return ({ hoy: ["🕰️ Hoy", nt ? `tarea de ahora: ${nt.title}` : ""], cancion: ["🎬 Canción", SONG.playing ? "cantando su canción" : songOk() ? "inventando su canción" : "con el candado (le faltaban ejercicios)"], granja: ["🌾 Mi granja", ""], idiomas: ["🌍 Idiomas", LANGS[S.lang.cur] ? LANGS[S.lang.cur].name : ""], geo: ["🗺️ Geografía", ""], mates: ["🔢 Mates", ""], premios: ["🎁 Mis premios", ""] })[view] || [view, ""];
+}
+function useTick(force) {
+  const now = Date.now(), dt = Math.min(now - useLastTick, USE_TICK * 3);
+  useLastTick = now;
+  if ((document.hidden && !force) || now - useAct > USE_IDLE) return;
+  const w = useWhere(); if (!w) return;
+  const d = useDay(), h = new Date().getHours();
+  d.ms += dt; d.sec[w[0]] = (d.sec[w[0]] || 0) + dt; d.hr[h] = (d.hr[h] || 0) + dt; d.e1 = S.earned;
+  const se = d.ses[d.ses.length - 1];
+  if (se && now - se[1] < USE_IDLE) se[1] = now; else { d.ses.push([now - dt, now]); if (d.ses.length > 80) d.ses.shift(); }
+  S.usage.last = { t: now, w: w[0], d: w[1] || "" };
+  if (force || ++useDirty >= 6) { useDirty = 0; save(); }
+}
+["pointerdown", "keydown"].forEach((ev) => document.addEventListener(ev, () => { useAct = Date.now(); }, { capture: true, passive: true }));
+setInterval(() => useTick(false), USE_TICK);
+document.addEventListener("visibilitychange", () => { if (document.hidden) useTick(true); else { useLastTick = Date.now(); useAct = Date.now(); } });
+window.addEventListener("pagehide", () => { try { useTick(true); } catch {} });
+const fmtMin = (ms) => { const m = Math.round(ms / 60000); return m < 1 ? (ms > 0 ? "< 1 min" : "0 min") : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? " " + (m % 60) + " min" : ""}`; };
+const fmtHM = (t) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+const dayName = (k) => { if (k === dayK()) return "Hoy"; const y = new Date(); y.setDate(y.getDate() - 1); if (k === dayK(y)) return "Ayer"; const [a, m, d] = k.split("-").map(Number); return new Date(a, m - 1, d).toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "short" }); };
+function renderUso() {
+  const all = (S.usage && S.usage.days) || {}, ks = Object.keys(all).sort();
+  if (!USO_DAY || !all[USO_DAY]) USO_DAY = ks[ks.length - 1] || dayK();
+  const d = all[USO_DAY] || { ms: 0, sec: {}, hr: {}, ses: [], ev: [], e0: 0, e1: 0 }, i = ks.indexOf(USO_DAY);
+  const ses = d.ses || [], long = ses.reduce((m, [a, b]) => Math.max(m, b - a), 0), last = S.usage && S.usage.last;
+  const tile = (n, l) => `<div class="uso-tile"><b>${n}</b><span>${l}</span></div>`;
+  const secs = Object.entries(d.sec || {}).sort((a, b) => b[1] - a[1]), maxS = secs.length ? secs[0][1] : 1;
+  const hrs = Object.keys(d.hr || {}).map(Number), h0 = hrs.length ? Math.min(7, ...hrs) : 7, h1 = hrs.length ? Math.max(21, ...hrs) : 21, maxH = Math.max(1, ...Object.values(d.hr || {}));
+  const ev = d.ev || [], cnt = (ic) => ev.filter((e) => e[1] === ic).length;
+  const week = ks.slice(-7), maxW = Math.max(1, ...week.map((k) => all[k].ms));
+  const ago = last ? Math.round((Date.now() - last.t) / 60000) : 0;
+  return `<p class="small" style="margin:0">🔒 Todo esto se guarda solo en este aparato y no se envía a ningún sitio. Cuenta el tiempo con la app a la vista y usándola (si nadie la toca en 3 minutos, deja de contar). El panel de adultos no cuenta.</p>
+    ${last ? `<div class="uso-last"><b>🕓 La última vez que la usó</b><div>${dayName(dayK(new Date(last.t)))} a las ${fmtHM(last.t)}${ago < 60 * 24 ? ` (hace ${fmtMin(Date.now() - last.t)})` : ""}</div><div>Estaba en <b>${esc(last.w)}</b>${last.d ? ` · ${esc(last.d)}` : ""}</div></div>` : ""}
+    <div class="uso-nav"><button class="soft-btn" data-usoday="-1" ${i > 0 ? "" : "disabled"} aria-label="Día anterior">‹</button><h3>${esc(dayName(USO_DAY))}</h3><button class="soft-btn" data-usoday="1" ${i >= 0 && i < ks.length - 1 ? "" : "disabled"} aria-label="Día siguiente">›</button></div>
+    <div class="uso-tiles">${tile(fmtMin(d.ms), "en la app")}${tile(ses.length, ses.length === 1 ? "vez que la abrió" : "veces que la abrió")}${tile(ses.length ? `${fmtHM(ses[0][0])}–${fmtHM(ses[ses.length - 1][1])}` : "—", "primera y última")}${tile(fmtMin(long), "la vez más larga")}${tile(Math.max(0, (d.e1 || 0) - (d.e0 || 0)), "quesitos ganados")}${tile(cnt("✅"), "tareas confirmadas")}</div>
+    <h3>Tiempo en cada apartado</h3>${secs.length ? `<div class="uso-bars">${secs.map(([k, v]) => `<div class="uso-row"><span>${esc(k)}</span><div class="uso-bar"><i style="width:${Math.max(3, (v / maxS) * 100)}%"></i></div><small>${fmtMin(v)} · ${Math.round((v / Math.max(1, d.ms)) * 100)} %</small></div>`).join("")}</div>` : '<p class="small">Este día no la ha usado.</p>'}
+    <h3>A qué horas la usa</h3><div class="uso-hours" role="img" aria-label="Minutos por hora">${Array.from({ length: h1 - h0 + 1 }, (_, j) => { const h = h0 + j, v = (d.hr || {})[h] || 0; return `<div class="uso-h" title="${h}:00 · ${fmtMin(v)}"><i style="height:${v ? Math.max(6, (v / maxH) * 100) : 0}%"></i><small>${h}</small></div>`; }).join("")}</div>
+    <h3>Resumen de lo que ha hecho</h3><div class="uso-sum">${[["✅", "tareas confirmadas"], ["🎯", "rondas"], ["🧩", "historias"], ["⭐", "veces 5 aciertos"], ["🎮", "niveles de juegos"], ["🎬", "canciones"], ["🛒", "compras"], ["🫧", "descansos pedidos"], ["💬", "emociones contadas"]].filter(([ic]) => cnt(ic)).map(([ic, l]) => `<span>${ic} <b>${cnt(ic)}</b> ${l}</span>`).join("") || '<span class="small">Nada todavía.</span>'}</div>
+    <h3>Todo lo que ha hecho, paso a paso</h3><div class="uso-ev">${ev.length ? ev.slice().reverse().map(([t, ic, x]) => `<div><span class="time">${fmtHM(t)}</span><span aria-hidden="true">${ic}</span><span>${esc(x)}</span></div>`).join("") : '<p class="small">Nada todavía.</p>'}</div>
+    ${ses.length ? `<h3>Cuándo la usó</h3><div class="uso-sum">${ses.map(([a, b]) => `<span>${fmtHM(a)}–${fmtHM(b)} (${fmtMin(b - a)})</span>`).join("")}</div>` : ""}
+    <h3>Últimos días</h3><div class="uso-bars">${week.map((k) => `<div class="uso-row"><span>${esc(dayName(k))}</span><div class="uso-bar"><i style="width:${Math.max(2, (all[k].ms / maxW) * 100)}%"></i></div><small>${fmtMin(all[k].ms)}</small></div>`).join("") || '<p class="small">Todavía no hay datos.</p>'}</div>
+    <div class="row" style="margin-top:14px"><button class="soft-btn" data-usoclear>${USO_ASK ? "¿Seguro? Pulsa otra vez para borrarlo" : "Borrar el registro de uso"}</button></div>`;
+}
 function render() {
   taskNewDay();
   document.body.classList.toggle("no-anim", !S.settings.anim);
@@ -3205,6 +3311,7 @@ function celebrate(t) {
   say(`¡Muy bien${nm()}!`);
 }
 function bigDong() {
+  useLog("🎉", "¡Tablero de quesitos lleno!");
   chime("dong");
   layer(`<div class="sheet celebrate"><div class="burst">¡DONG!</div><div style="width:120px">${SVG.mouse}</div><h2>¡Has llenado tu tablero!</h2><p style="font-size:22px">${esc(S.boardPrize.e)} ${esc(S.boardPrize.title)}</p>${S.videos.length ? '<button class="big-btn" data-video>▶ Ver mi vídeo</button><button class="soft-btn" data-close>Luego</button>' : '<button class="big-btn" data-close>¡Genial!</button>'}</div>`);
   say(`¡Dong! Has llenado tu tablero. Premio: ${S.boardPrize.title}`);
@@ -3474,7 +3581,7 @@ function answer(k) {
       repasoDone();
       S.lang.hits[lang] = (S.lang.hits[lang] || 0) + 1;
       S.lang.pts = (S.lang.pts || 0) + 1;
-      if (S.lang.pts % 5 === 0) { S.cheese += 1; S.earned += 1; songEarn(); setTimeout(() => toast("¡5 aciertos! +1 quesito"), 900); }
+      if (S.lang.pts % 5 === 0) { S.cheese += 1; S.earned += 1; songEarn(); useLog("⭐", `5 aciertos más en ${(useWhere() || ["la app"])[0]}`); setTimeout(() => toast("¡5 aciertos! +1 quesito"), 900); }
     }
     save();
     render();
@@ -3882,7 +3989,7 @@ function studyAnswer(sub, k) {
     if (!q.wrong.length) {
       S.study[sub].hits++;
       S.study.pts++;
-      if (S.study.pts % 5 === 0) { S.cheese += 1; S.earned += 1; songEarn(); setTimeout(() => toast("¡5 aciertos! +1 quesito"), 900); }
+      if (S.study.pts % 5 === 0) { S.cheese += 1; S.earned += 1; songEarn(); useLog("⭐", `5 aciertos más en ${(useWhere() || ["la app"])[0]}`); setTimeout(() => toast("¡5 aciertos! +1 quesito"), 900); }
     }
     save();
     render();
@@ -4067,7 +4174,7 @@ function roundEnd() {
   roundsToday++;
   S.cheese += 1; S.earned += 1;
   S.study.rounds = (S.study.rounds || 0) + 1;
-  songEarn(); save(); playBonus();
+  songEarn(); useLog("🎯", `Ronda de ${R.mix ? "sorpresa" : (ROUND_SUBS.find(([id]) => id === R.sub) || [])[2] || R.sub} terminada · ${R.first || 0} de ${R.n} a la primera`); save(); playBonus();
   render();
   window.scrollTo(0, 0);
   setTimeout(() => chime("dong"), 300);
@@ -4202,7 +4309,7 @@ function codeWin() {
   CG.won = true; CG.msg = "";
   CG.star = loopsOn() ? CG.prog.length <= CG.bestC : expandProg(CG.prog).length === CG.best;
   if (!CG.custom) {
-    c.wins++; c.level++;
+    c.wins++; c.level++; useLog("🎮", `Programa al ratón: nivel ${c.level - 1} superado`);
     if (c.wins % 3 === 0) { S.cheese += 1; S.earned += 1; setTimeout(() => toast("¡3 niveles superados! +1 quesito"), 900); }
     if (c.level === 8) setTimeout(() => toast("¡Nuevo! 🔁 Repetir: una flecha varias veces"), 1800);
   }
@@ -4391,7 +4498,7 @@ function memTap(i) {
 function memWin() {
   const m = memData();
   MM.won = true; MM.star = MM.tries <= Math.round(MM.pairs * 1.5);
-  m.wins++; m.level++;
+  m.wins++; m.level++; useLog("🎮", `Parejas: nivel ${m.level - 1} superado`);
   if (m.wins % 3 === 0) { S.cheese += 1; S.earned += 1; setTimeout(() => toast("¡3 parejas completas! +1 quesito"), 900); }
   save(); chime("hi"); render();
   say(`¡Todas las parejas${nm()}!`, true);
@@ -4447,7 +4554,7 @@ function ecTap(i) {
     EC.phase = "good"; EC.miss = 0; render();
     const len = EC.seq.length, e = echoData();
     const mk = EC.rev ? "r" + len : len;
-    if ([4, 6, 8, 10, 12].includes(len) && !e.ms.includes(mk)) { e.ms.push(mk); S.cheese += 1; S.earned += 1; save(); setTimeout(() => toast(`¡Has recordado ${len}! +1 quesito`), 500); }
+    if ([4, 6, 8, 10, 12].includes(len) && !e.ms.includes(mk)) { useLog("🎮", `Eco de la granja: recordó ${len}${EC.rev ? " al revés" : ""}`); e.ms.push(mk); S.cheese += 1; S.earned += 1; save(); setTimeout(() => toast(`¡Has recordado ${len}! +1 quesito`), 500); }
     chime("coin"); say(["¡Muy bien!", "¡Eso es!", "¡Qué memoria!"][len % 3], true);
     EC.seq.push(Math.floor(Math.random() * EC.np));
     EC.t.push(setTimeout(ecShow, 1300));
@@ -4504,7 +4611,7 @@ function seqTap(j) {
   if (j === SQ.placed.length) {
     SQ.placed.push(j); SQ.wrongAt = null; chime("pop");
     if (SQ.placed.length === sq.s.length) {
-      SQ.solved = true; songEarn(); playBonus(); S.study.seqs = (S.study.seqs || 0) + 1;
+      SQ.solved = true; songEarn(); useLog("🧩", `Historia ordenada: ${SEQS[SQ.i] ? SEQS[SQ.i].t : ""}`); playBonus(); S.study.seqs = (S.study.seqs || 0) + 1;
       if (S.study.seqs % 3 === 0) { S.cheese += 1; S.earned += 1; setTimeout(() => toast("¡3 historias ordenadas! +1 quesito"), 900); }
       save(); chime("hi"); render();
       say(`¡Muy bien! ${sq.s.map((x, k) => `${seqWords(sq.s.length, k)}, ${x[1].toLowerCase()}.`).join(" ")}`, true);
@@ -4700,7 +4807,7 @@ function songLock() {
 function songStop() { SONG.timers.forEach(clearTimeout); SONG.timers = []; try { SONG.audio && SONG.audio.pause(); } catch {} if (SONG.playing) { try { speechSynthesis.cancel(); } catch {} } SONG.playing = false; SONG.line = -1; }
 function songPlay(g) {
   songStop();
-  SONG = { playing: true, timers: [], line: -1, g: { ...g } };
+  SONG = { playing: true, timers: [], line: -1, g: { ...g } }; useLog("🎬", `Canción: ${songTitle(g)} (${g.lang === "en" ? "en inglés" : "en español"})`);
   render();
   const lines = songLines(g);
   const step = (i) => {
@@ -4862,7 +4969,7 @@ function phTile(i) {
     if (q.placed.length === 3) {
       q.solved = true; q.praise = pick(PRAISE);
       const lang = S.lang.cur;
-      if (q.firstTry) { S.lang.hits[lang] = (S.lang.hits[lang] || 0) + 1; S.lang.pts = (S.lang.pts || 0) + 1; if (S.lang.pts % 5 === 0) { S.cheese += 1; S.earned += 1; songEarn(); setTimeout(() => toast("¡5 aciertos! +1 quesito"), 900); } save(); }
+      if (q.firstTry) { S.lang.hits[lang] = (S.lang.hits[lang] || 0) + 1; S.lang.pts = (S.lang.pts || 0) + 1; if (S.lang.pts % 5 === 0) { S.cheese += 1; S.earned += 1; songEarn(); useLog("⭐", `5 aciertos más en ${(useWhere() || ["la app"])[0]}`); setTimeout(() => toast("¡5 aciertos! +1 quesito"), 900); } save(); }
       chime("hi");
       render();
       speakText(phrase(q.who, q.what, lang).text, lang);
@@ -4914,7 +5021,7 @@ function renderIdiomas() {
     </section>`;
 }
 function calmRoom() {
-  S.breaks++;
+  S.breaks++; useLog("🫧", "Ha pedido un descanso");
   save();
   layer(`<div class="sheet"><svg class="breath" viewBox="0 0 220 220" aria-hidden="true"><g transform="translate(20 20) scale(1.5)">${SVG.elephant().replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "")}</g></svg><div class="breath-word" id="bw" aria-live="polite">Inspira…</div><p>Respira con tu elefante. Aquí no hay que hacer nada.</p><button class="big-btn" data-calmexit>Ya estoy mejor</button></div>`, "calm-room");
   let inhale = true;
@@ -4949,7 +5056,7 @@ document.addEventListener("click", (e) => {
   const watch = e.target.closest("a[data-watch]");
   if (watch) {
     if (!watch.dataset.test) S.videoTickets = Math.max(0, (S.videoTickets || 0) - 1);
-    S.lastVideo = watch.dataset.watch;
+    S.lastVideo = watch.dataset.watch; useLog("📺", `Vídeo: ${(S.videos.find((v) => v.id === watch.dataset.watch) || {}).title || "vídeo"}`);
     save();
     setTimeout(() => { closeLayer(); render(); }, 300);
     return;
@@ -5060,7 +5167,7 @@ document.addEventListener("click", (e) => {
     const a = T_ACCS.find((x) => x.id === d.tbuy);
     if (!a || S.cheese < a.cost || S.tractor.owned.includes(a.id)) return;
     S.cheese -= a.cost;
-    S.tractor.owned.push(a.id);
+    S.tractor.owned.push(a.id); useLog("🛒", `Compra para el tractor: ${a.name} (${a.cost} 🧀)`);
     S.tractor.on[a.id] = true;
     save(); render(); chime("hi");
     toast(`¡Tu tractor ya tiene ${a.name.toLowerCase()}!`);
@@ -5074,11 +5181,11 @@ document.addEventListener("click", (e) => {
   if ("calm" in d) return calmRoom();
   if ("calmexit" in d) { clearInterval(breathTimer); closeLayer(); toast("Has pedido un descanso. ¡Eso también está muy bien!"); return; }
   if ("mood" in d) return moodPicker();
-  if (d.moodpick) { S.moods.push({ t: "Ahora", m: d.moodpick, w: d.w }); save(); closeLayer(); toast("Gracias por contarlo"); say(`Estás ${d.w}. Gracias por contarlo.`); return; }
+  if (d.moodpick) { S.moods.push({ t: "Ahora", m: d.moodpick, w: d.w }); useLog("💬", `Dice que está ${d.w} ${d.moodpick}`); save(); closeLayer(); toast("Gracias por contarlo"); say(`Estás ${d.w}. Gracias por contarlo.`); return; }
   if ("close" in d) { closeLayer(); return render(); }
   if (d.done) {
     const t = S.tasks.find((x) => x.id === d.done);
-    t.status = "waiting";
+    t.status = "waiting"; useLog("🙋", `Dice que ha hecho «${t.title}»`);
     save();
     render();
     // Celebración pequeña ya, sin esperar al adulto
@@ -5093,7 +5200,7 @@ document.addEventListener("click", (e) => {
     if (!s || S.cheese < s.cost) return;
     const sizeBefore = farmSize();
     S.cheese -= s.cost;
-    S.owned.push(s.id);
+    S.owned.push(s.id); useLog("🛒", `Compra: ${s.e || ""} ${s.name} (${s.cost} 🧀)`);
     save();
     render();
     toast(farmSize() > sizeBefore ? `¡${s.name} ya está en tu granja! Y tu granja se ha hecho más grande 🌼` : `¡${s.name} ya está en tu granja!`);
@@ -5121,7 +5228,7 @@ document.addEventListener("click", (e) => {
     t.status = "done";
     t.help = d.help;
     (t.log = t.log || []).push(d.help);
-    t.got = helpQ(d.help);
+    t.got = helpQ(d.help); useLog("✅", `${t.title} · ${HELP[d.help] || d.help} · +${t.got} 🧀`);
     S.cheese += t.got;
     S.earned += t.got;
     S.board = Math.min(S.boardSize, S.board + 1);
@@ -5135,14 +5242,21 @@ document.addEventListener("click", (e) => {
     mouseClimb(pBefore, () => { if (full) bigDong(); else celebrate(t); });
     return;
   }
-  if (d.later) { const t = S.tasks.find((x) => x.id === d.later); t.status = "later"; save(); render(); toast("Queda para otro momento, no pasa nada"); return; }
-  if (d.deliver) { const g = S.goals.find((x) => x.id === d.deliver); S.album.push({ title: g.title, e: g.e }); S.goals = S.goals.filter((x) => x !== g); save(); render(); toast("Premio entregado y guardado en su álbum"); return; }
+  if (d.toff) { const t = S.tasks.find((x) => x.id === d.toff); if (t) { t.off = !t.off; save(); render(); toast(t.off ? "Tarea apagada: no sale en su día" : "Tarea encendida"); } return; }
+  if (d.tday) { const [id, n] = d.tday.split(":"), t = S.tasks.find((x) => x.id === id); if (t) { const ds = Array.isArray(t.days) ? [...t.days] : [0, 1, 2, 3, 4, 5, 6], k = Number(n), i = ds.indexOf(k); if (i >= 0) ds.splice(i, 1); else ds.push(k); if (!ds.length) { toast("Tiene que salir al menos un día (o apágala)"); return; } if (ds.length === 7) delete t.days; else t.days = ds.sort(); save(); render(); } return; }
+  if (d.tdel) { if (TDEL_ASK === d.tdel) { S.tasks = S.tasks.filter((x) => x.id !== d.tdel); TDEL_ASK = null; save(); render(); toast("Tarea quitada"); } else { TDEL_ASK = d.tdel; render(); setTimeout(() => { if (TDEL_ASK === d.tdel) { TDEL_ASK = null; if (adult) render(); } }, 4000); } return; }
+  if (d.usoday) { const ks = Object.keys((S.usage || {}).days || {}).sort(), i = ks.indexOf(USO_DAY) + Number(d.usoday); if (ks[i]) USO_DAY = ks[i]; render(); return; }
+  if ("usoclear" in d) { if (USO_ASK) { USO_ASK = false; S.usage = { days: {}, last: null }; save(); render(); toast("Registro de uso borrado"); } else { USO_ASK = true; render(); setTimeout(() => { USO_ASK = false; }, 4000); } return; }
+  if (d.later) { const t = S.tasks.find((x) => x.id === d.later); t.status = "later"; useLog("⏸️", `${t.title}: queda para luego`); save(); render(); toast("Queda para otro momento, no pasa nada"); return; }
+  if (d.deliver) { const g = S.goals.find((x) => x.id === d.deliver); S.album.push({ title: g.title, e: g.e }); useLog("🎁", `Premio entregado: ${g.title}`); S.goals = S.goals.filter((x) => x !== g); save(); render(); toast("Premio entregado y guardado en su álbum"); return; }
   if ("transition" in d) { const n = nowTask(); S._transition = n ? n.title : "baño"; adult = false; view = "hoy"; render(); setTimeout(() => { S._transition = null; if (!adult && view === "hoy") render(); }, 9000); return; }
   if ("reset" in d) {
     // Hay que pulsar dos veces para no borrar los datos sin querer
     if (!d.sure) { d.sure = "1"; const t = b.textContent; b.textContent = "¿Seguro? Pulsa otra vez para borrarlo todo"; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = t; } }, 4000); return; }
     S = seed(); save(); render(); toast("Todo borrado: empezamos de cero"); return;
   }
+  const dpick = e.target.closest("#tDays button");
+  if (dpick) dpick.setAttribute("aria-pressed", dpick.getAttribute("aria-pressed") !== "true");
   const pick = e.target.closest("#tPicto button");
   if (pick) { for (const x of document.querySelectorAll("#tPicto button")) x.setAttribute("aria-pressed", x === pick); }
 });
@@ -5198,7 +5312,7 @@ document.addEventListener("submit", (e) => {
   e.preventDefault();
   if (e.target.id === "taskForm") {
     const p = $("#tPicto [aria-pressed='true']")?.dataset.p || "⭐";
-    S.tasks.push({ id: "t" + Date.now(), time: $("#tTime").value || "19:00", title: $("#tTitle").value.trim(), p, kind: $("#tKind").value, q: HELP_Q.solo, by: S.actor, crit: $("#tCrit").value.trim() || "Lo hace como acordamos.", status: "pending", essential: $("#tEss").checked });
+    S.tasks.push({ id: "t" + Date.now(), time: $("#tTime").value || "19:00", title: $("#tTitle").value.trim(), p, kind: $("#tKind").value, q: HELP_Q.solo, by: S.actor, crit: $("#tCrit").value.trim() || "Lo hace como acordamos.", status: "pending", essential: $("#tEss").checked, ...(() => { const ds = [...document.querySelectorAll("#tDays [aria-pressed='true']")].map((x) => Number(x.dataset.d)); return ds.length && ds.length < 7 ? { days: ds } : {}; })() });
     S.tasks.sort((a, b) => a.time.localeCompare(b.time));
     save();
     render();
