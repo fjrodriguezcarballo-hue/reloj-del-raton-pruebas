@@ -840,7 +840,7 @@ const FARM_MORE = [["gallina","hen","Gallina","¡Coc, coc!","La gallina dice: ¡
 function seed() {
   return {
     v: 1, reset: RESET, name: "", actor: "Mamá",
-    settings: { sound: false, voice: true, anim: true, hardDay: false, autoRead: true, voiceName: "", rate: 0.82, songChance: 0.25, mathMax: 10, geoLevel: "facil", pin: DEFAULT_PIN, tapSound: true, hourChime: true, clockNums: "arabe", showTime: true, sections: {}, roundLen: 5, moveBreaks: true, langTopics: true, langPhrases: true, codeGame: true, readGame: true, feelGame: true, songVoice: true, songNeed: 2, seqGame: true, allOn1: true, memGame: true, echoGame: true, gameMins: 10, gameBonus: true, challenge: 1, farm3d: true },
+    settings: { sound: false, voice: true, anim: true, hardDay: false, autoRead: true, voiceName: "", rate: 0.82, songChance: 0.25, mathMax: 10, geoLevel: "facil", pin: DEFAULT_PIN, tapSound: true, hourChime: true, clockNums: "arabe", showTime: true, sections: {}, roundLen: 5, moveBreaks: true, langTopics: true, langPhrases: true, codeGame: true, readGame: true, feelGame: true, songVoice: true, songNeed: 2, songMusic: true, seqGame: true, allOn1: true, memGame: true, echoGame: true, gameMins: 10, gameBonus: true, challenge: 1, farm3d: true },
     tractor: { body: "#b8604a", rim: "#efc25a", owned: [], on: {} },
     harvested: null,
     cheese: 0, earned: 0, board: 0, boardSize: 5,
@@ -3086,6 +3086,7 @@ function renderAdult() {
       <label>Aprender: preguntas por ronda<select id="sRoundLen">${[3, 5, 8].map((n) => `<option value="${n}" ${n === S.settings.roundLen ? "selected" : ""}>${n}${n === 5 ? " (recomendado)" : ""}</option>`).join("")}</select></label>
       <label class="switch">Aprender: «📖 Lectura» (leer palabras y primeras letras)<input type="checkbox" id="sReadGame" ${S.settings.readGame ? "checked" : ""}></label>
       <label class="switch">Aprender: «💛 Emociones» (¿cómo se siente? y qué ayuda)<input type="checkbox" id="sFeelGame" ${S.settings.feelGame ? "checked" : ""}></label>
+      <label class="switch">Canción: música de Hickory Dickory Dock (caja de música, suena aunque «Sonidos» esté apagado)<input type="checkbox" id="sSongMusic" ${S.settings.songMusic ? "checked" : ""}></label>
       <label>Canción: se gana con ejercicios de Aprender<select id="sSongNeed">${[[1, "1 ejercicio"], [2, "2 ejercicios (recomendado)"], [3, "3 ejercicios"], [0, "Sin límite"]].map(([v, n]) => `<option value="${v}" ${v === songNeed() ? "selected" : ""}>${n}</option>`).join("")}</select></label>
       <label class="switch">Canción: grabar las frases con su voz (se guardan solo en este aparato, no van en la copia de seguridad)<input type="checkbox" id="sSongVoice" ${S.settings.songVoice ? "checked" : ""}></label>
       ${vozCan() ? `<div class="row" style="gap:8px;align-items:center"><span class="small">🎤 Grabaciones guardadas: ${VOZ.size}</span>${VOZ.size ? `<button class="soft-btn" data-vozclear>${VOZ_ASK === "*" ? "¿Seguro? Pulsa otra vez para borrarlas" : "🗑 Borrar todas"}</button>` : ""}</div>` : '<div class="small">Este navegador no permite grabar.</div>'}
@@ -4804,7 +4805,54 @@ function songLock() {
   const txt = `Para hacer una canción, haz ${falta === 1 ? "1 ejercicio más" : falta + " ejercicios"} en Aprender.`;
   return `<div class="song-lock" role="status" ${sayA(txt)}><div class="sl-dots" aria-hidden="true">${dots}</div><p class="lead">🔒 ${txt}</p><small>Una ronda, una historia o 5 aciertos en una materia.</small><div class="row" style="justify-content:center;margin-top:8px"><button class="big-btn" data-view="aprender">🎯 Ir a Aprender</button></div></div>`;
 }
-function songStop() { SONG.timers.forEach(clearTimeout); SONG.timers = []; try { SONG.audio && SONG.audio.pause(); } catch {} if (SONG.playing) { try { speechSynthesis.cancel(); } catch {} } SONG.playing = false; SONG.line = -1; }
+// =================== Música de la canción ===================
+// Melodía tradicional de Hickory Dickory Dock (popular, sin derechos) en do mayor y 6/8, tocada aquí mismo como
+// una caja de música (no hay archivos de audio). Cada nota: [frecuencia o 0 = silencio, corcheas].
+const HD_C4 = 261.63, HD_D4 = 293.66, HD_E4 = 329.63, HD_F4 = 349.23, HD_G4 = 392, HD_A4 = 440, HD_B4 = 493.88, HD_C5 = 523.25;
+const HD_MEL = [
+  [HD_E4, 1], [HD_F4, 1], [HD_G4, 1], [HD_G4, 1], [HD_A4, 1], [HD_B4, 1], [HD_C5, 3], [0, 2], [HD_E4, 1], // Hickory dickory dock, the
+  [HD_E4, 1], [HD_F4, 1], [HD_G4, 1], [HD_G4, 1], [HD_A4, 1], [HD_B4, 1], [HD_C5, 3], [0, 2], [HD_G4, 1], // mouse ran up the clock. The
+  [HD_C5, 2], [HD_C5, 1], [HD_B4, 2], [HD_B4, 1], [HD_A4, 2], [HD_A4, 1], [HD_G4, 3],                   // clock struck one, the mouse ran down,
+  [HD_G4, 1], [HD_A4, 1], [HD_G4, 1], [HD_F4, 1], [HD_E4, 1], [HD_D4, 1], [HD_C4, 3], [0, 3],          // Hickory dickory dock!
+];
+// Bajo suave: un acorde (do, sol o fa) cada 3 corcheas
+const HD_BASS = [130.81, 98, 130.81, 130.81, 130.81, 98, 130.81, 98, 130.81, 98, 87.31, 130.81, 130.81, 98, 130.81, 0];
+// Qué trozo de la melodía acompaña a cada frase (en corcheas desde el principio)
+const HD_LINES = [[0, 11], [11, 23], [23, 29], [29, 36], [36, 48]];
+function songAudio() {
+  if (!S.settings.songMusic) return null;
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); return ac; } catch { return null; }
+}
+function mNote(a, out, f, at, dur, vol, type) {
+  const o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, at);
+  g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  o.connect(g).connect(out); o.start(at); o.stop(at + dur + 0.05);
+}
+// Toca el trozo [desde, hasta) de la melodía; devuelve cuántos segundos dura
+function songMusic(from, to, eighth = 0.24, vol = 0.06) {
+  const a = songAudio(); if (!a) return 0;
+  if (!SONG.mus) { const g = a.createGain(); g.gain.value = 1; g.connect(a.destination); SONG.mus = g; }
+  const out = SONG.mus, t0 = a.currentTime + 0.05;
+  let pos = 0;
+  for (const [fq, len] of HD_MEL) {
+    if (pos >= from && pos < to && fq) {
+      const at = t0 + (pos - from) * eighth, dur = Math.max(0.35, len * eighth * 1.3);
+      mNote(a, out, fq * 2, at, dur, vol, "triangle");
+      mNote(a, out, fq * 4, at, dur * 0.5, vol * 0.18, "sine");
+    }
+    pos += len;
+  }
+  HD_BASS.forEach((fq, i) => { const p = i * 3; if (fq && p >= from && p < to) mNote(a, out, fq, t0 + (p - from) * eighth, 3 * eighth * 0.95, vol * 0.55, "sine"); });
+  return (to - from) * eighth;
+}
+function songMusicStop() {
+  const g = SONG.mus; SONG.mus = null; if (!g) return;
+  try { g.gain.setTargetAtTime(0, g.context.currentTime, 0.04); setTimeout(() => { try { g.disconnect(); } catch {} }, 400); } catch {}
+}
+function songBong() { const a = songAudio() || audio(); if (!a) return; try { bell(a, a.currentTime + 0.01); } catch {} }
+function songStop() {
+  songMusicStop(); SONG.timers.forEach(clearTimeout); SONG.timers = []; try { SONG.audio && SONG.audio.pause(); } catch {} if (SONG.playing) { try { speechSynthesis.cancel(); } catch {} } SONG.playing = false; SONG.line = -1; }
 function songPlay(g) {
   songStop();
   SONG = { playing: true, timers: [], line: -1, g: { ...g } }; useLog("🎬", `Canción: ${songTitle(g)} (${g.lang === "en" ? "en inglés" : "en español"})`);
@@ -4821,15 +4869,18 @@ function songPlay(g) {
     if (i === 2) {
       // El reloj da la hora: tantas campanadas como el número (más rápidas si son muchas)
       const gap = g.n > 6 ? 260 : 420;
-      for (let b = 0; b < g.n; b++) SONG.timers.push(setTimeout(() => chime("bong"), 200 + b * gap));
-      SONG.timers.push(setTimeout(() => singLine(lines[i], g.lang, () => step(i + 1)), 300 + g.n * gap));
+      for (let b = 0; b < g.n; b++) SONG.timers.push(setTimeout(songBong, 200 + b * gap));
+      SONG.timers.push(setTimeout(() => { songMusic(...HD_LINES[i]); singLine(lines[i], g.lang, () => step(i + 1)); }, 300 + g.n * gap));
       return;
     }
     if (i === 1 && g.act === "broke") SONG.timers.push(setTimeout(() => chime("pop"), 900));
     if (i === 3 && g.end === "cheese") SONG.timers.push(setTimeout(() => chime("coin"), 900));
+    songMusic(...HD_LINES[i]);
     singLine(lines[i], g.lang, () => step(i + 1));
   };
-  SONG.timers.push(setTimeout(() => step(0), 400));
+  // Entrada: el final de la melodía, como en una caja de música; luego cada frase con su trozo
+  const intro = songMusic(36, 48, 0.2, 0.07);
+  SONG.timers.push(setTimeout(() => step(0), 400 + intro * 1000));
 }
 let VOZ_ASK = null;
 function renderCancion() {
@@ -5287,6 +5338,7 @@ document.addEventListener("change", (e) => {
   else if (id === "sReadGame") S.settings.readGame = e.target.checked;
   else if (id === "sFeelGame") S.settings.feelGame = e.target.checked;
   else if (id === "sSongVoice") S.settings.songVoice = e.target.checked;
+  else if (id === "sSongMusic") { S.settings.songMusic = e.target.checked; if (!e.target.checked) songMusicStop(); }
   else if (id === "sSongNeed") { S.settings.songNeed = Number(e.target.value); if (songNeed()) S.songTok = Math.min(songNeed(), songTok()); }
   else if (id === "sSeqGame") S.settings.seqGame = e.target.checked;
   else if (id === "sMemGame") S.settings.memGame = e.target.checked;
