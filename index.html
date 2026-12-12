@@ -5524,13 +5524,26 @@ async function viewLoad(quiet) {
     if (!quiet) toast("👀 Viendo su tablet");
   } catch (e) { toast(e && e.message ? e.message : "No se pudo leer"); }
 }
-function viewBanda() { return VIEW ? `<div class="view-banda" role="status"><span>👀 Viendo su tablet · datos de ${esc(whenTxt(VIEW.at))} · solo para mirar</span><span class="row"><button class="soft-btn" data-viewre>🔄 Actualizar</button><button class="soft-btn" data-viewexit>Salir</button></span></div>` : ""; }
+// Enlace para su tablet: la clave se pega UNA vez en el PC y el PC hace un enlace (la clave va después de #, que no
+// se envía a ningún servidor). Al abrirlo en su tablet se pregunta «¿Este aparato es su tablet?» antes de guardar nada.
+let SYNC_ASK = null;
+(function () {
+  const m = location.hash.match(/^#reloj-sync=([^&]+)/);
+  if (!m) return;
+  try { SYNC_ASK = decodeURIComponent(m[1]); } catch {}
+  try { history.replaceState(null, "", location.pathname + location.search); } catch {}
+})();
+const syncLink = (t) => `${location.origin}${location.pathname}#reloj-sync=${encodeURIComponent(t)}`;
+function syncAskBanda() {
+  return SYNC_ASK ? `<div class="view-banda" role="dialog" aria-label="Configurar envío"><span>📡 ¿Este aparato es <b>su tablet</b>? Si dices que sí, enviará sus datos cada hora a vuestro GitHub privado.</span><span class="row"><button class="soft-btn" data-syncyes>📱 Sí, es su tablet</button><button class="soft-btn" data-syncno>No</button></span></div>` : "";
+}
+function viewBanda() { return syncAskBanda() + (VIEW ? `<div class="view-banda" role="status"><span>👀 Viendo su tablet · datos de ${esc(whenTxt(VIEW.at))} · solo para mirar</span><span class="row"><button class="soft-btn" data-viewre>🔄 Actualizar</button><button class="soft-btn" data-viewexit>Salir</button></span></div>` : ""); }
 function syncHtml() {
   const c = syncCfg(), role = c.role || "off";
   const roles = [["send", "📱 Su tablet (envía cada hora)"], ["view", "💻 Mi PC (solo mira)"], ["off", "Apagado"]].map(([k, n]) => `<button class="soft-btn" aria-pressed="${role === k}" data-syncrole="${k}">${n}</button>`).join("");
   const tok = c.token ? `<p class="small" style="margin:0">Clave puesta ✓ (…${esc(c.token.slice(-4))}) <button class="soft-btn" data-synctokdel>Quitar clave</button></p>` : `<label>Clave de GitHub (token de un solo repositorio)<input id="sSyncTok" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label>`;
   const st = role === "send" ? `<p class="small" style="margin:0">Último envío: <b>${esc(whenTxt(c.last))}</b>${c.err ? ` · ⚠️ ${esc(c.err)} (${esc(whenTxt(c.errAt))})` : ""}</p><div class="row"><button class="soft-btn" data-syncnow ${c.token ? "" : "disabled"}>📤 Enviar ahora</button></div>`
-    : role === "view" ? `<div class="row"><button class="big-btn" data-viewgo ${c.token ? "" : "disabled"}>👀 Ver su tablet</button></div>` : "";
+    : role === "view" ? `<div class="row"><button class="big-btn" data-viewgo ${c.token ? "" : "disabled"}>👀 Ver su tablet</button>${c.token ? '<button class="soft-btn" data-synclink>📲 Enlace para su tablet</button>' : ""}</div>${c.token ? '<p class="small" style="margin:0">«📲 Enlace para su tablet» copia un enlace con la clave. Mándatelo (WhatsApp o correo) y ábrelo <b>en su tablet</b>: así no hay que escribir la clave allí. Ábrelo solo en su tablet.</p>' : ""}` : "";
   return `<h3 style="margin:10px 0 0">📡 Ver su tablet desde el PC</h3>
       <p class="small" style="margin:0">Su tablet envía cada hora (y al cerrar la app) una copia de sus datos a vuestro repositorio <b>privado</b> de GitHub «${esc(SYNC_REPO.split("/")[1])}». En el PC se ve exactamente lo mismo, solo para mirar. La voz grabada y los vídeos no se envían. La clave se guarda solo en este aparato y no va en las copias.</p>
       <div class="row" style="flex-wrap:wrap;gap:8px"><span class="small">Este aparato es:</span>${roles}</div>
@@ -5540,6 +5553,16 @@ function syncClick(d) {
   if (d.syncrole) { syncSet({ role: d.syncrole }); render(); if (d.syncrole === "send") setTimeout(() => syncSend(true).then((ok) => { render(); if (ok) toast("📤 Enviado"); }), 300); return true; }
   if ("synctokdel" in d) { syncSet({ token: "" }); render(); toast("Clave quitada"); return true; }
   if ("syncnow" in d) { toast("Enviando…"); syncSend(true).then((ok) => { render(); toast(ok ? "📤 Enviado" : "⚠️ No se pudo enviar: " + (syncCfg().err || "")); }); return true; }
+  if ("synclink" in d) {
+    const url = syncLink(syncCfg().token || "");
+    const done = () => toast("📲 Enlace copiado. Mándatelo y ábrelo en su tablet");
+    if (navigator.share) navigator.share({ title: "Reloj del Ratón: configurar su tablet", url }).catch(() => { navigator.clipboard ? navigator.clipboard.writeText(url).then(done, () => toast("No se pudo copiar")) : toast("No se pudo copiar"); });
+    else if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, () => toast("No se pudo copiar"));
+    else toast("Este navegador no deja copiar");
+    return true;
+  }
+  if ("syncyes" in d) { syncSet({ token: SYNC_ASK, role: "send", last: 0, err: "" }); SYNC_ASK = null; render(); toast("📡 Lista: enviará cada hora"); setTimeout(() => syncSend(true).then((ok) => { if (adult) render(); toast(ok ? "📤 Primer envío hecho" : "⚠️ No se pudo enviar: " + (syncCfg().err || "")); }), 300); return true; }
+  if ("syncno" in d) { SYNC_ASK = null; render(); toast("No se ha guardado nada"); return true; }
   if ("viewgo" in d) { viewLoad(); return true; }
   if ("viewre" in d) { viewLoad(); return true; }
   if ("viewexit" in d) { clearInterval(VIEW_T); location.reload(); return true; }
