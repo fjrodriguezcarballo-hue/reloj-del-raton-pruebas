@@ -923,6 +923,7 @@ function seed() {
   };
 }
 let S = load();
+addApGoals(S); // también en una tablet nueva
 function load(ext) {
   try {
     const raw = ext !== undefined ? ext : localStorage.getItem("relojRaton.PRUEBAS.v1");
@@ -946,6 +947,8 @@ function load(ext) {
       // «Ir al cole» solo de lunes a viernes (se puede cambiar en Adultos › Tareas); antes de añadir el día básico
       if (!s.coleDays) { s.tasks.forEach((t) => { if (/^ir al cole$/i.test(String(t.title).trim()) && !Array.isArray(t.days)) t.days = [1, 2, 3, 4, 5]; }); s.coleDays = 1; }
       if (!s.basicDay) addBasicDay(s);
+      if (!Array.isArray(s.goals)) s.goals = [];
+      addApGoals(s);
       if (!Array.isArray(s.videos)) { s.videos = d.videos; s.videoTickets = d.videoTickets; s.lastVideo = null; }
       return s;
     }
@@ -1217,6 +1220,18 @@ function renderHoy() {
 // Nombre del niño para saludos: ", Nombre" o nada si no se ha puesto
 const nm = () => (S.name ? `, ${S.name}` : "");
 // Felicitaciones dirigidas a él: «¡Muy bien!» → «¡Muy bien, Yeiden!» (el nombre solo está en este aparato)
+// Quesitos ganados en Aprender (para los premios grandes que cuentan solo Aprender). Empieza a contar el 12/12/2026.
+const apGain = (n) => { S.apEarned = (S.apEarned || 0) + n; };
+// Lo que lleva un premio grande: todos los quesitos (S.earned) o solo los de Aprender (g.src === "aprender")
+const goalHave = (g) => Math.max(0, (g.src === "aprender" ? S.apEarned || 0 : S.earned) - (g.start || 0));
+// Premios grandes pedidos por la familia (12/12/2026): cuentan solo los quesitos de Aprender, uno detrás de otro
+function addApGoals(s) {
+  if (s.goalsAp1) return;
+  s.goalsAp1 = 1;
+  const st = s.apEarned || 0;
+  s.goals.push({ id: "gPoema", title: "Ir al Poema del Mar", e: "🐠", goal: 100, start: st, by: "la familia", src: "aprender" });
+  s.goals.push({ id: "gLoro", title: "Ir al Loro Parque", e: "🦜", goal: 250, start: st, by: "la familia", src: "aprender" });
+}
 const praiseN = (p) => (S.name ? p.replace(/!$/, `${nm()}!`) : p);
 function header() {
   return `<header class="top">
@@ -3055,10 +3070,10 @@ function renderGranja() {
 }
 function renderPremios() {
   const goals = S.goals.map((g) => {
-    const have = Math.min(g.goal, S.earned - g.start);
+    const have = Math.min(g.goal, goalHave(g)), ap = g.src === "aprender" ? " de Aprender" : "";
     const pct = Math.max(0, have / g.goal);
-    const gSay = have >= g.goal ? `${g.title}. ¡Lo has conseguido! Pídeselo a mamá o papá.` : `${g.title}. Llevas ${have} quesitos de ${g.goal}. Te faltan ${g.goal - have}.`;
-    return `<div class="goal" ${sayA(gSay)}><div class="photo" aria-hidden="true">${g.e}</div><div style="min-width:0"><h3>${esc(g.title)}</h3><div class="small">${have} de ${g.goal} quesitos · lo puso ${esc(g.by)}</div>
+    const gSay = have >= g.goal ? `${g.title}. ¡Lo has conseguido! Pídeselo a mamá o papá.` : `${g.title}. Llevas ${have} quesitos${ap} de ${g.goal}. Te faltan ${g.goal - have}.`;
+    return `<div class="goal" ${sayA(gSay)}><div class="photo" aria-hidden="true">${g.e}</div><div style="min-width:0"><h3>${esc(g.title)}</h3><div class="small">${have} de ${g.goal} quesitos${ap} · lo puso ${esc(g.by)}</div>
       <div class="track" role="img" aria-label="Llevas ${Math.round(pct * 100)} por ciento"><div class="road"></div><div class="fill" style="width:${pct * 100}%"></div><div class="rig" style="left:max(120px, ${pct * 100}%)">${SVG.tractor(S.tractor)}</div></div>
       ${have >= g.goal ? `<div class="row"><b>¡Lo has conseguido! Pídeselo a mamá o papá.</b></div>` : ""}</div></div>`;
   }).join("");
@@ -3091,7 +3106,8 @@ function renderAdult() {
   } else if (adultTab === "premios") {
     body = `<form class="form" id="goalForm" autocomplete="off"><h3>Nuevo premio del mundo real</h3>
       <label>Premio<input id="gTitle" maxlength="40" placeholder="Ir al zoo a ver elefantes" required></label>
-      <div class="row"><label style="flex:1">Imagen<select id="gE"><option>🐘</option><option>🚜</option><option>🦁</option><option>🍦</option><option>🎈</option><option>🧸</option></select></label><label style="flex:1">Quesitos para conseguirlo<input id="gGoal" type="number" min="5" max="200" value="30"></label></div>
+      <div class="row"><label style="flex:1">Imagen<select id="gE"><option>🐘</option><option>🚜</option><option>🦁</option><option>🍦</option><option>🎈</option><option>🧸</option><option>🐠</option><option>🦜</option><option>🏖️</option><option>🎢</option></select></label><label style="flex:1">Quesitos para conseguirlo<input id="gGoal" type="number" min="5" max="500" value="30"></label></div>
+      <label>Cuentan<select id="gSrc"><option value="todo">Todos los quesitos (tareas y Aprender)</option><option value="aprender">Solo los quesitos de Aprender</option></select></label>
       <div class="small">En la app real: con una foto del premio de verdad.</div>
       <button class="big-btn" type="submit">Añadir premio</button></form>
       <h3 style="margin-top:12px">Vídeos de premio</h3>
@@ -3104,7 +3120,7 @@ function renderAdult() {
       <label>La canción del reloj sale<select id="sSong">${[["0", "Nunca"], ["0.25", "A veces (1 de cada 4)"], ["0.5", "A menudo (1 de cada 2)"]].map(([v, n]) => `<option value="${v}" ${Number(v) === S.settings.songChance ? "selected" : ""}>${n}</option>`).join("")}</select></label>
       <div class="row"><button class="soft-btn" data-videotest>▶ Probar: vídeo al azar</button><span class="small">Vídeos ganados sin ver: ${S.videoTickets || 0}</span></div>
       <h3 style="margin-top:12px">Tablero de quesitos</h3><p class="small">Al llenar ${S.boardSize} quesitos gana: ${esc(S.boardPrize.e)} ${esc(S.boardPrize.title)}.</p>
-      <h3>Entregar premios</h3>${S.goals.map((g) => { const done = S.earned - g.start >= g.goal; return `<div class="switch">${g.e} ${esc(g.title)} <span class="small">${Math.min(g.goal, S.earned - g.start)}/${g.goal}</span>${done ? `<button class="soft-btn" data-deliver="${g.id}">Marcar entregado</button>` : ""}</div>`; }).join("")}`;
+      <h3>Entregar premios</h3>${S.goals.map((g) => { const done = goalHave(g) >= g.goal; return `<div class="switch">${g.e} ${esc(g.title)} <span class="small">${Math.min(g.goal, S.earned - g.start)}/${g.goal}</span>${done ? `<button class="soft-btn" data-deliver="${g.id}">Marcar entregado</button>` : ""}</div>`; }).join("")}`;
   } else if (adultTab === "uso") {
     body = renderUso();
   } else if (adultTab === "progreso") {
@@ -3640,7 +3656,7 @@ function answer(k) {
       repasoDone();
       S.lang.hits[lang] = (S.lang.hits[lang] || 0) + 1;
       S.lang.pts = (S.lang.pts || 0) + 1;
-      if (S.lang.pts % 5 === 0) { S.cheese += 1; S.earned += 1; songEarn(); useLog("⭐", `5 aciertos más en ${(useWhere() || ["la app"])[0]}`); setTimeout(() => toast("¡5 aciertos! +1 quesito"), 900); }
+      if (S.lang.pts % 5 === 0) { S.cheese += 1; S.earned += 1; apGain(1); songEarn(); useLog("⭐", `5 aciertos más en ${(useWhere() || ["la app"])[0]}`); setTimeout(() => toast("¡5 aciertos! +1 quesito"), 900); }
     }
     save();
     render();
@@ -4067,7 +4083,7 @@ function studyAnswer(sub, k) {
     if (!q.wrong.length) {
       S.study[sub].hits++;
       S.study.pts++;
-      if (S.study.pts % 5 === 0) { S.cheese += 1; S.earned += 1; songEarn(); useLog("⭐", `5 aciertos más en ${(useWhere() || ["la app"])[0]}`); setTimeout(() => toast("¡5 aciertos! +1 quesito"), 900); }
+      if (S.study.pts % 5 === 0) { S.cheese += 1; S.earned += 1; apGain(1); songEarn(); useLog("⭐", `5 aciertos más en ${(useWhere() || ["la app"])[0]}`); setTimeout(() => toast("¡5 aciertos! +1 quesito"), 900); }
     }
     save();
     render();
@@ -4262,7 +4278,7 @@ function roundAnswer(k) {
 function roundEnd() {
   R.phase = "end";
   roundsToday++;
-  S.cheese += 1; S.earned += 1;
+  S.cheese += 1; S.earned += 1; apGain(1);
   S.study.rounds = (S.study.rounds || 0) + 1;
   songEarn(); useLog("🎯", `Ronda de ${R.mix ? "sorpresa" : (ROUND_SUBS.find(([id]) => id === R.sub) || [])[2] || R.sub} terminada · ${R.first || 0} de ${R.n} a la primera`); save(); playBonus();
   render();
@@ -4400,7 +4416,7 @@ function codeWin() {
   CG.star = loopsOn() ? CG.prog.length <= CG.bestC : expandProg(CG.prog).length === CG.best;
   if (!CG.custom) {
     c.wins++; c.level++; useLog("🎮", `Programa al ratón: nivel ${c.level - 1} superado`);
-    if (c.wins % 3 === 0) { S.cheese += 1; S.earned += 1; setTimeout(() => toast("¡3 niveles superados! +1 quesito"), 900); }
+    if (c.wins % 3 === 0) { S.cheese += 1; S.earned += 1; apGain(1); setTimeout(() => toast("¡3 niveles superados! +1 quesito"), 900); }
     if (c.level === 8) setTimeout(() => toast("¡Nuevo! 🔁 Repetir: una flecha varias veces"), 1800);
   }
   save(); chime("coin"); setTimeout(() => chime("hi"), 300);
@@ -4589,7 +4605,7 @@ function memWin() {
   const m = memData();
   MM.won = true; MM.star = MM.tries <= Math.round(MM.pairs * 1.5);
   m.wins++; m.level++; useLog("🎮", `Parejas: nivel ${m.level - 1} superado`);
-  if (m.wins % 3 === 0) { S.cheese += 1; S.earned += 1; setTimeout(() => toast("¡3 parejas completas! +1 quesito"), 900); }
+  if (m.wins % 3 === 0) { S.cheese += 1; S.earned += 1; apGain(1); setTimeout(() => toast("¡3 parejas completas! +1 quesito"), 900); }
   save(); chime("hi"); render();
   say(`¡Todas las parejas${nm()}!`, true);
 }
@@ -4644,7 +4660,7 @@ function ecTap(i) {
     EC.phase = "good"; EC.miss = 0; render();
     const len = EC.seq.length, e = echoData();
     const mk = EC.rev ? "r" + len : len;
-    if ([4, 6, 8, 10, 12].includes(len) && !e.ms.includes(mk)) { useLog("🎮", `Eco de la granja: recordó ${len}${EC.rev ? " al revés" : ""}`); e.ms.push(mk); S.cheese += 1; S.earned += 1; save(); setTimeout(() => toast(`¡Has recordado ${len}! +1 quesito`), 500); }
+    if ([4, 6, 8, 10, 12].includes(len) && !e.ms.includes(mk)) { useLog("🎮", `Eco de la granja: recordó ${len}${EC.rev ? " al revés" : ""}`); e.ms.push(mk); S.cheese += 1; S.earned += 1; apGain(1); save(); setTimeout(() => toast(`¡Has recordado ${len}! +1 quesito`), 500); }
     chime("coin"); say(["¡Muy bien!", "¡Eso es!", "¡Qué memoria!"][len % 3], true);
     EC.seq.push(Math.floor(Math.random() * EC.np));
     EC.t.push(setTimeout(ecShow, 1300));
@@ -4702,7 +4718,7 @@ function seqTap(j) {
     SQ.placed.push(j); SQ.wrongAt = null; chime("pop");
     if (SQ.placed.length === sq.s.length) {
       SQ.solved = true; songEarn(); useLog("🧩", `Historia ordenada: ${SEQS[SQ.i] ? SEQS[SQ.i].t : ""}`); playBonus(); S.study.seqs = (S.study.seqs || 0) + 1;
-      if (S.study.seqs % 3 === 0) { S.cheese += 1; S.earned += 1; setTimeout(() => toast("¡3 historias ordenadas! +1 quesito"), 900); }
+      if (S.study.seqs % 3 === 0) { S.cheese += 1; S.earned += 1; apGain(1); setTimeout(() => toast("¡3 historias ordenadas! +1 quesito"), 900); }
       save(); chime("hi"); render();
       say(`¡Muy bien! ${sq.s.map((x, k) => `${seqWords(sq.s.length, k)}, ${x[1].toLowerCase()}.`).join(" ")}`, true);
       $(".win")?.scrollIntoView({ block: "nearest", behavior: animOn() ? "smooth" : "auto" });
@@ -5673,7 +5689,7 @@ function phTile(i) {
     if (q.placed.length === 3) {
       q.solved = true; q.praise = praiseN(pick(PRAISE));
       const lang = S.lang.cur;
-      if (q.firstTry) { S.lang.hits[lang] = (S.lang.hits[lang] || 0) + 1; S.lang.pts = (S.lang.pts || 0) + 1; if (S.lang.pts % 5 === 0) { S.cheese += 1; S.earned += 1; songEarn(); useLog("⭐", `5 aciertos más en ${(useWhere() || ["la app"])[0]}`); setTimeout(() => toast("¡5 aciertos! +1 quesito"), 900); } save(); }
+      if (q.firstTry) { S.lang.hits[lang] = (S.lang.hits[lang] || 0) + 1; S.lang.pts = (S.lang.pts || 0) + 1; if (S.lang.pts % 5 === 0) { S.cheese += 1; S.earned += 1; apGain(1); songEarn(); useLog("⭐", `5 aciertos más en ${(useWhere() || ["la app"])[0]}`); setTimeout(() => toast("¡5 aciertos! +1 quesito"), 900); } save(); }
       chime("hi");
       render();
       speakText(phrase(q.who, q.what, lang).text, lang);
@@ -6038,7 +6054,7 @@ document.addEventListener("submit", (e) => {
     render();
     toast("Vídeo añadido");
   } else if (e.target.id === "goalForm") {
-    S.goals.push({ id: "g" + Date.now(), title: $("#gTitle").value.trim(), e: $("#gE").value, goal: Number($("#gGoal").value) || 30, start: S.earned, by: S.actor });
+    S.goals.push({ id: "g" + Date.now(), title: $("#gTitle").value.trim(), e: $("#gE").value, goal: Number($("#gGoal").value) || 30, ...($("#gSrc").value === "aprender" ? { src: "aprender", start: S.apEarned || 0 } : { start: S.earned }), by: S.actor });
     save();
     render();
     toast("Premio añadido: lo verá como un remolque que se llena");
