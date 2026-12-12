@@ -362,6 +362,10 @@ button.ph-tile.used { display: none; }
 body:not(.no-anim) .mysong-lines li.recording .voz-btn.on { animation: vozPulse 1s ease-in-out infinite; }
 @keyframes vozPulse { 50% { transform: scale(1.1); } }
 @media (prefers-reduced-motion: reduce) { .mysong-lines li.recording .voz-btn.on { animation: none; } }
+.song-lock { text-align: center; margin: 12px auto 4px; padding: 12px; border-radius: 16px; background: #fff7e0; max-width: 460px; }
+.song-lock .lead { margin: 6px 0 2px; }
+.sl-dots { display: flex; justify-content: center; gap: 10px; font-size: 34px; }
+.sl-dot { opacity: 0.45; } .sl-dot.on { opacity: 1; }
 .song-pick { margin-top: 14px; }
 .song-pick h3 { margin: 0 0 6px; font-size: 18px; }
 .song-opts { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -771,7 +775,7 @@ const FARM_MORE = [["gallina","hen","Gallina","¡Coc, coc!","La gallina dice: ¡
 function seed() {
   return {
     v: 1, reset: RESET, name: "", actor: "Mamá",
-    settings: { sound: false, voice: true, anim: true, hardDay: false, autoRead: true, voiceName: "", rate: 0.82, songChance: 0.25, mathMax: 10, geoLevel: "facil", pin: DEFAULT_PIN, tapSound: true, hourChime: true, clockNums: "arabe", showTime: true, sections: {}, roundLen: 5, moveBreaks: true, langTopics: true, langPhrases: true, codeGame: true, readGame: true, feelGame: true, songVoice: true, seqGame: true, allOn1: true, memGame: true, echoGame: true, gameMins: 10, gameBonus: true, challenge: 1, farm3d: true },
+    settings: { sound: false, voice: true, anim: true, hardDay: false, autoRead: true, voiceName: "", rate: 0.82, songChance: 0.25, mathMax: 10, geoLevel: "facil", pin: DEFAULT_PIN, tapSound: true, hourChime: true, clockNums: "arabe", showTime: true, sections: {}, roundLen: 5, moveBreaks: true, langTopics: true, langPhrases: true, codeGame: true, readGame: true, feelGame: true, songVoice: true, songNeed: 2, seqGame: true, allOn1: true, memGame: true, echoGame: true, gameMins: 10, gameBonus: true, challenge: 1, farm3d: true },
     tractor: { body: "#b8604a", rim: "#efc25a", owned: [], on: {} },
     harvested: null,
     cheese: 0, earned: 0, board: 0, boardSize: 5,
@@ -3004,6 +3008,7 @@ function renderAdult() {
       <label>Aprender: preguntas por ronda<select id="sRoundLen">${[3, 5, 8].map((n) => `<option value="${n}" ${n === S.settings.roundLen ? "selected" : ""}>${n}${n === 5 ? " (recomendado)" : ""}</option>`).join("")}</select></label>
       <label class="switch">Aprender: «📖 Lectura» (leer palabras y primeras letras)<input type="checkbox" id="sReadGame" ${S.settings.readGame ? "checked" : ""}></label>
       <label class="switch">Aprender: «💛 Emociones» (¿cómo se siente? y qué ayuda)<input type="checkbox" id="sFeelGame" ${S.settings.feelGame ? "checked" : ""}></label>
+      <label>Canción: se gana con ejercicios de Aprender<select id="sSongNeed">${[[1, "1 ejercicio"], [2, "2 ejercicios (recomendado)"], [3, "3 ejercicios"], [0, "Sin límite"]].map(([v, n]) => `<option value="${v}" ${v === songNeed() ? "selected" : ""}>${n}</option>`).join("")}</select></label>
       <label class="switch">Canción: grabar las frases con su voz (se guardan solo en este aparato, no van en la copia de seguridad)<input type="checkbox" id="sSongVoice" ${S.settings.songVoice ? "checked" : ""}></label>
       ${vozCan() ? `<div class="row" style="gap:8px;align-items:center"><span class="small">🎤 Grabaciones guardadas: ${VOZ.size}</span>${VOZ.size ? `<button class="soft-btn" data-vozclear>${VOZ_ASK === "*" ? "¿Seguro? Pulsa otra vez para borrarlas" : "🗑 Borrar todas"}</button>` : ""}</div>` : '<div class="small">Este navegador no permite grabar.</div>'}
       <label class="switch">Aprender: «🔢 Ordena la historia» (primero, después, al final)<input type="checkbox" id="sSeqGame" ${S.settings.seqGame ? "checked" : ""}></label>
@@ -3426,7 +3431,7 @@ function answer(k) {
       repasoDone();
       S.lang.hits[lang] = (S.lang.hits[lang] || 0) + 1;
       S.lang.pts = (S.lang.pts || 0) + 1;
-      if (S.lang.pts % 5 === 0) { S.cheese += 1; S.earned += 1; setTimeout(() => toast("¡5 aciertos! +1 quesito"), 900); }
+      if (S.lang.pts % 5 === 0) { S.cheese += 1; S.earned += 1; songEarn(); setTimeout(() => toast("¡5 aciertos! +1 quesito"), 900); }
     }
     save();
     render();
@@ -3827,7 +3832,7 @@ function studyAnswer(sub, k) {
     if (!q.wrong.length) {
       S.study[sub].hits++;
       S.study.pts++;
-      if (S.study.pts % 5 === 0) { S.cheese += 1; S.earned += 1; setTimeout(() => toast("¡5 aciertos! +1 quesito"), 900); }
+      if (S.study.pts % 5 === 0) { S.cheese += 1; S.earned += 1; songEarn(); setTimeout(() => toast("¡5 aciertos! +1 quesito"), 900); }
     }
     save();
     render();
@@ -4012,7 +4017,7 @@ function roundEnd() {
   roundsToday++;
   S.cheese += 1; S.earned += 1;
   S.study.rounds = (S.study.rounds || 0) + 1;
-  save(); playBonus();
+  songEarn(); save(); playBonus();
   render();
   window.scrollTo(0, 0);
   setTimeout(() => chime("dong"), 300);
@@ -4449,7 +4454,7 @@ function seqTap(j) {
   if (j === SQ.placed.length) {
     SQ.placed.push(j); SQ.wrongAt = null; chime("pop");
     if (SQ.placed.length === sq.s.length) {
-      SQ.solved = true; playBonus(); S.study.seqs = (S.study.seqs || 0) + 1;
+      SQ.solved = true; songEarn(); playBonus(); S.study.seqs = (S.study.seqs || 0) + 1;
       if (S.study.seqs % 3 === 0) { S.cheese += 1; S.earned += 1; setTimeout(() => toast("¡3 historias ordenadas! +1 quesito"), 900); }
       save(); chime("hi"); render();
       say(`¡Muy bien! ${sq.s.map((x, k) => `${seqWords(sq.s.length, k)}, ${x[1].toLowerCase()}.`).join(" ")}`, true);
@@ -4624,6 +4629,24 @@ function vozPlay(key, done) {
   a.play().catch(go);
 }
 vozLoad();
+// La canción se gana: cada ejercicio de Aprender (ronda, historia o 5 aciertos en una materia) suma 1.
+// Con S.settings.songNeed ejercicios (2 por defecto; 0 = sin límite) puede cantar una canción.
+const songNeed = () => Number(S.settings.songNeed) || 0;
+const songTok = () => Math.max(0, Number(S.songTok) || 0);
+const songOk = () => !songNeed() || songTok() >= songNeed();
+function songEarn() {
+  if (!songNeed()) return;
+  const was = songOk();
+  S.songTok = Math.min(songNeed(), songTok() + 1);
+  if (!was && songOk()) setTimeout(() => toast("🎬 ¡Ya puedes hacer una canción!"), 2600);
+}
+function songUse() { if (!songNeed()) return true; if (!songOk()) { render(); return false; } S.songTok = 0; save(); return true; }
+function songLock() {
+  const n = songNeed(), t = songTok(), falta = n - t;
+  const dots = Array.from({ length: n }, (_, i) => `<span class="sl-dot ${i < t ? "on" : ""}">${i < t ? "✅" : "🎯"}</span>`).join("");
+  const txt = `Para hacer una canción, haz ${falta === 1 ? "1 ejercicio más" : falta + " ejercicios"} en Aprender.`;
+  return `<div class="song-lock" role="status" ${sayA(txt)}><div class="sl-dots" aria-hidden="true">${dots}</div><p class="lead">🔒 ${txt}</p><small>Una ronda, una historia o 5 aciertos en una materia.</small><div class="row" style="justify-content:center;margin-top:8px"><button class="big-btn" data-view="aprender">🎯 Ir a Aprender</button></div></div>`;
+}
 function songStop() { SONG.timers.forEach(clearTimeout); SONG.timers = []; try { SONG.audio && SONG.audio.pause(); } catch {} if (SONG.playing) { try { speechSynthesis.cancel(); } catch {} } SONG.playing = false; SONG.line = -1; }
 function songPlay(g) {
   songStop();
@@ -4637,7 +4660,7 @@ function songPlay(g) {
     if (!stage) return songStop();
     stage.dataset.line = i;
     document.querySelectorAll(".mysong-lines li").forEach((li, j) => li.classList.toggle("now", j === i));
-    if (i >= lines.length) { SONG.playing = false; stage.classList.add("done"); chime("trumpet"); return; }
+    if (i >= lines.length) { SONG.playing = false; stage.classList.add("done"); chime("trumpet"); if (!songOk()) SONG.timers.push(setTimeout(() => { if (!adult && view === "cancion") render(); }, 1500)); return; }
     if (i === 2) {
       // El reloj da la hora: tantas campanadas como el número (más rápidas si son muchas)
       const gap = g.n > 6 ? 260 : 420;
@@ -4661,18 +4684,18 @@ function renderCancion() {
       <div class="mysong-clock">${clockSvg(true, at)}<div class="mysong-dong">¡DONG!</div><div class="mysong-crack" aria-hidden="true">💥</div></div>
       <div class="mysong-who" aria-hidden="true">${animalPic(show.who)}<span class="zz">💤</span><span class="bub hello">¡Hola! 👋</span><span class="bub laugh">¡Ja, ja!</span><span class="bub cheese">🧀</span><span class="bub fly">🎈</span></div>
     </div>
-    <ol class="mysong-lines ${vozOn() && !SONG.playing ? "rec" : ""}" lang="${show.lang === "en" ? "en" : "es"}">${lines.map((l, i) => {
+    <ol class="mysong-lines ${vozOn() && !SONG.playing && songOk() ? "rec" : ""}" lang="${show.lang === "en" ? "en" : "es"}">${lines.map((l, i) => {
       const k = vozKey(show.lang, l), mine = VOZ.has(k), recNow = REC && REC.key === k;
-      const tools = vozOn() && !SONG.playing ? `<span class="voz-tools">${mine ? `<button class="voz-btn" data-vozplay="${esc(k)}" aria-label="Escuchar mi voz">▶</button>` : ""}<button class="voz-btn ${recNow ? "on" : ""}" data-vozrec="${esc(k)}" aria-label="${recNow ? "Parar" : mine ? "Grabar otra vez" : "Grabar con mi voz"}">${recNow ? "⏹" : "🎙️"}</button>${mine ? `<button class="voz-btn del" data-vozdel="${esc(k)}" aria-label="Borrar mi grabación">${VOZ_ASK === k ? "¿Borrar?" : "✕"}</button>` : ""}</span>` : "";
+      const tools = vozOn() && !SONG.playing && songOk() ? `<span class="voz-tools">${mine ? `<button class="voz-btn" data-vozplay="${esc(k)}" aria-label="Escuchar mi voz">▶</button>` : ""}<button class="voz-btn ${recNow ? "on" : ""}" data-vozrec="${esc(k)}" aria-label="${recNow ? "Parar" : mine ? "Grabar otra vez" : "Grabar con mi voz"}">${recNow ? "⏹" : "🎙️"}</button>${mine ? `<button class="voz-btn del" data-vozdel="${esc(k)}" aria-label="Borrar mi grabación">${VOZ_ASK === k ? "¿Borrar?" : "✕"}</button>` : ""}</span>` : "";
       return `<li class="${playing && SONG.line === i ? "now" : ""} ${mine ? "mine" : ""} ${recNow ? "recording" : ""}"><span class="l">${mine ? "🎤 " : ""}${esc(l)}</span>${tools}</li>`;
-    }).join("")}</ol>${vozOn() && !SONG.playing ? `<p class="voz-help">${REC ? "🔴 Grabando… di la frase y pulsa ⏹" : `🎙️ Graba cada frase con tu voz: pulsa 🎙️, dila y pulsa ⏹. Tu canción la cantará tu voz. · ${lines.filter((l) => VOZ.has(vozKey(show.lang, l))).length} de ${lines.length} con tu voz`}</p>` : ""}`;
-  const saved = (S.songs || []).map((x, i) => `<div class="day-item"><span style="width:40px;flex:none">${animalPic(x.who)}</span><div class="t">${esc(songTitle(x))}<small>${x.lang === "en" ? "en inglés" : "en español"} · a las ${x.n}</small></div><button class="soft-btn" data-songplay="${i}" aria-label="Cantar">▶</button><button class="soft-btn" data-songdel="${i}" aria-label="Borrar">${SONG.delAsk === i ? "¿Borrar?" : "🗑"}</button></div>`).join("");
+    }).join("")}</ol>${vozOn() && !SONG.playing && songOk() ? `<p class="voz-help">${REC ? "🔴 Grabando… di la frase y pulsa ⏹" : `🎙️ Graba cada frase con tu voz: pulsa 🎙️, dila y pulsa ⏹. Tu canción la cantará tu voz. · ${lines.filter((l) => VOZ.has(vozKey(show.lang, l))).length} de ${lines.length} con tu voz`}</p>` : ""}`;
+  const saved = (S.songs || []).map((x, i) => `<div class="day-item"><span style="width:40px;flex:none">${animalPic(x.who)}</span><div class="t">${esc(songTitle(x))}<small>${x.lang === "en" ? "en inglés" : "en español"} · a las ${x.n}</small></div>${songOk() || SONG.playing ? `<button class="soft-btn" data-songplay="${i}" aria-label="Cantar">▶</button>` : ""}<button class="soft-btn" data-songdel="${i}" aria-label="Borrar">${SONG.delAsk === i ? "¿Borrar?" : "🗑"}</button></div>`).join("");
   return `${header()}
     <section class="card idi" aria-labelledby="soT">
       <div class="row" style="justify-content:space-between"><h2 id="soT" ${sayA("Mi canción del reloj. Inventa tu canción.")}>🎬 Mi canción del reloj</h2>
         <div class="row"><button class="soft-btn" aria-pressed="${g.lang === "en"}" data-song="lang:en">🇬🇧 English</button><button class="soft-btn" aria-pressed="${g.lang === "es"}" data-song="lang:es">🇪🇸 Español</button></div></div>
       ${stage}
-      <div class="row" style="justify-content:center;margin:10px 0">
+      ${!SONG.playing && !songOk() ? `${songLock()}<div class="row" style="justify-content:center;margin:10px 0"><button class="soft-btn" data-songsave>💾 Guardar</button></div>` : `<div class="row" style="justify-content:center;margin:10px 0">
         <button class="big-btn" data-songgo>${SONG.playing ? "⏹ Parar" : "▶ ¡Cantar mi canción!"}</button>
         <button class="soft-btn" data-songrand>🎲 Sorpresa</button>
         <button class="soft-btn" data-songsave>💾 Guardar</button>
@@ -4680,7 +4703,7 @@ function renderCancion() {
       ${pick4("1. ¿Quién?", "who", SONG_WHO, (x) => x.es)}
       ${pick4("2. ¿Qué hizo?", "act", SONG_ACT, (x) => x.es)}
       <div class="song-pick"><h3>3. ¿Qué hora dio el reloj?</h3><div class="song-opts">${Array.from({ length: 12 }, (_, i) => i + 1).map((n) => `<button class="soft-btn song-num" aria-pressed="${g.n === n}" data-song="n:${n}">${n}</button>`).join("")}</div></div>
-      ${pick4("4. ¿Y al final?", "end", SONG_END, (x) => x.es)}
+      ${pick4("4. ¿Y al final?", "end", SONG_END, (x) => x.es)}`}
       ${saved ? `<h3 style="margin:16px 0 6px">🎵 Mis canciones</h3><div class="day-list">${saved}</div>` : ""}
     </section>`;
 }
@@ -4789,7 +4812,7 @@ function phTile(i) {
     if (q.placed.length === 3) {
       q.solved = true; q.praise = pick(PRAISE);
       const lang = S.lang.cur;
-      if (q.firstTry) { S.lang.hits[lang] = (S.lang.hits[lang] || 0) + 1; S.lang.pts = (S.lang.pts || 0) + 1; if (S.lang.pts % 5 === 0) { S.cheese += 1; S.earned += 1; setTimeout(() => toast("¡5 aciertos! +1 quesito"), 900); } save(); }
+      if (q.firstTry) { S.lang.hits[lang] = (S.lang.hits[lang] || 0) + 1; S.lang.pts = (S.lang.pts || 0) + 1; if (S.lang.pts % 5 === 0) { S.cheese += 1; S.earned += 1; songEarn(); setTimeout(() => toast("¡5 aciertos! +1 quesito"), 900); } save(); }
       chime("hi");
       render();
       speakText(phrase(q.who, q.what, lang).text, lang);
@@ -4931,15 +4954,15 @@ document.addEventListener("click", (e) => {
   if ("vozplay" in d) { songStop(); vozPlay(d.vozplay); return; }
   if ("vozdel" in d) { if (VOZ_ASK === d.vozdel) { VOZ_ASK = null; vozDel(d.vozdel).then(render); } else { VOZ_ASK = d.vozdel; render(); } return; }
   if ("vozclear" in d) { if (VOZ_ASK === "*") { VOZ_ASK = null; vozDel(null).then(() => { toast("Grabaciones borradas."); render(); }); } else { VOZ_ASK = "*"; render(); } return; }
-  if ("songgo" in d) { vozRecStop(); if (SONG.playing) { songStop(); render(); } else songPlay(songDraft()); return; }
-  if ("songrand" in d) { const g = songDraft(); g.who = pick(SONG_WHO).k; g.act = pick(SONG_ACT).k; g.end = pick(SONG_END).k; g.n = 1 + Math.floor(Math.random() * 12); save(); songPlay(g); return; }
+  if ("songgo" in d) { vozRecStop(); if (SONG.playing) { songStop(); render(); } else if (songUse()) songPlay(songDraft()); return; }
+  if ("songrand" in d) { if (!songUse()) return; const g = songDraft(); g.who = pick(SONG_WHO).k; g.act = pick(SONG_ACT).k; g.end = pick(SONG_END).k; g.n = 1 + Math.floor(Math.random() * 12); save(); songPlay(g); return; }
   if ("songsave" in d) {
     const g = songDraft(); S.songs = S.songs || [];
     if (S.songs.some((x) => x.who === g.who && x.act === g.act && x.n === g.n && x.end === g.end && x.lang === g.lang)) { toast("Esa canción ya está guardada"); return; }
     S.songs.unshift({ who: g.who, act: g.act, n: g.n, end: g.end, lang: g.lang });
     S.songs = S.songs.slice(0, 20); save(); render(); chime("coin"); toast("¡Canción guardada!"); return;
   }
-  if (d.songplay !== undefined) { const x = S.songs[Number(d.songplay)]; if (x) { Object.assign(songDraft(), x); save(); window.scrollTo(0, 0); songPlay(x); } return; }
+  if (d.songplay !== undefined) { const x = S.songs[Number(d.songplay)]; if (x && songUse()) { Object.assign(songDraft(), x); save(); window.scrollTo(0, 0); songPlay(x); } return; }
   if (d.songdel !== undefined) { const i = Number(d.songdel); if (SONG.delAsk === i) { S.songs.splice(i, 1); SONG.delAsk = null; save(); } else SONG.delAsk = i; render(); return; }
   if ("sqopen" in d || "sqnext" in d) { newSeq(); render(); window.scrollTo(0, 0); say(`Ordena la historia: ${SEQS[SQ.i].t}. ¿Qué pasa primero?`, true); return; }
   if (d.sqtap !== undefined) return seqTap(Number(d.sqtap));
@@ -5099,6 +5122,7 @@ document.addEventListener("change", (e) => {
   else if (id === "sReadGame") S.settings.readGame = e.target.checked;
   else if (id === "sFeelGame") S.settings.feelGame = e.target.checked;
   else if (id === "sSongVoice") S.settings.songVoice = e.target.checked;
+  else if (id === "sSongNeed") { S.settings.songNeed = Number(e.target.value); if (songNeed()) S.songTok = Math.min(songNeed(), songTok()); }
   else if (id === "sSeqGame") S.settings.seqGame = e.target.checked;
   else if (id === "sMemGame") S.settings.memGame = e.target.checked;
   else if (id === "sEchoGame") S.settings.echoGame = e.target.checked;
@@ -5176,7 +5200,7 @@ const TOUR = [
   { sel: "[data-mood]", t: "¿Cómo estoy?", d: "Para decir cómo se siente (contento, nervioso, enfadado o cansado) con dibujos." },
   { sel: '#nav [data-view="hoy"]', t: "🕰️ Hoy", d: "La pantalla principal con el reloj y las tareas del día." },
   { sel: '#nav [data-view="aprender"]', t: "🎯 Aprender", d: "Aquí está todo lo de aprender: Idiomas, Geografía y Mates, rondas cortas (el ratón sube hasta el reloj, con una pausa para moverse), lectura, emociones, historias y programar al ratón." },
-  { sel: '#nav [data-view="cancion"]', t: "🎬 Mi canción del reloj", d: "Inventa su propia versión de Hickory Dickory Dock (quién, qué hace, la hora y el final), la ve cantada en inglés o en español y la guarda." },
+  { sel: '#nav [data-view="cancion"]', t: "🎬 Mi canción del reloj", d: "Inventa su propia versión de Hickory Dickory Dock (quién, qué hace, la hora y el final), la ve cantada en inglés o en español y la guarda. Se gana con 2 ejercicios de Aprender." },
   { sel: '#nav [data-view="granja"]', t: "🌾 Mi granja", d: "Con los quesitos crece su granja: elefantes, vacas, ovejas… El tractor solo se despierta para cosechar cuando ha terminado las tareas." },
   { sel: '#nav [data-view="idiomas"]', t: "🌍 Idiomas", d: "Animales en inglés, alemán, italiano y chino. Escucha cómo se dicen, elige la respuesta y puede probar a decirlos él." },
   { sel: '#nav [data-view="geo"]', t: "🗺️ Geografía", d: "Capitales, continentes, banderas y animales del mundo. Las preguntas no se acaban nunca y fallar no tiene castigo." },
