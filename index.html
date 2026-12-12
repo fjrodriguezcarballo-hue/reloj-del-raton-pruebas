@@ -2007,7 +2007,7 @@ function f3Cam() {
 // Animales 3D «de juguete»: cabeza grande, ojos brillantes delante, patas cortitas, plástico suave.
 // Miran hacia +x. Devuelve { g, legs: [[pivote, fase]], head, tail, h, peck }.
 function f3Zoo(T, mats) {
-  const G = { s: new T.SphereGeometry(1, 26, 18), e: new T.SphereGeometry(1, 12, 8), c: new T.CylinderGeometry(1, 1, 1, 24), k: new T.ConeGeometry(1, 1, 20), smile: new T.TorusGeometry(1, 0.22, 8, 20, Math.PI) };
+  const G = { s: new T.SphereGeometry(1, 20, 14), e: new T.SphereGeometry(1, 10, 7), c: new T.CylinderGeometry(1, 1, 1, 24), k: new T.ConeGeometry(1, 1, 20), smile: new T.TorusGeometry(1, 0.22, 8, 20, Math.PI) };
   const M = (c, rough = 0.55) => { const key = `toy${c}/${rough}`; if (!mats.has(key)) mats.set(key, new T.MeshStandardMaterial({ color: c, roughness: rough, metalness: 0 })); return mats.get(key); };
   const V = (x, y, z) => new T.Vector3(x, y, z), Z = V(0, 0, 1);
   const mk = (geo, c, s, p = [0, 0, 0], rot, rough) => {
@@ -2054,6 +2054,16 @@ function f3Zoo(T, mats) {
     g.add(piv); return [piv, i];
   };
   const pivot = (g, x, y, z = 0) => { const p = new T.Group(); p.position.set(x, y, z); g.add(p); return p; };
+  // Caja con bordes redondeados (para el tractor)
+  const rbox = (w, h, d, rad, color, pos, rough) => {
+    const sh = new T.Shape(), x = -w / 2 + rad, y = -h / 2 + rad, W = w - 2 * rad, H = h - 2 * rad, q = Math.min(rad, W / 2, H / 2) * 0.6;
+    sh.moveTo(x, y + q); sh.lineTo(x, y + H - q); sh.quadraticCurveTo(x, y + H, x + q, y + H); sh.lineTo(x + W - q, y + H); sh.quadraticCurveTo(x + W, y + H, x + W, y + H - q);
+    sh.lineTo(x + W, y + q); sh.quadraticCurveTo(x + W, y, x + W - q, y); sh.lineTo(x + q, y); sh.quadraticCurveTo(x, y, x, y + q);
+    const geo = new T.ExtrudeGeometry(sh, { depth: Math.max(0.01, d - 2 * rad), bevelEnabled: true, bevelSize: rad, bevelThickness: rad, bevelSegments: 3, curveSegments: 4 });
+    geo.translate(0, 0, -(d - 2 * rad) / 2);
+    const m = new T.Mesh(geo, M(color, rough)); m.position.set(...pos); m.castShadow = true; return m;
+  };
+  const faceTo = (m, dir) => { m.quaternion.setFromUnitVectors(Z, dir); return m; };
 
   return {
     elephant(o = {}) {
@@ -2167,6 +2177,161 @@ function f3Zoo(T, mats) {
       for (const dz of [-0.04, 0.04]) tail.add(tube([[0, 0, dz], [-0.18, -0.08, dz], [-0.24, -0.35, dz * 1.5], [-0.2, -0.6, dz * 2]], 0.06, Mn));
       return A;
     },
+    sheep() {
+      const Wl = "#fbf6ec", F = "#f3dccb", Lg = "#5b4f5a", g = new T.Group(), A = { g, legs: [], h: 1.25 };
+      for (const [x, z, i] of [[0.2, 0.17, 0], [0.2, -0.17, 1], [-0.32, 0.17, 1], [-0.32, -0.17, 0]]) A.legs.push(leg(g, x, z, 0.4, 0.075, Lg, null, i));
+      const BC = [-0.06, 0.68, 0], BR = [0.46, 0.36, 0.36];
+      g.add(mk("s", Wl, BR, BC, null, 0.9));
+      for (let i = 0; i < 14; i++) { const yaw = i * 2.4, pitch = -0.3 + ((i * 0.37) % 1) * 1.2, [p] = surf(BC, BR, yaw, pitch, -0.04); g.add(mk("s", Wl, 0.17 + (i % 3) * 0.03, [p.x, p.y, p.z], null, 0.9)); }
+      g.add(mk("s", Wl, 0.12, [-0.52, 0.78, 0], null, 0.9));
+      const head = pivot(g, 0.36, 0.86); A.head = head;
+      const HC = [0.12, 0, 0], HR = [0.25, 0.27, 0.24];
+      head.add(mk("s", F, HR, HC));
+      for (const [dx, dy, dz] of [[0.02, 0.24, 0], [0.1, 0.24, 0.08], [0.1, 0.24, -0.08], [-0.04, 0.2, 0.12], [-0.04, 0.2, -0.12]]) head.add(mk("s", Wl, 0.1, [dx, dy, dz], null, 0.9));
+      for (const s of [-1, 1]) { head.add(mk("s", F, [0.07, 0.05, 0.15], [0.02, 0.07, 0.28 * s], [0.3 * s, 0, -0.2])); stick(head, HC, HR, 0.18 * s, -0.25, "#e88fa0", 0.03, 0.025, 0.5, 0.6); }
+      eyes(head, HC, HR, 0.42, 0.12, 0.055, 0.075);
+      cheeks(head, HC, HR, 0.72, -0.15, 0.05);
+      smile(head, HC, HR, -0.45, 0.045);
+      return A;
+    },
+    dog() {
+      const B = "#d9a066", Wt = "#fff5e8", E = "#8a5a3c", g = new T.Group(), A = { g, legs: [], h: 1.25 };
+      g.add(mk("s", B, [0.44, 0.32, 0.3], [-0.06, 0.56, 0]));
+      g.add(mk("s", Wt, [0.2, 0.22, 0.22], [0.22, 0.52, 0]));
+      for (const [x, z, i] of [[0.18, 0.16, 0], [0.18, -0.16, 1], [-0.3, 0.16, 1], [-0.3, -0.16, 0]]) { const L = leg(g, x, z, 0.38, 0.085, B, null, i); A.legs.push(L); L[0].add(mk("s", Wt, [0.1, 0.07, 0.1], [0.02, -0.34, 0])); }
+      const col = new T.Mesh(new T.TorusGeometry(0.19, 0.035, 8, 24), M("#e0574a")); col.position.set(0.3, 0.72, 0); col.rotation.set(0, Math.PI / 2, 0.6); g.add(col);
+      g.add(mk("s", "#f3c445", [0.05, 0.06, 0.03], [0.44, 0.6, 0], [0, Math.PI / 2, 0], 0.3));
+      const head = pivot(g, 0.36, 0.9); A.head = head;
+      const HC = [0.06, 0.02, 0], HR = [0.3, 0.28, 0.29];
+      head.add(mk("s", B, HR, HC));
+      const MC = [0.3, -0.08, 0], MR = [0.16, 0.12, 0.18];
+      head.add(mk("s", Wt, MR, MC));
+      head.add(mk("s", "#2b2230", [0.05, 0.04, 0.065], [0.45, -0.03, 0], null, 0.15));
+      head.add(mk("s", "#ff8fa3", [0.035, 0.02, 0.05], [0.38, -0.19, 0], [0, 0, -0.4]));
+      for (const s of [-1, 1]) head.add(mk("s", E, [0.08, 0.2, 0.11], [-0.02, -0.03, 0.28 * s], [0.3 * s, 0, 0.15]));
+      eyes(head, HC, HR, 0.38, 0.22, 0.065, 0.085);
+      cheeks(head, HC, HR, 0.72, -0.08, 0.06);
+      const tail = pivot(g, -0.46, 0.66); A.tail = tail;
+      tail.add(tube([[0, 0, 0], [-0.1, 0.14, 0], [-0.06, 0.3, 0]], 0.04, B));
+      return A;
+    },
+    rabbit() {
+      const B = "#efe4d8", Pk = "#f7b8c6", g = new T.Group(), A = { g, legs: [], h: 1.25, hop: true };
+      g.add(mk("s", B, [0.3, 0.3, 0.28], [-0.06, 0.32, 0]));
+      for (const s of [-1, 1]) { g.add(mk("s", B, [0.17, 0.06, 0.08], [0.02, 0.05, 0.14 * s])); g.add(mk("s", B, [0.06, 0.08, 0.06], [0.18, 0.12, 0.1 * s])); }
+      g.add(mk("s", "#ffffff", 0.1, [-0.37, 0.32, 0], null, 0.9));
+      const head = pivot(g, 0.16, 0.6); A.head = head;
+      const HC = [0.04, 0.06, 0], HR = [0.24, 0.22, 0.22];
+      head.add(mk("s", B, HR, HC));
+      for (const s of [-1, 1]) {
+        const ear = new T.Group(); ear.position.set(-0.04, 0.24, 0.08 * s); ear.rotation.set(0.18 * s, 0, 0.12);
+        const e1 = new T.Mesh(new T.CapsuleGeometry(0.06, 0.3, 6, 12), M(B)); e1.position.y = 0.2; e1.scale.z = 0.6; e1.castShadow = true; ear.add(e1);
+        const e2 = new T.Mesh(new T.CapsuleGeometry(0.035, 0.24, 6, 12), M(Pk, 0.8)); e2.position.set(0.035, 0.2, 0); e2.scale.z = 0.5; ear.add(e2);
+        head.add(ear);
+      }
+      head.add(mk("s", Pk, [0.03, 0.025, 0.04], [0.28, 0.04, 0]));
+      eyes(head, HC, HR, 0.48, 0.18, 0.05, 0.065);
+      cheeks(head, HC, HR, 0.8, -0.12, 0.05);
+      smile(head, HC, HR, -0.25, 0.035);
+      return A;
+    },
+    duck() {
+      const Wt = "#fdfbf5", O = "#f39a3a", g = new T.Group(), A = { g, legs: [], h: 0.95, peck: true };
+      for (const s of [-1, 1]) { g.add(mk("c", O, [0.022, 0.14, 0.022], [0, 0.07, 0.09 * s])); g.add(mk("s", O, [0.09, 0.015, 0.07], [0.04, 0.012, 0.09 * s])); }
+      g.add(mk("s", Wt, [0.36, 0.24, 0.26], [-0.04, 0.32, 0]));
+      g.add(mk("k", Wt, [0.1, 0.2, 0.1], [-0.4, 0.42, 0], [0, 0, 1.0]));
+      for (const s of [-1, 1]) g.add(mk("s", "#ece6da", [0.2, 0.1, 0.05], [-0.08, 0.34, 0.25 * s], [0.2 * s, 0, -0.25]));
+      const head = pivot(g, 0.16, 0.48); A.head = head;
+      head.add(mk("s", Wt, [0.11, 0.16, 0.11], [0.02, 0.06, 0]));
+      const HC = [0.06, 0.24, 0], HR = [0.19, 0.18, 0.18];
+      head.add(mk("s", Wt, HR, HC));
+      head.add(mk("s", O, [0.14, 0.04, 0.1], [0.27, 0.2, 0]));
+      head.add(mk("s", "#e07f2a", [0.12, 0.025, 0.085], [0.26, 0.17, 0]));
+      eyes(head, HC, HR, 0.5, 0.2, 0.042, 0.056);
+      cheeks(head, HC, HR, 0.85, -0.05, 0.042);
+      return A;
+    },
+    giraffe() {
+      const Y = "#f6cf6a", Sp = "#c98a4a", Mz = "#f8e6bd", g = new T.Group(), A = { g, legs: [], h: 2.75 };
+      const BC = [-0.06, 0.98, 0], BR = [0.45, 0.33, 0.3];
+      g.add(mk("s", Y, BR, BC));
+      for (const [yw, p, w] of [[1.6, 0.4, 0.13], [1.0, 0.1, 0.11], [2.3, 0.1, 0.12], [-1.5, 0.4, 0.13], [-0.9, 0.05, 0.11], [-2.4, 0.15, 0.12], [0.3, 0.7, 0.1], [2.9, 0.6, 0.1]]) stick(g, BC, BR, yw, p, Sp, w, w * 0.85, 0.25, 0.6, -0.015);
+      for (const [x, z, i] of [[0.22, 0.15, 0], [0.22, -0.15, 1], [-0.32, 0.15, 1], [-0.32, -0.15, 0]]) A.legs.push(leg(g, x, z, 0.75, 0.085, Y, "#8a5a3c", i));
+      const neck = new T.Mesh(new T.CapsuleGeometry(0.12, 0.95, 6, 14), M(Y)); neck.position.set(0.3, 1.62, 0); neck.rotation.z = -0.28; neck.castShadow = true; g.add(neck);
+      for (let i = 0; i < 4; i++) for (const s of [-1, 1]) g.add(mk("e", Sp, [0.06, 0.07, 0.02], [0.2 + i * 0.075, 1.3 + i * 0.25, 0.115 * s]));
+      for (let i = 0; i < 6; i++) g.add(mk("s", "#a8683a", [0.05, 0.07, 0.04], [0.13 + i * 0.065, 1.25 + i * 0.2, 0]));
+      const head = pivot(g, 0.48, 2.2); A.head = head;
+      const HC = [0.08, 0, 0], HR = [0.24, 0.2, 0.2];
+      head.add(mk("s", Y, HR, HC));
+      const MC = [0.3, -0.06, 0], MR = [0.14, 0.12, 0.15];
+      head.add(mk("s", Mz, MR, MC));
+      for (const s of [-1, 1]) {
+        stick(head, MC, MR, 0.4 * s, 0.2, "#a8683a", 0.025, 0.035, 0.5, 0.6);
+        head.add(mk("c", Y, [0.03, 0.16, 0.03], [0.0, 0.25, 0.07 * s]), mk("s", "#a8683a", 0.05, [0.0, 0.34, 0.07 * s]));
+        head.add(mk("s", Y, [0.05, 0.04, 0.12], [-0.04, 0.12, 0.22 * s], [0.3 * s, 0, 0]));
+      }
+      eyes(head, HC, HR, 0.45, 0.2, 0.05, 0.065);
+      cheeks(head, HC, HR, 0.8, -0.12, 0.05);
+      const tail = pivot(g, -0.5, 1.05); A.tail = tail;
+      tail.add(tube([[0, 0, 0], [-0.08, -0.2, 0], [-0.06, -0.4, 0]], 0.025, Y, false), mk("s", "#8a5a3c", [0.05, 0.08, 0.05], [-0.06, -0.44, 0]));
+      return A;
+    },
+    // Tractor de juguete con los colores y las cosas que ha elegido el niño
+    tractor(o = {}) {
+      const body = o.body || "#b8604a", rim = o.rim || "#efc25a", on = o.on || {}, g = new T.Group(), A = { g, wheels: [], h: 1.7 };
+      const glass = mats.get("toyGlass") || (mats.set("toyGlass", new T.MeshStandardMaterial({ color: "#cfeefc", roughness: 0.1, transparent: true, opacity: 0.55 })), mats.get("toyGlass"));
+      const lamp = (c) => { const k = `toyLamp${c}`; if (!mats.has(k)) mats.set(k, new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.6, roughness: 0.3 })); return mats.get(k); };
+      // Capó con cara
+      g.add(rbox(0.95, 0.55, 0.64, 0.12, body, [0.38, 0.72, 0]));
+      g.add(rbox(0.06, 0.4, 0.5, 0.03, "#fff6e6", [0.87, 0.7, 0]));
+      const fwd = V(1, 0, 0);
+      for (const s of [-1, 1]) {
+        g.add(faceTo(mk("e", "#221a26", [0.06, 0.08, 0.03], [0.91, 0.8, 0.12 * s], null, 0.12), fwd));
+        g.add(faceTo(mk("e", "#ffffff", [0.022, 0.022, 0.015], [0.93, 0.835, 0.12 * s - 0.015], null, 0.3), fwd));
+        g.add(faceTo(mk("e", "#ff9fb4", [0.045, 0.03, 0.01], [0.915, 0.66, 0.2 * s], null, 0.8), fwd));
+        const hl = new T.Mesh(G.e, on.luces ? lamp("#ffe27a") : M("#e9edf2", 0.2)); hl.scale.set(0.05, 0.07, 0.07); hl.position.set(0.84, 0.92, 0.25 * s); g.add(hl);
+      }
+      const sm = new T.Mesh(G.smile, M("#5a3a48", 0.5)); sm.scale.setScalar(0.06); sm.position.set(0.915, 0.71, 0); faceTo(sm, fwd); sm.rotateZ(Math.PI); g.add(sm);
+      // Tubo de escape
+      g.add(mk("c", "#8a8f9b", [0.05, 0.42, 0.05], [0.55, 1.18, 0.2], null, 0.35), mk("c", "#4b3b47", [0.06, 0.05, 0.06], [0.55, 1.4, 0.2]));
+      // Cabina con ventanas y techo
+      g.add(rbox(0.8, 0.55, 0.84, 0.1, body, [-0.38, 0.78, 0]));
+      for (const [x, z] of [[-0.03, 0.38], [-0.03, -0.38], [-0.73, 0.38], [-0.73, -0.38]]) g.add(mk("c", "#fff6e6", [0.035, 0.5, 0.035], [x, 1.28, z]));
+      for (const s of [-1, 1]) { const w = new T.Mesh(G.c, glass); w.scale.set(0.3, 0.01, 0.2); w.rotation.x = Math.PI / 2; w.scale.set(0.34, 0.01, 0.22); w.position.set(-0.38, 1.27, 0.38 * s); g.add(w); }
+      { const w = new T.Mesh(G.c, glass); w.scale.set(0.2, 0.01, 0.36); w.rotation.z = Math.PI / 2; w.position.set(-0.03, 1.27, 0); g.add(w); }
+      g.add(rbox(1.0, 0.12, 1.0, 0.05, "#fff6e6", [-0.38, 1.58, 0]));
+      // Ruedas gorditas (las grandes detrás, con guardabarros)
+      const wheel = (x, y, z, R, tw) => {
+        const wg = new T.Group(); wg.position.set(x, y, z);
+        const tire = new T.Mesh(new T.TorusGeometry(R - tw, tw, 12, 28), M("#3a3340", 0.8)); tire.castShadow = true; wg.add(tire);
+        wg.add(mk("c", rim, [R - tw, tw * 1.1, R - tw], [0, 0, 0], [Math.PI / 2, 0, 0], 0.4));
+        wg.add(mk("s", "#fff6e6", [(R - tw) * 0.35, (R - tw) * 0.35, tw * 0.9], [0, 0, 0], null, 0.4));
+        for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; wg.add(mk("e", "#4b3b47", [0.035, 0.035, tw * 0.8], [Math.cos(a) * (R - tw) * 0.62, Math.sin(a) * (R - tw) * 0.62, 0])); }
+        g.add(wg); A.wheels.push([wg, R]); return wg;
+      };
+      for (const s of [-1, 1]) {
+        wheel(-0.42, 0.52, 0.56 * s, 0.52, 0.15);
+        wheel(0.62, 0.28, 0.4 * s, 0.28, 0.09);
+        const fender = new T.Mesh(new T.TorusGeometry(0.6, 0.07, 8, 24, Math.PI), M(body)); fender.scale.z = 2.2; fender.position.set(-0.42, 0.55, 0.56 * s); fender.castShadow = true; g.add(fender);
+      }
+      if (on.luces) { const rl = new T.Mesh(G.e, lamp("#ffb347")); rl.scale.setScalar(0.08); rl.position.set(-0.38, 1.7, 0); g.add(rl, mk("c", "#4b3b47", [0.05, 0.04, 0.05], [-0.38, 1.65, 0])); }
+      if (on.bandera) {
+        g.add(mk("c", "#8a6446", [0.02, 0.6, 0.02], [-0.8, 1.92, -0.38]));
+        const fl = new T.Mesh(new T.ConeGeometry(0.16, 0.36, 3), M("#e0574a", 0.6)); fl.rotation.z = -Math.PI / 2; fl.scale.z = 0.15; fl.position.set(-0.62, 2.1, -0.38); fl.castShadow = true; g.add(fl);
+      }
+      if (on.pala) {
+        for (const s of [-1, 1]) g.add(mk("c", "#8a8f9b", [0.04, 0.9, 0.04], [0.7, 0.62, 0.3 * s], [0, 0, 1.1], 0.4));
+        g.add(rbox(0.3, 0.28, 0.9, 0.05, "#c7ccd4", [1.18, 0.2, 0], 0.4));
+      }
+      if (on.remolque) {
+        g.add(mk("c", "#4b3b47", [0.03, 0.4, 0.03], [-0.95, 0.42, 0], [0, 0, Math.PI / 2]));
+        g.add(rbox(0.9, 0.38, 0.8, 0.06, "#c08f5a", [-1.55, 0.62, 0]));
+        g.add(rbox(0.78, 0.05, 0.68, 0.02, "#8a6446", [-1.55, 0.82, 0]));
+        for (const s of [-1, 1]) wheel(-1.55, 0.26, 0.42 * s, 0.26, 0.08);
+        if (o.cargo) for (let i = 0; i < 6; i++) g.add(mk("k", "#e8873a", [0.05, 0.16, 0.05], [-1.8 + (i % 3) * 0.25, 0.92, -0.15 + Math.floor(i / 3) * 0.3], [0.3, i, 0]));
+      }
+      return A;
+    },
   };
 }
 
@@ -2206,21 +2371,6 @@ function f3Build(T) {
 
   // ---------- Animales de juguete (f3Zoo) ----------
   const ANIM3 = f3Zoo(T, mats);
-  // Tractor con los colores elegidos; las ruedas giran cuando trabaja
-  function tractor3() {
-    const tr = S.tractor || {}, body = tr.body || "#b8604a", rim = tr.rim || "#efc25a", g = new T.Group(), A = { g, wheels: [] };
-    g.add(part("b", body, [1.0, 0.5, 0.62], [0.3, 0.62, 0]));
-    g.add(part("b", body, [0.7, 0.9, 0.74], [-0.4, 0.95, 0]));
-    g.add(part("b", "#fff6e6", [0.86, 0.08, 0.86], [-0.4, 1.44, 0]));
-    for (const s of [-1, 1]) g.add(part("b", "#d9f0fb", [0.5, 0.42, 0.02], [-0.4, 1.08, 0.375 * s], { line: false }));
-    g.add(part("b", "#d9f0fb", [0.02, 0.4, 0.55], [-0.04, 1.08, 0], { line: false }));
-    g.add(part("c", "#8a8f9b", [0.05, 0.45, 0.05], [0.5, 1.05, 0.15]));
-    for (const s of [-1, 1]) { g.add(part("s", "#2b2230", [0.04, 0.05, 0.04], [0.8, 0.72, 0.13 * s], { line: false })); g.add(part("s", "#ff98ad", [0.02, 0.035, 0.05], [0.8, 0.6, 0.2 * s], { line: false })); }
-    const wheel = (x, y, z, r, w) => { const wg = new T.Group(); wg.position.set(x, y, z); wg.add(part("c", "#3a3340", [r, w, r], [0, 0, 0], { rot: [Math.PI / 2, 0, 0] })); wg.add(part("c", rim, [r * 0.5, w * 1.05, r * 0.5], [0, 0, 0], { rot: [Math.PI / 2, 0, 0], line: false })); wg.add(part("b", "#4b3b47", [r * 0.9, r * 0.12, w * 1.1], [0, 0, 0], { line: false })); g.add(wg); A.wheels.push([wg, r]); };
-    for (const s of [-1, 1]) { wheel(-0.4, 0.48, 0.48 * s, 0.48, 0.24); wheel(0.6, 0.28, 0.38 * s, 0.28, 0.16); }
-    A.h = 1.5; return A;
-  }
-
   // ---------- Escena ----------
   const sky = document.createElement("canvas"); sky.width = 4; sky.height = 256;
   { const x = sky.getContext("2d"), gr = x.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, "#8fcbec"); gr.addColorStop(0.7, "#d7eef8"); gr.addColorStop(1, "#eef8fb"); x.fillStyle = gr; x.fillRect(0, 0, 4, 256); }
@@ -2337,7 +2487,8 @@ function f3Build(T) {
 
   // ---------- Animales en el prado ----------
   const own = (id) => S.owned.includes(id);
-  const list = [{ type: "elephant", hat: own("sombrero"), speed: 0.3 }, ...(own("mama") ? [{ type: "elephant", mama: true, s: 1.2, speed: 0.25, label: "mama" }] : []), { type: "cow", speed: 0.35 }, { type: "pig", speed: 0.4 }, { type: "chick", speed: 0.6 }, { type: "chick", s: 0.85, speed: 0.6 }, { type: "horse", speed: 0.55 }];
+  // Los mismos animales que tiene en la granja de siempre (los que ya tienen modelo 3D)
+  const list = farmEntities().filter((e) => !e.tractor && ANIM3[e.type]).map(({ type, mama, hat, s, speed, label }) => ({ type, mama, hat, s, speed, label }));
   seedN = 11;
   const ents = list.map((e, i) => {
     const A = ANIM3[e.type](e); const s = e.s || 1; A.g.scale.setScalar(s);
@@ -2346,7 +2497,7 @@ function f3Build(T) {
     scene.add(A.g);
     return { ...e, ...A, i, s, x, y, dir: rnd() * Math.PI * 2, phase: rnd() * 6, state: "idle", until: 800 + rnd() * 2500, kind: e.label || e.type };
   });
-  const T3 = tractor3(); T3.g.traverse((o) => { o.userData.ent = "tractor"; }); scene.add(T3.g);
+  const T3 = ANIM3.tractor({ ...S.tractor, cargo: harvestedToday() }); T3.g.traverse((o) => { o.userData.ent = "tractor"; }); scene.add(T3.g);
   const trac = { ...T3, x: LOOP[0][0], y: LOOP[0][1], dir: 0, leg: 0, harvesting: false };
 
   const cam = new T.PerspectiveCamera(34, 1.6, 0.5, 200);
@@ -2366,7 +2517,7 @@ function f3Tick(now, anim) {
       } else if (now > e.until) { e.state = "walk"; [e.tx, e.ty] = pastureSpot(); }
     }
     const jump = e.jumpAt ? Math.max(0, Math.sin(Math.min(1, (now - e.jumpAt) / 500) * Math.PI)) * 0.5 : 0;
-    const bob = e.walking && anim ? Math.abs(Math.sin(t * 7 + e.phase)) * 0.05 : 0;
+    const bob = e.walking && anim ? Math.abs(Math.sin(t * (e.hop ? 5 : 7) + e.phase)) * (e.hop ? 0.25 : 0.05) : 0;
     e.g.position.set(e.x, jump + bob, e.y);
     e.g.rotation.y = e.dir;
     const w = t * 7 + e.phase;
@@ -2575,7 +2726,7 @@ function renderAdult() {
       <label class="switch">Juegos: «🐭 Programa al ratón» (flechas para llevarlo al quesito)<input type="checkbox" id="sCodeGame" ${S.settings.codeGame ? "checked" : ""}></label>
       <label class="switch">Juegos: «🃏 Parejas» (memoria; desde el nivel 3, dibujo + palabra en su idioma)<input type="checkbox" id="sMemGame" ${S.settings.memGame ? "checked" : ""}></label>
       <label class="switch">Juegos: «🎶 Eco de la granja» (repetir lo que cantan los animales)<input type="checkbox" id="sEchoGame" ${S.settings.echoGame ? "checked" : ""}></label>
-      <label class="switch">Mi granja en 3D (prueba: elefante, vaca, cerdito, pollitos, caballo y tractor; se gira con el dedo). Si se apaga, vuelve la granja de siempre.<input type="checkbox" id="sFarm3d" ${S.settings.farm3d ? "checked" : ""}></label>
+      <label class="switch">Mi granja en 3D (prueba; se gira con el dedo). Salen los animales que tiene y que ya están hechos en 3D: elefante, mamá elefanta, vaca, oveja, cerdito, caballo, pollitos, pato, conejo, perro y jirafa. Si se apaga, vuelve la granja de siempre.<input type="checkbox" id="sFarm3d" ${S.settings.farm3d ? "checked" : ""}></label>
       <label>Juegos: minutos por hora<select id="sGameMins">${[5, 10, 15, 20, 0].map((n) => `<option value="${n}" ${n === S.settings.gameMins ? "selected" : ""}>${n ? `${n} min${n === 10 ? " (recomendado)" : ""}` : "Sin límite"}</option>`).join("")}</select></label>
       <label class="switch">Juegos: cada ronda o historia terminada da +2 min (hasta +10 por hora)<input type="checkbox" id="sGameBonus" ${S.settings.gameBonus ? "checked" : ""}></label>
       <p class="small" style="margin:0">Juegos usados esta hora: ${Math.floor(play().used / 60)} min ${play().used % 60} s${play().bonus ? ` · regalo: +${play().bonus / 60} min` : ""}.</p>
