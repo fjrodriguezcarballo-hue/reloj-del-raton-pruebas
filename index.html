@@ -815,7 +815,7 @@ function taskNewDay() {
   if (!S.taskDay) { S.taskDay = k; save(); return; }
   if (S.taskDay === k) return;
   S.taskDay = k;
-  S.tasks.forEach((t) => { t.status = "pending"; delete t.help; delete t.got; });
+  S.tasks.forEach((t) => { t.status = "pending"; delete t.help; delete t.got; delete t.boarded; });
   save();
 }
 // Vídeos de ejemplo (canales infantiles conocidos, comprobados el 10/12/2026). Los adultos pueden quitar o añadir.
@@ -1077,8 +1077,9 @@ const progress = () => {
   const list = todays().filter((t) => t.status !== "later");
   return list.length ? list.filter((t) => t.status === "done").length / list.length : 0;
 };
-const nowTask = () => todays().find((t) => t.status === "pending" || t.status === "waiting");
-const nextTask = () => { const l = todays().filter((t) => t.status === "pending" || t.status === "waiting"); return l[1]; };
+// Al decir «¡Hecha!» pasa a la siguiente tarea sin esperar al adulto (la hecha queda en «Por confirmar»)
+const nowTask = () => todays().find((t) => t.status === "pending") || todays().find((t) => t.status === "waiting");
+const nextTask = () => { const n = nowTask(), l = todays().filter((t) => t.status === "pending" && t !== n); return l[0]; };
 
 // =================== Vista del niño ===================
 function clockSvg(sing, at) {
@@ -1127,6 +1128,16 @@ function clockSay() {
   const d = l.filter((t) => t.status === "done").length;
   if (!l.length) return "Hickory dickory dock. El ratón espera abajo del reloj.";
   return d >= l.length ? "Hickory dickory dock. ¡Dong! El ratón ha llegado arriba del reloj." : `Hickory dickory dock. El ratón sube por el reloj. Llevas ${d} tareas de ${l.length}.`;
+}
+// Tablero de quesitos: se llena en cuanto él dice «¡Hecha!» (antes esperaba a que un adulto confirmara y, si nadie
+// confirmaba, se quedaba vacío). Cada tarea cuenta una sola vez al día (t.boarded). Lleno → 1 vídeo de elefantes.
+function boardAdd(t) {
+  if (t.boarded) return false;
+  t.boarded = true;
+  S.board = Math.min(S.boardSize, (S.board || 0) + 1);
+  if (S.board < S.boardSize) return false;
+  S.board = 0; S.videoTickets = (S.videoTickets || 0) + 1;
+  return true;
 }
 function boardHtml() {
   let slots = "";
@@ -5619,12 +5630,14 @@ document.addEventListener("click", (e) => {
   if (d.done) {
     const t = S.tasks.find((x) => x.id === d.done);
     t.status = "waiting"; useLog("🙋", `Dice que ha hecho «${t.title}»`);
+    const full = boardAdd(t);
     save();
     render();
+    if (full) { bigDong(); return; }
     // Celebración pequeña ya, sin esperar al adulto
     chime("hi");
-    say("¡Muy bien! Ahora un adulto lo mira");
-    toast("¡Muy bien! Tu elefante aplaude 👏");
+    say("¡Muy bien! Un quesito más en tu tablero");
+    toast("¡Muy bien! +1 en tu tablero 🧀");
     return;
   }
   if (d.animal) { b.classList.add("hop"); setTimeout(() => b.classList.remove("hop"), 450); say(d.animal); chime("hi"); return; }
@@ -5664,9 +5677,7 @@ document.addEventListener("click", (e) => {
     t.got = helpQ(d.help); useLog("✅", `${t.title} · ${HELP[d.help] || d.help} · +${t.got} 🧀`);
     S.cheese += t.got;
     S.earned += t.got;
-    S.board = Math.min(S.boardSize, S.board + 1);
-    const full = S.board >= S.boardSize;
-    if (full) { S.board = 0; S.videoTickets = (S.videoTickets || 0) + 1; }
+    const full = boardAdd(t);
     save();
     adult = false;
     view = "hoy";
