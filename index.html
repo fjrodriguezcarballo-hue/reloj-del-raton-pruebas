@@ -134,8 +134,9 @@ body.no-anim .song-lines li, body.no-anim .song-dong { opacity: 1; }
 .xm-g.has { border-color: var(--ok); background: #e9f5ea; }
 .xm-ge { font-size: 38px; line-height: 1.1; }
 .xm-ok { position: absolute; top: 6px; right: 8px; color: var(--ok); font-size: 18px; }
-.xm-own { margin-top: 16px; display: flex; flex-direction: column; gap: 6px; font-weight: 700; }
-.xm-own input { flex: 1 1 180px; min-width: 0; font: inherit; padding: 12px; border-radius: 12px; border: 2px solid #ddd6c8; }
+.xm-own { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; font-weight: 700; padding: 12px; border-radius: var(--r); background: #f1f7ff; border: 2px solid #cfe0f5; }
+.xm-own .xm-h3 { margin: 0; }
+.xm-own input { flex: 1 1 200px; min-width: 0; font: inherit; font-size: 22px; padding: 14px; border-radius: 12px; border: 2px solid #b9cbe4; background: #fff; }
 .xletter { margin-top: 12px; padding: 22px 22px 16px; border-radius: var(--r); background: #fffdf6; border: 3px dashed #d9534f; font-size: 19px; line-height: 1.5; }
 .xletter p { margin: 0 0 8px; }
 .xl-g { font-family: var(--font-display); font-size: 26px; color: #b33a36; }
@@ -5422,9 +5423,10 @@ function renderNavidad() {
     body = `<h3 class="xm-h3">Mi lista (${x.items.length})</h3>
       <div class="xm-list">${mine || '<p class="small" style="margin:0">Toca los regalos de abajo para ponerlos en tu lista.</p>'}</div>
       <p class="small" style="margin:6px 0 0">Toca los ❤️ para decir cuánto lo quieres. ⬆️ lo sube en la lista.</p>
-      <h3 class="xm-h3">🎁 Elige regalos</h3>
+      <div class="xm-own"><label for="xOwn" class="xm-h3">✍️ Escribe un regalo</label><div class="row"><input id="xOwn" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="Tu regalo…"><button class="big-btn" data-xown>➕ Añadir</button></div></div>
+      <h3 class="xm-h3">🎁 O elige un dibujo</h3>
       <div class="xm-gal">${gal}</div>
-      <div class="xm-own"><label for="xOwn">✍️ Escribir otro regalo</label><div class="row"><input id="xOwn" maxlength="40" placeholder="Por ejemplo: un tractor rojo"><button class="big-btn" data-xown>Añadir</button></div></div>`;
+`;
   }
   return `${header()}
     <section class="card xmas" aria-labelledby="xmT">
@@ -5434,17 +5436,20 @@ function renderNavidad() {
       ${body}
     </section>`;
 }
-function xmAdd(e, t) {
+function xmAdd(e, t, typed) {
   const x = xmData();
   if (x.items.some((it) => it.t.toLowerCase() === t.toLowerCase())) { say(`${t} ya está en tu lista`, true); toast("Ya está en tu lista ✓"); return; }
   if (x.items.length >= XM_MAX) { say("Tu lista ya está llena. Quita uno para poner otro.", true); toast(`Máximo ${XM_MAX} regalos`); return; }
   x.items.push({ id: "x" + Date.now().toString(36) + Math.floor(Math.random() * 1000), e, t, h: 2 });
   useLog("🎄", `Pone en su lista de Navidad: ${t}`);
   save(); render(); chime("pop"); say(t, true);
+  if (typed) setTimeout(() => { const i = $("#xOwn"); if (i) i.focus(); }, 0);
 }
+// Escribir y pulsar Intro (o «Listo» en el teclado de la tablet) también lo añade
+document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target && e.target.id === "xOwn") { e.preventDefault(); xmClick({ xown: "" }); } });
 function xmClick(d) {
   if (d.xgift !== undefined) { const g = XM_GIFTS[+d.xgift]; if (g) xmAdd(g[0], g[1]); return true; }
-  if ("xown" in d) { const inp = $("#xOwn"), t = inp ? inp.value.trim().replace(/\s+/g, " ") : ""; if (!t) { say("Escribe el regalo primero", true); inp && inp.focus(); return true; } xmAdd("🎁", t.charAt(0).toUpperCase() + t.slice(1)); return true; }
+  if ("xown" in d) { const inp = $("#xOwn"), t = inp ? inp.value.trim().replace(/\s+/g, " ") : ""; if (!t) { say("Escribe el regalo primero", true); inp && inp.focus(); return true; } xmAdd("🎁", t.charAt(0).toUpperCase() + t.slice(1), true); return true; }
   if (d.xheart) { const it = xmData().items.find((i) => i.id === d.xheart); if (it) { it.h = it.h >= 3 ? 1 : it.h + 1; save(); render(); chime("hi"); say(["", "Lo quiero un poco", "Lo quiero bastante", "¡Lo quiero mucho!"][it.h], true); } return true; }
   if (d.xup) { const l = xmData().items, i = l.findIndex((it) => it.id === d.xup); if (i > 0) { [l[i - 1], l[i]] = [l[i], l[i - 1]]; save(); render(); } return true; }
   if (d.xdel) { const x = xmData(); if (XM.del === d.xdel) { const it = x.items.find((i) => i.id === d.xdel); x.items = x.items.filter((i) => i.id !== d.xdel); XM.del = null; save(); render(); if (it) say(`He quitado ${it.t}`, true); } else { XM.del = d.xdel; render(); say("¿Lo quito? Toca otra vez", true); setTimeout(() => { if (XM.del === d.xdel) { XM.del = null; if (view === "navidad") render(); } }, 3500); } return true; }
