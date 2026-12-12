@@ -762,9 +762,9 @@ const ARA_TASK = {
 };
 const PICTO_NAME = { "👕": "vestirse", "🥣": "desayunar", "🪥": "lavarse los dientes", "🎒": "colegio", "✏️": "deberes", "🗣️": "hablar", "🛁": "bañarse", "👟": "zapatillas", "🧸": "jugar", "📖": "leer", "💧": "beber agua", "💇": "peinarse", "🥦": "comer", "🚽": "ir al váter", "🛏️": "dormir", "🙋": "pedir", "🧼": "lavarse las manos", "🌳": "parque", "🍽️": "cenar", "🚗": "coche" };
 const taskPic = (p) => ARA_TASK[p] ? `<svg viewBox="0 0 100 100" class="tp" aria-hidden="true"><image href="${ARA_TASK[p]}" width="100" height="100"/></svg>` : esc(p || "⭐");
-const HELP = { solo: "Solo", aviso: "Con un aviso", palabra: "Con ayuda de palabra", fisica: "Con ayuda física" };
+const HELP = { solo: "Solo", palabra: "Con ayuda de palabra", fisica: "Con ayuda física" };
 // Quesitos por tarea según la ayuda que necesitó: 10 si la hace solo y menos cuanta más ayuda
-const HELP_Q = { solo: 10, aviso: 7, palabra: 4, fisica: 2 };
+const HELP_Q = { solo: 10, palabra: 4, fisica: 2 };
 const helpQ = (h) => HELP_Q[h] ?? HELP_Q.solo;
 // Un día normal: se añade una vez (también a datos antiguos) y el adulto puede quitar o cambiar lo que quiera
 const PIS_CRIT = "Va al baño, hace pis en el váter, tira de la cadena y se lava las manos.";
@@ -3030,7 +3030,7 @@ function renderAdult() {
       <label>Cuándo está «hecha» (igual para todos los adultos)<input id="tCrit" maxlength="120" placeholder="Se los pone él solo, con velcro"></label>
       <div><b>Qué días</b><div class="wd-chips" id="tDays">${WDAYS.map(([n, l, name]) => `<button type="button" class="wd" aria-pressed="true" data-d="${n}" aria-label="${name}">${l}</button>`).join("")}</div></div>
       <label class="switch">Imprescindible (se mantiene en los días tranquilos)<input type="checkbox" id="tEss"></label>
-      <p class="small" style="margin:0">🧀 Cada tarea da 10 quesitos si la hace solo, 7 con un aviso, 4 con ayuda de palabra y 2 con ayuda física.</p>
+      <p class="small" style="margin:0">🧀 Cada tarea da 10 quesitos si la hace solo, 4 con ayuda de palabra y 2 con ayuda física.</p>
       <button class="big-btn" type="submit">Añadir tarea</button></form>
       <h3 style="margin-top:12px">Todas las tareas</h3><p class="small" style="margin:0 0 6px">Pulsa «Activa» para apagarla o encenderla, y los días para elegir cuándo sale. Hoy es ${WDAYS.find(([n]) => n === new Date().getDay())[2]}.</p><div class="day-list">${S.tasks.map((t) => `<div class="day-item task-adm ${taskOnToday(t) ? "" : "off"}"><span class="time">${esc(t.time)}</span><div class="picto">${taskPic(t.p)}</div><div class="t">${esc(t.title)}<small>${KINDS[t.kind]} · hasta ${HELP_Q.solo} quesitos · ${esc(t.by)}${t.essential ? " · imprescindible" : ""}${!t.off && !taskOnToday(t) ? " · hoy no toca" : ""}</small>
         <div class="task-ctl"><button class="soft-btn t-on" aria-pressed="${!t.off}" data-toff="${t.id}">${t.off ? "⏸️ Apagada" : "✅ Activa"}</button><span class="wd-chips" role="group" aria-label="Días">${WDAYS.map(([n, l, name]) => `<button class="wd" aria-pressed="${!Array.isArray(t.days) || t.days.includes(n)}" data-tday="${t.id}:${n}" aria-label="${name}">${l}</button>`).join("")}</span><button class="soft-btn t-del" data-tdel="${t.id}">${TDEL_ASK === t.id ? "¿Seguro? Pulsa otra vez" : "🗑️"}</button></div></div></div>`).join("")}</div>`;
@@ -3055,12 +3055,12 @@ function renderAdult() {
     body = renderUso();
   } else if (adultTab === "progreso") {
     const rows = S.tasks.filter((t) => t.log && t.log.length).map((t) => {
-      const c = { solo: 0, aviso: 0, palabra: 0, fisica: 0 };
-      t.log.forEach((h) => c[h]++);
+      const c = { solo: 0, palabra: 0, fisica: 0 };
+      t.log.forEach((h) => { if (h in c) c[h]++; });
       const n = t.log.length;
-      return `<div class="bar-row"><span>${taskPic(t.p)} ${esc(t.title)}</span><div class="bar" role="img" aria-label="${c.solo} solo, ${c.aviso} con un aviso, ${c.palabra} con ayuda de palabra, ${c.fisica} con ayuda física"><i style="width:${(c.solo / n) * 100}%;background:#4e8f58"></i><i style="width:${(c.aviso / n) * 100}%;background:#9cc46a"></i><i style="width:${(c.palabra / n) * 100}%;background:#efc25a"></i><i style="width:${(c.fisica / n) * 100}%;background:#b8604a"></i></div></div>`;
+      return `<div class="bar-row"><span>${taskPic(t.p)} ${esc(t.title)}</span><div class="bar" role="img" aria-label="${c.solo} solo, ${c.palabra} con ayuda de palabra, ${c.fisica} con ayuda física"><i style="width:${(c.solo / n) * 100}%;background:#4e8f58"></i><i style="width:${(c.palabra / n) * 100}%;background:#efc25a"></i><i style="width:${(c.fisica / n) * 100}%;background:#b8604a"></i></div></div>`;
     }).join("");
-    body = `<h3>Ayuda que necesita en cada tarea</h3><div class="legend"><span><i style="background:#4e8f58"></i>Solo</span><span><i style="background:#9cc46a"></i>Con un aviso</span><span><i style="background:#efc25a"></i>Ayuda de palabra</span><span><i style="background:#b8604a"></i>Ayuda física</span></div><div class="bars">${rows || '<p class="small" style="margin:0">Todavía no hay datos. Saldrán aquí al confirmar tareas en «Hoy».</p>'}</div>
+    body = `<h3>Ayuda que necesita en cada tarea</h3><div class="legend"><span><i style="background:#4e8f58"></i>Solo</span><span><i style="background:#efc25a"></i>Ayuda de palabra</span><span><i style="background:#b8604a"></i>Ayuda física</span></div><div class="bars">${rows || '<p class="small" style="margin:0">Todavía no hay datos. Saldrán aquí al confirmar tareas en «Hoy».</p>'}</div>
       <h3>Cómo se ha sentido</h3><div class="day-list">${S.moods.length ? "" : '<p class="small" style="margin:0">Todavía no ha dicho cómo se siente (botón «¿Cómo estoy?»).</p>'}${S.moods.slice(-6).reverse().map((m) => `<div class="day-item"><span style="font-size:28px">${m.m}</span><div class="t">${esc(m.w)}<small>${esc(m.t)}</small></div></div>`).join("")}</div>
       <h3>Aprender (aciertos a la primera)</h3><div class="day-list">${[["🌍", "Idiomas", Object.values(S.lang.hits).reduce((a, b) => a + b, 0)], ["🗺️", "Geografía", S.study.geo.hits], ["🔢", "Mates", S.study.mates.hits]].map(([e, n, h]) => `<div class="day-item"><span style="font-size:26px">${e}</span><div class="t">${n}<small>${h} aciertos a la primera</small></div></div>`).join("")}</div>
       <p class="small">Ha pedido un descanso ${S.breaks} ${S.breaks === 1 ? "vez" : "veces"}. Pedir un descanso también es un logro.</p>`;
