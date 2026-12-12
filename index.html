@@ -893,9 +893,9 @@ function load() {
       if (!s.study) s.study = d.study;
       if (s.name === "Leo") s.name = ""; // nombre de ejemplo de versiones anteriores
       if (s.tourDone === undefined) s.tourDone = false;
-      if (!s.basicDay) addBasicDay(s);
-      // «Ir al cole» solo de lunes a viernes (se puede cambiar en Adultos › Tareas)
+      // «Ir al cole» solo de lunes a viernes (se puede cambiar en Adultos › Tareas); antes de añadir el día básico
       if (!s.coleDays) { s.tasks.forEach((t) => { if (/^ir al cole$/i.test(String(t.title).trim()) && !Array.isArray(t.days)) t.days = [1, 2, 3, 4, 5]; }); s.coleDays = 1; }
+      if (!s.basicDay) addBasicDay(s);
       if (!Array.isArray(s.videos)) { s.videos = d.videos; s.videoTickets = d.videoTickets; s.lastVideo = null; }
       return s;
     }
