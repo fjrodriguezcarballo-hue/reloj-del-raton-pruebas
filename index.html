@@ -113,6 +113,7 @@ body.no-anim .song-lines li, body.no-anim .song-dong { opacity: 1; }
 .qpic { width: min(230px, 62vw); padding: 0; }
 .qpic svg, .opt svg, .lcard svg { width: 100%; height: auto; display: block; }
 .opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.opt .cont-ico { font-size: 1.5em; line-height: 1; }
 .opt { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 96px; padding: 10px; border-radius: 22px; background: #fff; border: 3px solid var(--line); font-family: var(--font-display); font-size: clamp(20px, 3.4vw, 32px); line-height: 1.1; overflow-wrap: anywhere; }
 .opt.no { opacity: 0.3; }
 .opt.yes { border-color: var(--ok); background: #e2f0e3; }
@@ -3689,6 +3690,13 @@ const COUNTRIES = [
   ["Uruguay", "", "Montevideo", "América", "español", "", -1], ["Ecuador", "", "Quito", "América", "español", "", -1],
 ].map(([n, art, cap, cont, lang, flag, easy]) => ({ n, art, cap, cont, lang, flag, easy }));
 const CONTS = ["Europa", "Asia", "África", "América", "Oceanía", "Antártida"];
+// Continentes más fáciles: cada uno con su dibujo fijo para recordarlo y, hasta el nivel 3, solo 2 opciones
+// y solo países muy conocidos.
+const CONT_ICO = { Europa: "🏰", Asia: "🐼", África: "🦁", América: "🗽", Oceanía: "🦘", Antártida: "🐧" };
+function contOpts(ok) {
+  const others = shuffle(CONTS.filter((x) => x !== ok)).slice(0, GL >= 4 ? 3 : 1);
+  return shuffle([ok, ...others]).map((x) => ({ k: x, html: `<span class="cont-ico" aria-hidden="true">${CONT_ICO[x]}</span> ${esc(x)}`, label: x }));
+}
 const deN = (c) => c.art === "el" ? `del ${c.n}` : c.art ? `de ${c.art} ${c.n}` : `de ${c.n}`;
 const enN = (c) => c.art ? `en ${c.art} ${c.n}` : `en ${c.n}`;
 const geoPool = () => COUNTRIES.filter((c) => GL >= 5 || (GL >= 3 ? c.easy >= 0 : c.easy === 1));
@@ -3741,13 +3749,13 @@ const FACTS2 = [
 ];
 const GEO = {
   capital() { const c = pick(geoPool()); return { ask: `¿Cuál es la capital ${deN(c)}?`, pic: c.flag ? flagSvg(c.flag) : `<div class="emoji-pic">🏛️</div>`, opts: textOpts(c.cap, COUNTRIES.map((x) => x.cap)), ok: c.cap, fact: `${c.cap} es la capital ${deN(c)}.` }; },
-  continente() { const c = pick(geoPool().filter((x) => x.cont)); return { ask: `¿En qué continente está ${c.art ? c.art + " " : ""}${c.n}?`, pic: c.flag ? flagSvg(c.flag) : `<div class="emoji-pic">🌍</div>`, opts: textOpts(c.cont, CONTS), ok: c.cont, fact: `${c.art ? (c.art === "el" ? "El" : "Los") + " " : ""}${c.n} ${c.art === "los" ? "están" : "está"} en ${c.cont}.` }; },
+  continente() { const c = pick(geoPool().filter((x) => x.cont && (GL >= 4 || x.easy === 1))); return { ask: `¿En qué continente está ${c.art ? c.art + " " : ""}${c.n}?`, pic: c.flag ? flagSvg(c.flag) : `<div class="emoji-pic">🌍</div>`, opts: contOpts(c.cont), ok: c.cont, fact: `${c.art ? (c.art === "el" ? "El" : "Los") + " " : ""}${c.n} ${c.art === "los" ? "están" : "está"} en ${c.cont}.` }; },
   bandera() { const pool = COUNTRIES.filter((x) => x.flag), c = pick(pool.filter((x) => GL >= 5 || (GL >= 3 ? x.easy >= 0 : x.easy === 1))); return { ask: "¿De qué país es esta bandera?", pic: flagSvg(c.flag), opts: textOpts(c.n, pool.map((x) => x.n)), ok: c.n, fact: `Es la bandera ${deN(c)}.` }; },
   idioma() { const c = pick(geoPool().filter((x) => x.lang)); return { ask: `¿Qué idioma se habla ${enN(c)}?`, pic: c.flag ? flagSvg(c.flag) : `<div class="emoji-pic">🗣️</div>`, opts: textOpts(c.lang, COUNTRIES.map((x) => x.lang)), ok: c.lang, fact: `${enN(c).replace(/^en/, "En")} se habla ${c.lang}.`, link: LANG_LINK[c.lang] }; },
   animales() {
     if (Math.random() < 0.2) return { ask: "¿En qué dos continentes viven elefantes en libertad?", pic: `<div class="qpic">${SVG.elephant("happy")}</div>`, opts: shuffle(["África y Asia", "Europa y Oceanía", "América y la Antártida"]).map((x) => ({ k: x, html: esc(x), label: x })), ok: "África y Asia", fact: "Los elefantes viven en África y en Asia. ¡Los de África tienen las orejas más grandes!" };
     const [e, who, cont] = pick(WILD);
-    return { ask: `¿En qué continente viven ${who} en libertad?`, pic: `<div class="emoji-pic">${e}</div>`, opts: textOpts(cont, CONTS), ok: cont, fact: `${who[0].toUpperCase() + who.slice(1)} viven en ${cont}.` };
+    return { ask: `¿En qué continente viven ${who} en libertad?`, pic: `<div class="emoji-pic">${e}</div>`, opts: contOpts(cont), ok: cont, fact: `${who[0].toUpperCase() + who.slice(1)} viven en ${cont}.` };
   },
   pais() { const c = pick(geoPool()); return { ask: `¿De qué país es capital ${c.cap}?`, pic: `<div class="emoji-pic">🏙️</div>`, opts: textOpts(c.n, geoPool().map((x) => x.n)), ok: c.n, fact: `${c.cap} es la capital ${deN(c)}.` }; },
   curiosidades() { if (GL >= 4 && Math.random() < 0.6) { const [q, ok, bad, e, fact] = pick(FACTS2); return { ask: q, pic: `<div class="emoji-pic">${e}</div>`, opts: shuffle([ok, ...bad]).map((x) => ({ k: x, html: esc(x), label: x })), ok, fact }; }
