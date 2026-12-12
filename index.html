@@ -368,7 +368,7 @@ body:not(.no-anim) .mysong-lines li.recording .voz-btn.on { animation: vozPulse 
 .sl-dots { display: flex; justify-content: center; gap: 10px; font-size: 34px; }
 .sl-dot { opacity: 0.45; } .sl-dot.on { opacity: 1; }
 .song-pick { margin-top: 14px; }
-.vm-open { background: linear-gradient(135deg, #e9792b, #d6457a); }
+.vm-open { background: linear-gradient(135deg, #e9792b, #d6457a); } .vm-open.locked { opacity: 0.75; }
 .vm-stage { position: relative; width: 100%; max-width: 960px; margin: 6px auto 0; }
 .vm-stage canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 16px; box-shadow: 0 4px 14px rgba(0,0,0,.18); touch-action: none; background: #f3dcb0; }
 .vm-prog { height: 8px; background: #eef2f5; border-radius: 4px; overflow: hidden; max-width: 960px; margin: 8px auto; } .vm-prog i { display: block; height: 100%; width: 0; background: #e9792b; }
@@ -4819,7 +4819,7 @@ function songUse() { if (!songNeed()) return true; if (!songOk()) { render(); re
 function songLock() {
   const n = songNeed(), t = songTok(), falta = n - t;
   const dots = Array.from({ length: n }, (_, i) => `<span class="sl-dot ${i < t ? "on" : ""}">${i < t ? "✅" : "🎯"}</span>`).join("");
-  const txt = `Para hacer una canción, haz ${falta === 1 ? "1 ejercicio más" : falta + " ejercicios"} en Aprender.`;
+  const txt = `Para hacer una canción o un vídeo, haz ${falta === 1 ? "1 ejercicio más" : falta + " ejercicios"} en Aprender.`;
   return `<div class="song-lock" role="status" ${sayA(txt)}><div class="sl-dots" aria-hidden="true">${dots}</div><p class="lead">🔒 ${txt}</p><small>Una ronda, una historia o 5 aciertos en una materia.</small><div class="row" style="justify-content:center;margin-top:8px"><button class="big-btn" data-view="aprender">🎯 Ir a Aprender</button></div></div>`;
 }
 // =================== Música de la canción ===================
@@ -4920,7 +4920,7 @@ function renderCancion() {
       <div class="row" style="justify-content:space-between"><h2 id="soT" ${sayA("Mi canción del reloj. Inventa tu canción.")}>🎬 Mi canción del reloj</h2>
         <div class="row"><button class="soft-btn" aria-pressed="${g.lang === "en"}" data-song="lang:en">🇬🇧 English</button><button class="soft-btn" aria-pressed="${g.lang === "es"}" data-song="lang:es">🇪🇸 Español</button></div></div>
       ${stage}
-      ${!SONG.playing && !songOk() ? `${songLock()}<div class="row" style="justify-content:center;margin:10px 0"><button class="soft-btn" data-songsave>💾 Guardar</button></div>` : `<div class="row" style="justify-content:center;margin:10px 0">
+      ${!SONG.playing && !songOk() ? `${songLock()}<div class="row" style="justify-content:center;margin:10px 0"><button class="big-btn vm-open locked" data-vmopen>🎥 Hacer un vídeo 🔒</button><button class="soft-btn" data-songsave>💾 Guardar</button></div>` : `<div class="row" style="justify-content:center;margin:10px 0">
         <button class="big-btn" data-songgo>${SONG.playing ? "⏹ Parar" : "▶ ¡Cantar mi canción!"}</button>
         <button class="soft-btn" data-songrand>🎲 Sorpresa</button>
         <button class="soft-btn" data-songsave>💾 Guardar</button>
@@ -5543,7 +5543,7 @@ document.addEventListener("click", (e) => {
   if ("vozplay" in d) { songStop(); vozPlay(d.vozplay); return; }
   if ("vozdel" in d) { if (VOZ_ASK === d.vozdel) { VOZ_ASK = null; vozDel(d.vozdel).then(render); } else { VOZ_ASK = d.vozdel; render(); } return; }
   if ("vozclear" in d) { if (VOZ_ASK === "*") { VOZ_ASK = null; vozDel(null).then(() => { toast("Grabaciones borradas."); render(); }); } else { VOZ_ASK = "*"; render(); } return; }
-  if ("vmopen" in d) { if (!songUse()) return; songStop(); vozRecStop(); vmOpen(); render(); window.scrollTo(0, 0); say("Mi vídeo. Elige animales y muévelos con el dedo."); return; }
+  if ("vmopen" in d) { if (!songOk()) { const f = songNeed() - songTok(); toast(`🔒 Para hacer un vídeo, haz ${f === 1 ? "1 ejercicio más" : f + " ejercicios"} en Aprender`); say(`Para hacer un vídeo, haz ${f === 1 ? "un ejercicio más" : f + " ejercicios"} en Aprender.`, true); return; } if (!songUse()) return; songStop(); vozRecStop(); vmOpen(); render(); window.scrollTo(0, 0); say("Mi vídeo. Elige animales y muévelos con el dedo."); return; }
   if ("songgo" in d) { vozRecStop(); if (SONG.playing) { songStop(); render(); } else if (songUse()) songPlay(songDraft()); return; }
   if ("songrand" in d) { if (!songUse()) return; const g = songDraft(); g.who = pick(SONG_WHO).k; g.act = pick(SONG_ACT).k; g.end = pick(SONG_END).k; g.n = 1 + Math.floor(Math.random() * 12); save(); songPlay(g); return; }
   if ("songsave" in d) {
