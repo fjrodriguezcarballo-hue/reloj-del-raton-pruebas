@@ -368,6 +368,22 @@ body:not(.no-anim) .mysong-lines li.recording .voz-btn.on { animation: vozPulse 
 .sl-dots { display: flex; justify-content: center; gap: 10px; font-size: 34px; }
 .sl-dot { opacity: 0.45; } .sl-dot.on { opacity: 1; }
 .song-pick { margin-top: 14px; }
+.vm-open { background: linear-gradient(135deg, #e9792b, #d6457a); }
+.vm-stage { position: relative; width: 100%; max-width: 960px; margin: 6px auto 0; }
+.vm-stage canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 16px; box-shadow: 0 4px 14px rgba(0,0,0,.18); touch-action: none; background: #f3dcb0; }
+.vm-prog { height: 8px; background: #eef2f5; border-radius: 4px; overflow: hidden; max-width: 960px; margin: 8px auto; } .vm-prog i { display: block; height: 100%; width: 0; background: #e9792b; }
+.vm-main { justify-content: center; gap: 10px; flex-wrap: wrap; align-items: center; }
+.vm-rec { background: #e0393e; } .vm-say { font-weight: 800; color: #b3222e; }
+.vm-tools { justify-content: center; gap: 6px; flex-wrap: wrap; align-items: center; min-height: 48px; margin-top: 6px; }
+.vm-selname { font-weight: 800; padding: 0 6px; }
+.vm-hint { margin: 0; }
+.vm-song { text-align: center; margin: 0; }
+.vm-gal { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; max-height: 330px; overflow: auto; padding: 2px; }
+.vm-g { height: 72px; border-radius: 14px; border: 2px solid var(--line); background: #fff; display: flex; align-items: center; justify-content: center; padding: 4px; font-size: 34px; }
+.vm-gi { display: block; width: 62px; height: 58px; font-size: 40px; line-height: 58px; text-align: center; } .vm-gi svg { width: 100%; height: 100%; display: block; }
+.vm-thumb { width: 44px; height: 40px; flex: none; } .vm-thumb svg { width: 100%; height: 100%; }
+.vm-dl { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 10px 0; } .vm-dl a { text-decoration: none; }
+@media (max-width: 600px) { .vm-gal { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); } .vm-g { height: 60px; } .vm-gi { width: 52px; height: 48px; line-height: 48px; } }
 .song-pick h3 { margin: 0 0 6px; font-size: 18px; }
 .song-opts { display: flex; flex-wrap: wrap; gap: 8px; }
 .song-opts .soft-btn[aria-pressed="true"] { background: #eef6ea; outline: 3px solid var(--grass); }
@@ -3156,7 +3172,7 @@ function useWhere() {
     return ["🎯 Aprender (eligiendo)", ""];
   }
   const nt = view === "hoy" && nowTask();
-  return ({ hoy: ["🕰️ Hoy", nt ? `tarea de ahora: ${nt.title}` : ""], cancion: ["🎬 Canción", SONG.playing ? "cantando su canción" : songOk() ? "inventando su canción" : "con el candado (le faltaban ejercicios)"], granja: ["🌾 Mi granja", ""], idiomas: ["🌍 Idiomas", LANGS[S.lang.cur] ? LANGS[S.lang.cur].name : ""], geo: ["🗺️ Geografía", ""], mates: ["🔢 Mates", ""], premios: ["🎁 Mis premios", ""] })[view] || [view, ""];
+  return ({ hoy: ["🕰️ Hoy", nt ? `tarea de ahora: ${nt.title}` : ""], cancion: VM && VM.open ? ["🎥 Mi vídeo", VM.mode === "rec" || VM.mode === "count" ? "grabando movimientos" : VM.mode === "play" ? "viendo su vídeo" : VM.mode === "export" ? "haciendo el vídeo para la tablet" : "preparando su vídeo"] : ["🎬 Canción", SONG.playing ? "cantando su canción" : songOk() ? "inventando su canción" : "con el candado (le faltaban ejercicios)"], granja: ["🌾 Mi granja", ""], idiomas: ["🌍 Idiomas", LANGS[S.lang.cur] ? LANGS[S.lang.cur].name : ""], geo: ["🗺️ Geografía", ""], mates: ["🔢 Mates", ""], premios: ["🎁 Mis premios", ""] })[view] || [view, ""];
 }
 function useTick(force) {
   const now = Date.now(), dt = Math.min(now - useLastTick, USE_TICK * 3);
@@ -3206,11 +3222,12 @@ function render() {
   if (!adult && view !== "hoy" && !secOn(view)) view = "hoy";
   for (const b of document.querySelectorAll("#nav [data-view]")) b.hidden = !navShown(b.dataset.view);
   const app = $("#app");
-  app.innerHTML = (!adult && inAprender(view) ? '<div class="back-ap"><button class="soft-btn" data-view="aprender">← Aprender</button></div>' : "") + (adult ? renderAdult() : view === "granja" ? renderGranja() : view === "idiomas" ? renderIdiomas() : view === "aprender" ? renderAprender() : view === "cancion" ? renderCancion() : view === "geo" || view === "mates" ? renderStudy(view) : view === "premios" ? renderPremios() : renderHoy());
+  app.innerHTML = (!adult && inAprender(view) ? '<div class="back-ap"><button class="soft-btn" data-view="aprender">← Aprender</button></div>' : "") + (adult ? renderAdult() : view === "granja" ? renderGranja() : view === "idiomas" ? renderIdiomas() : view === "aprender" ? renderAprender() : view === "cancion" ? (VM && VM.open ? renderVideo() : renderCancion()) : view === "geo" || view === "mates" ? renderStudy(view) : view === "premios" ? renderPremios() : renderHoy());
   const navView = inAprender(view) ? "aprender" : view;
   for (const b of document.querySelectorAll("#nav [data-view]")) b.setAttribute("aria-current", !adult && b.dataset.view === navView ? "page" : "false");
   cancelAnimationFrame(farmRAF);
   if (!adult && view === "granja") { if (use3d()) start3d(); else startFarm(); }
+  if (!adult && view === "cancion" && VM && VM.open) vmStart(); else if (VM && VM.mode !== "edit") { vmStop(); VM.mode = "edit"; }
   if (!adult && view === "aprender") roundPaint();
   // Al cambiar la tarea de ahora, la voz la lee sola (si está activado)
   const n = nowTask();
@@ -4908,12 +4925,374 @@ function renderCancion() {
         <button class="soft-btn" data-songrand>🎲 Sorpresa</button>
         <button class="soft-btn" data-songsave>💾 Guardar</button>
       </div>
+      <div class="row" style="justify-content:center;margin:0 0 10px"><button class="big-btn vm-open" data-vmopen>🎥 ¡Hacer un vídeo con mi canción!</button></div>
       ${pick4("1. ¿Quién?", "who", SONG_WHO, (x) => x.es)}
       ${pick4("2. ¿Qué hizo?", "act", SONG_ACT, (x) => x.es)}
       <div class="song-pick"><h3>3. ¿Qué hora dio el reloj?</h3><div class="song-opts">${Array.from({ length: 12 }, (_, i) => i + 1).map((n) => `<button class="soft-btn song-num" aria-pressed="${g.n === n}" data-song="n:${n}">${n}</button>`).join("")}</div></div>
       ${pick4("4. ¿Y al final?", "end", SONG_END, (x) => x.es)}`}
       ${saved ? `<h3 style="margin:16px 0 6px">🎵 Mis canciones</h3><div class="day-list">${saved}</div>` : ""}
     </section>`;
+}
+
+// =================== 🎥 Mi vídeo (estudio de animación de su canción) ===================
+// Una versión mejorada de «Mi canción del reloj»: elige animales de la galería, los pone en el escenario y, mientras
+// suena SU canción (música de Hickory, su letra y su voz si la grabó), los mueve con el dedo (varios a la vez).
+// Cada movimiento queda grabado; se pueden grabar animales uno detrás de otro, verlo entero y descargarlo como vídeo.
+// Todo se queda en este aparato (S.vids y S.vidCur). Nada se sube a ningún sitio.
+const VM_W = 960, VM_H = 540, VM_E = 0.32, VM_INTRO = 12, VM_SAMPLE = 0.08;
+const VM_BGS = [["casa", "🏠", "Casa"], ["granja", "🌾", "Granja"], ["noche", "🌙", "Noche"], ["cielo", "🌈", "Cielo"], ["teatro", "🎭", "Teatro"]];
+const VM_STICK = ["🧀", "⭐", "🎈", "💥", "🔔", "❤️", "🌈", "🌙", "☀️", "🎵", "🍎", "🌸", "🚜", "🎩"];
+const vmDur = () => (VM_INTRO + 48 + 6) * VM_E; // entrada + canción + un poquito de final
+let VM = null;
+const VM_IMG = {};
+function vmImg(k) {
+  if (VM_IMG[k]) return VM_IMG[k];
+  let svg = k === "clock" ? clockSvg(true, new Date(2026, 0, 1, (VM && VM.p && VM.p.g ? VM.p.g.n : 1) % 12 || 12, 0)).replace('<g class="mouse-sing"', '<g class="mouse-sing" display="none"') : animalPic(k);
+  const vb = (svg.match(/viewBox="([^"]+)"/) || [0, "0 0 100 100"])[1].split(/\s+/).map(Number);
+  const ar = vb[2] / vb[3] || 1, h = 400, w = Math.round(h * ar);
+  svg = svg.replace("<svg", `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"`);
+  const img = new Image();
+  img.ar = ar;
+  img.onload = () => { if (VM && VM.mode === "edit") vmDraw(); };
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  return (VM_IMG[k] = img);
+}
+const vmNew = (g) => ({ g: { ...g }, bg: "casa", cap: true, a: [
+  { id: "a1", k: "clock", x: 330, y: 290, s: 440, f: false, tr: [] },
+  { id: "a2", k: g.who, x: 640, y: 440, s: 150, f: false, tr: [] },
+] });
+function vmOpen() {
+  const p = S.vidCur && S.vidCur.g ? S.vidCur : vmNew(songDraft());
+  VM = { p, sel: null, mode: "edit", t: 0, drag: new Map(), undo: [], dir: {}, voz: {}, dl: null, open: true };
+  S.vidCur = p;
+  Object.keys(VM_IMG).forEach((k) => { if (k === "clock") delete VM_IMG[k]; });
+  vmLoadVoices();
+  useLog("🎥", "Ha abierto el estudio de vídeo");
+}
+function vmClose() { vmStop(); if (VM) VM.open = false; save(); }
+const vmLines = () => songLines(VM.p.g);
+// Su voz grabada en la canción también sale en el vídeo (se prepara al abrir)
+function vmLoadVoices() {
+  try {
+    const a = vmAudio(); if (!a || !vozCan()) return;
+    vmLines().forEach((l, i) => {
+      const url = VOZ.get(vozKey(VM.p.g.lang, l)); if (!url) return;
+      fetch(url).then((r) => r.arrayBuffer()).then((b) => a.decodeAudioData(b)).then((buf) => { if (VM) VM.voz[i] = buf; }).catch(() => {});
+    });
+  } catch {}
+}
+function vmAudio() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); return ac; } catch { return null; } }
+// ---------- Tiempo y posiciones ----------
+function vmPos(a, t) {
+  const tr = a.tr;
+  if (!tr || !tr.length) return [a.x, a.y];
+  if (t <= tr[0][0]) return [tr[0][1], tr[0][2]];
+  const n = tr.length - 1;
+  if (t >= tr[n][0]) return [tr[n][1], tr[n][2]];
+  let lo = 0, hi = n;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tr[m][0] <= t) lo = m; else hi = m; }
+  const A = tr[lo], B = tr[hi], k = (t - A[0]) / Math.max(0.001, B[0] - A[0]);
+  return [A[1] + (B[1] - A[1]) * k, A[2] + (B[2] - A[2]) * k];
+}
+const vmSongPos = (t) => (t - VM_INTRO * VM_E) / VM_E; // en corcheas desde que empieza la letra
+function vmLineAt(t) { const p = vmSongPos(t); return HD_LINES.findIndex(([a, b]) => p >= a && p < b); }
+const vmDong = (t) => { const p = vmSongPos(t); return p >= 24 && p < 30; };
+// ---------- Dibujo ----------
+function vmBg(c, bg) {
+  const g = (y0, y1, a, b) => { const x = c.createLinearGradient(0, y0, 0, y1); x.addColorStop(0, a); x.addColorStop(1, b); return x; };
+  const circle = (x, y, r, col) => { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+  const cloud = (x, y, s) => { [[0, 0, 30], [32, -10, 36], [66, 0, 28], [30, 12, 30]].forEach(([dx, dy, r]) => circle(x + dx * s, y + dy * s, r * s, "rgba(255,255,255,.95)")); };
+  if (bg === "noche") {
+    c.fillStyle = g(0, VM_H, "#1b2a5a", "#3d3f7a"); c.fillRect(0, 0, VM_W, VM_H);
+    for (let i = 0; i < 60; i++) circle((i * 137) % VM_W, (i * 71) % 330, i % 5 ? 1.6 : 2.8, "#fff8d0");
+    circle(800, 90, 46, "#fff4c2"); circle(822, 78, 40, "#24326a");
+    c.fillStyle = "#26304f"; c.beginPath(); c.ellipse(240, 560, 420, 130, 0, 0, 7); c.ellipse(760, 580, 460, 150, 0, 0, 7); c.fill();
+  } else if (bg === "granja") {
+    c.fillStyle = g(0, 380, "#8fd3f4", "#dff3ff"); c.fillRect(0, 0, VM_W, VM_H);
+    circle(860, 80, 44, "#ffd85a"); cloud(120, 80, 1); cloud(560, 60, 0.8);
+    c.fillStyle = "#9ccf6b"; c.beginPath(); c.ellipse(260, 520, 520, 180, 0, 0, 7); c.fill();
+    c.fillStyle = "#7dbb52"; c.beginPath(); c.ellipse(780, 540, 480, 170, 0, 0, 7); c.fill();
+    c.fillStyle = "#c2453a"; c.fillRect(40, 250, 150, 120); c.fillStyle = "#8f2f27"; c.beginPath(); c.moveTo(25, 255); c.lineTo(115, 190); c.lineTo(205, 255); c.fill();
+    c.fillStyle = "#fff"; c.fillRect(95, 300, 40, 70);
+    c.strokeStyle = "#c8a070"; c.lineWidth = 8; for (let x = 230; x < VM_W; x += 60) { c.beginPath(); c.moveTo(x, 360); c.lineTo(x, 410); c.stroke(); }
+    c.beginPath(); c.moveTo(220, 375); c.lineTo(VM_W, 375); c.moveTo(220, 397); c.lineTo(VM_W, 397); c.stroke();
+  } else if (bg === "cielo") {
+    c.fillStyle = g(0, VM_H, "#7cc6f2", "#e9f7ff"); c.fillRect(0, 0, VM_W, VM_H);
+    ["#e74c3c", "#f39c12", "#f1c40f", "#2ecc71", "#3498db", "#8e44ad"].forEach((col, i) => { c.strokeStyle = col; c.lineWidth = 16; c.globalAlpha = 0.55; c.beginPath(); c.arc(480, 620, 470 - i * 16, Math.PI, 0); c.stroke(); });
+    c.globalAlpha = 1; cloud(70, 120, 1.2); cloud(700, 90, 1); cloud(380, 230, 0.8); cloud(780, 420, 1.3); cloud(60, 450, 1.1);
+  } else if (bg === "teatro") {
+    c.fillStyle = "#2a1838"; c.fillRect(0, 0, VM_W, VM_H);
+    c.fillStyle = "rgba(255,240,180,.18)"; c.beginPath(); c.ellipse(480, 470, 330, 60, 0, 0, 7); c.fill();
+    c.fillStyle = g(400, VM_H, "#9a6a3c", "#6b4424"); c.fillRect(0, 430, VM_W, 110);
+    [[0, 1], [VM_W, -1]].forEach(([x0, d]) => { c.fillStyle = "#b3222e"; c.beginPath(); c.moveTo(x0, 0); c.lineTo(x0 + d * 170, 0); c.quadraticCurveTo(x0 + d * 90, 250, x0 + d * 130, 450); c.lineTo(x0, 450); c.fill(); });
+    c.fillStyle = "#8f1b25"; c.fillRect(0, 0, VM_W, 50); c.fillStyle = "#e9b949"; c.fillRect(0, 46, VM_W, 6);
+  } else {
+    c.fillStyle = g(0, 400, "#fbecd0", "#f3dcb0"); c.fillRect(0, 0, VM_W, VM_H);
+    c.fillStyle = "rgba(220,170,110,.18)"; for (let x = 0; x < VM_W; x += 48) c.fillRect(x, 0, 18, 400);
+    c.fillStyle = "#cfe9f7"; c.fillRect(690, 70, 180, 140); c.strokeStyle = "#a9773f"; c.lineWidth = 10; c.strokeRect(690, 70, 180, 140); c.beginPath(); c.moveTo(780, 70); c.lineTo(780, 210); c.moveTo(690, 140); c.lineTo(870, 140); c.stroke();
+    cloud(705, 110, 0.4);
+    c.fillStyle = g(400, VM_H, "#c98e5a", "#a86f42"); c.fillRect(0, 400, VM_W, 140);
+    c.strokeStyle = "rgba(90,55,25,.25)"; c.lineWidth = 2; for (let y = 425; y < VM_H; y += 28) { c.beginPath(); c.moveTo(0, y); c.lineTo(VM_W, y); c.stroke(); }
+    c.fillStyle = "rgba(200,70,70,.5)"; c.beginPath(); c.ellipse(560, 480, 230, 38, 0, 0, 7); c.fill();
+  }
+}
+function vmSize(a) { if (/^st:/.test(a.k)) return [a.s, a.s]; const img = vmImg(a.k); return [a.s * (img.ar || 1), a.s]; }
+function vmDraw(cv, tt) {
+  cv = cv || document.getElementById("vmCanvas");
+  if (!cv || !VM) return;
+  const c = cv.getContext("2d"), t = tt == null ? VM.t : tt, live = VM.mode !== "edit";
+  c.save(); c.clearRect(0, 0, VM_W, VM_H);
+  vmBg(c, VM.p.bg);
+  const dong = live && vmDong(t);
+  for (const a of VM.p.a) {
+    const dr = [...VM.drag.values()].find((d) => d.id === a.id && VM.mode === "rec");
+    const [x, y] = dr ? [dr.x, dr.y] : vmPos(a, t);
+    const [px] = dr ? [dr.px ?? x] : vmPos(a, t - 0.1);
+    if (live && Math.abs(x - px) > 1.5) VM.dir[a.id] = x < px;
+    const moving = live && (dr ? dr.moving : Math.abs(x - vmPos(a, t - 0.1)[0]) + Math.abs(y - vmPos(a, t - 0.1)[1]) > 3);
+    const hop = moving && !reducedAnim() ? -Math.abs(Math.sin(t * 12)) * a.s * 0.06 : 0;
+    const flip = a.f !== !!(live && VM.dir[a.id]);
+    const [w, h] = vmSize(a);
+    c.save(); c.translate(x, y + hop);
+    if (a.k === "clock" && dong && !reducedAnim()) c.rotate(Math.sin(t * 40) * 0.03);
+    if (flip) c.scale(-1, 1);
+    if (/^st:/.test(a.k)) { c.font = `${Math.round(h * 0.9)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(a.k.slice(3), 0, 0); }
+    else { const img = vmImg(a.k); if (img.complete && img.naturalWidth) c.drawImage(img, -w / 2, -h / 2, w, h); }
+    c.restore();
+    if (!live && VM.sel === a.id) { c.save(); c.setLineDash([10, 8]); c.strokeStyle = "#e9792b"; c.lineWidth = 4; c.strokeRect(x - w / 2 - 6, y - h / 2 - 6, w + 12, h + 12); c.restore(); }
+    if (!live && a.tr && a.tr.length > 1) { c.save(); c.strokeStyle = "rgba(233,121,43,.35)"; c.lineWidth = 4; c.setLineDash([2, 10]); c.lineCap = "round"; c.beginPath(); a.tr.forEach(([, tx, ty], i) => i ? c.lineTo(tx, ty) : c.moveTo(tx, ty)); c.stroke(); c.restore(); }
+  }
+  if (dong) { c.save(); c.font = 'bold 84px "Baloo 2", system-ui, sans-serif'; c.textAlign = "center"; c.lineWidth = 10; c.strokeStyle = "#fff"; c.fillStyle = "#e9792b"; const s = 1 + Math.abs(Math.sin(t * 6)) * (reducedAnim() ? 0 : 0.12); c.translate(VM_W / 2, 110); c.scale(s, s); c.strokeText("¡DONG!", 0, 0); c.fillText("¡DONG!", 0, 0); c.restore(); }
+  if (VM.p.cap && live) {
+    const i = vmLineAt(t);
+    if (i >= 0) { const txt = vmLines()[i]; c.save(); c.font = 'bold 36px "Baloo 2", system-ui, sans-serif'; const w = Math.min(VM_W - 40, c.measureText(txt).width + 48); c.fillStyle = "rgba(20,30,45,.72)"; c.beginPath(); c.roundRect ? c.roundRect((VM_W - w) / 2, VM_H - 74, w, 56, 18) : c.rect((VM_W - w) / 2, VM_H - 74, w, 56); c.fill(); c.fillStyle = "#fff"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(txt, VM_W / 2, VM_H - 45, VM_W - 60); c.restore(); }
+  }
+  if (VM.mode === "count") { const n = 3 - Math.floor((performance.now() - VM.c0) / 800); c.save(); c.fillStyle = "rgba(0,0,0,.35)"; c.fillRect(0, 0, VM_W, VM_H); c.font = 'bold 180px "Baloo 2", system-ui, sans-serif'; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#fff"; c.fillText(String(Math.max(1, n)), VM_W / 2, VM_H / 2); c.font = 'bold 34px "Baloo 2", system-ui, sans-serif'; c.fillText("¡Prepara el dedo!", VM_W / 2, VM_H / 2 + 120); c.restore(); }
+  if (VM.mode === "rec") { c.save(); c.fillStyle = "#e0393e"; c.beginPath(); c.arc(36, 36, 14, 0, 7); c.fill(); c.font = 'bold 26px system-ui, sans-serif'; c.fillStyle = "#fff"; c.strokeStyle = "rgba(0,0,0,.5)"; c.lineWidth = 4; c.strokeText("GRABANDO", 60, 45); c.fillText("GRABANDO", 60, 45); c.restore(); }
+  c.restore();
+  const bar = document.querySelector(".vm-prog i"); if (bar) bar.style.width = `${Math.min(100, (t / vmDur()) * 100)}%`;
+}
+const reducedAnim = () => !animOn();
+// ---------- Música y voz ----------
+function vmMusicStart() {
+  const a = vmAudio(); if (!a) return null;
+  const out = a.createGain(); out.gain.value = 1; out.connect(a.destination);
+  const t0 = a.currentTime + 0.15, L = vmLines();
+  const play = (from, to, at) => {
+    let pos = 0;
+    for (const [fq, len] of HD_MEL) { if (pos >= from && pos < to && fq) { const st = at + (pos - from) * VM_E, d = Math.max(0.35, len * VM_E * 1.3); mNote(a, out, fq * 2, st, d, 0.07, "triangle"); mNote(a, out, fq * 4, st, d * 0.5, 0.012, "sine"); } pos += len; }
+    HD_BASS.forEach((fq, i) => { const p = i * 3; if (fq && p >= from && p < to) mNote(a, out, fq, at + (p - from) * VM_E, 3 * VM_E * 0.95, 0.04, "sine"); });
+  };
+  play(36, 48, t0);
+  const s0 = t0 + VM_INTRO * VM_E;
+  play(0, 48, s0);
+  // Campanadas: tantas como la hora de su canción, justo antes de «El reloj dio…»
+  const n = VM.p.g.n, gap = n > 6 ? 0.2 : 0.3;
+  for (let b = 0; b < n; b++) { const at = s0 + 23 * VM_E - 0.2 + b * gap * 0.6; [[1, 1, 2.2], [2, 0.5, 1.5], [2.4, 0.35, 1.2], [3, 0.25, 1]].forEach(([k, v, d]) => mNote(a, out, 196 * k, at, d, 0.09 * v, "sine")); }
+  // Su voz grabada (si la hay) en cada frase; si no, la voz del aparato (solo se oye aquí, no sale en el vídeo descargado)
+  L.forEach((l, i) => {
+    const at = s0 + HD_LINES[i][0] * VM_E + (i === 0 ? 0 : 0.05);
+    if (VM.voz[i]) { const src = a.createBufferSource(); src.buffer = VM.voz[i]; const g = a.createGain(); g.gain.value = 1.4; src.connect(g).connect(out); src.start(at); }
+    else if (S.settings.voice && VM.mode !== "export") VM.timers.push(setTimeout(() => { try { const u = new SpeechSynthesisUtterance(l.replace(/[¡!]/g, "")); const v = VM.p.g.lang === "en" ? langVoice("en") : bestVoice(); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = VM.p.g.lang === "en" ? "en-GB" : "es-ES"; u.rate = 0.95; u.pitch = 1.15; speechSynthesis.speak(u); } catch {} }, Math.max(0, (at - a.currentTime) * 1000)));
+  });
+  return { a, out, t0 };
+}
+function vmStop() {
+  if (!VM) return;
+  (VM.timers || []).forEach(clearTimeout); VM.timers = [];
+  if (VM.raf) cancelAnimationFrame(VM.raf); VM.raf = 0;
+  if (VM.m) { const o = VM.m.out; try { o.gain.setTargetAtTime(0, o.context.currentTime, 0.03); setTimeout(() => { try { o.disconnect(); } catch {} }, 300); } catch {} VM.m = null; }
+  try { speechSynthesis.cancel(); } catch {}
+  if (VM.rec && VM.rec.state !== "inactive") { try { VM.rec.stop(); } catch {} }
+  VM.drag.clear();
+}
+// ---------- Grabar, ver y exportar ----------
+function vmGo(mode) {
+  vmStop();
+  VM.timers = []; VM.dir = {}; VM.sel = mode === "rec" ? VM.sel : null;
+  if (mode === "rec") { VM.undo.push(JSON.stringify(VM.p.a)); if (VM.undo.length > 12) VM.undo.shift(); VM.mode = "count"; VM.c0 = performance.now(); VM.timers.push(setTimeout(() => vmBegin("rec"), 2400)); }
+  // Primero se pinta la pantalla (el lienzo nuevo) y después empieza: así el vídeo graba el lienzo que se ve
+  if (mode !== "rec") { VM.mode = mode; VM.t = 0; }
+  render();
+  if (mode !== "rec") vmBegin(mode);
+  if (!VM.raf) VM.raf = requestAnimationFrame(vmFrame);
+}
+function vmBegin(mode) {
+  VM.mode = mode; VM.t = 0;
+  VM.m = vmMusicStart();
+  VM.p0 = performance.now();
+  if (mode === "export") vmRecStart();
+  if (!VM.raf) VM.raf = requestAnimationFrame(vmFrame);
+}
+function vmNow() { return VM.m ? VM.m.a.currentTime - VM.m.t0 : (performance.now() - VM.p0) / 1000; }
+function vmFrame() {
+  if (!VM) return;
+  VM.raf = 0;
+  const cv = document.getElementById("vmCanvas");
+  if (!cv || view !== "cancion" || adult || !VM.open) { vmStop(); VM.mode = "edit"; return; }
+  if (VM.mode === "rec" || VM.mode === "play" || VM.mode === "export") {
+    VM.t = Math.max(0, vmNow());
+    if (VM.mode === "rec") VM.drag.forEach((d) => vmSample(d, false));
+    if (VM.t >= vmDur()) { vmDraw(cv, vmDur()); return vmEnd(); }
+  }
+  vmDraw(cv);
+  if (VM.mode !== "edit") VM.raf = requestAnimationFrame(vmFrame);
+}
+function vmEnd() {
+  const was = VM.mode;
+  if (was === "export") { setTimeout(() => { if (VM.rec && VM.rec.state !== "inactive") VM.rec.stop(); }, 300); }
+  vmStop();
+  VM.mode = "edit"; VM.t = 0; VM.drag.clear();
+  if (was === "rec") { save(); chime("coin"); toast("¡Grabado! Pulsa ▶ para verlo"); useLog("🎥", "Ha grabado movimientos en su vídeo"); }
+  if (was !== "export") render();
+  else vmDraw();
+}
+function vmRecStart() {
+  const cv = document.getElementById("vmCanvas");
+  if (!cv || !cv.captureStream || !window.MediaRecorder) { toast("Este aparato no puede guardar vídeos"); return; }
+  try {
+    const vs = cv.captureStream(30), dest = VM.m ? VM.m.a.createMediaStreamDestination() : null;
+    if (dest) VM.m.out.connect(dest);
+    const st = new MediaStream([...vs.getVideoTracks(), ...(dest ? dest.stream.getAudioTracks() : [])]);
+    const mime = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm", "video/mp4;codecs=avc1,mp4a.40.2", "video/mp4"].find((m) => MediaRecorder.isTypeSupported(m)) || "";
+    const rec = new MediaRecorder(st, mime ? { mimeType: mime, videoBitsPerSecond: 3000000 } : undefined), parts = [];
+    rec.ondataavailable = (e) => { if (e.data && e.data.size) parts.push(e.data); };
+    rec.onstop = () => {
+      const type = rec.mimeType || mime || "video/webm", blob = new Blob(parts, { type });
+      if (VM.dl) URL.revokeObjectURL(VM.dl.url);
+      const w = SONG_WHO.find((x) => x.k === VM.p.g.who);
+      VM.dl = { url: URL.createObjectURL(blob), name: `hickory-${(w ? w.es : "video").replace(/\s+/g, "-")}.${/mp4/.test(type) ? "mp4" : "webm"}`, mb: (blob.size / 1048576).toFixed(1) };
+      VM.mode = "edit"; useLog("🎥", "Ha hecho un vídeo para guardar"); chime("trumpet"); render();
+    };
+    rec.start(500); VM.rec = rec;
+  } catch { toast("Este aparato no puede guardar vídeos"); }
+}
+// ---------- Dedos sobre el escenario ----------
+function vmPt(e, cv) { const r = cv.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * VM_W, ((e.clientY - r.top) / r.height) * VM_H]; }
+function vmHit(x, y, t) {
+  for (let i = VM.p.a.length - 1; i >= 0; i--) { const a = VM.p.a[i], [ax, ay] = vmPos(a, t), [w, h] = vmSize(a); if (Math.abs(x - ax) < w / 2 && Math.abs(y - ay) < h / 2) return a; }
+  return null;
+}
+function vmSample(d, force) {
+  const a = VM.p.a.find((x) => x.id === d.id); if (!a) return;
+  const t = Math.round(VM.t * 100) / 100, last = a.tr[a.tr.length - 1];
+  d.moving = !!(last && (Math.abs(last[1] - d.x) + Math.abs(last[2] - d.y) > 2));
+  if (force || !last || t - last[0] >= VM_SAMPLE) a.tr.push([t, Math.round(d.x), Math.round(d.y)]);
+  d.px = last ? last[1] : d.x;
+}
+function vmDown(e) {
+  if (!VM || VM.mode === "export" || VM.mode === "count" || VM.mode === "play") return;
+  const cv = e.currentTarget, [x, y] = vmPt(e, cv), a = vmHit(x, y, VM.t);
+  if (!a) { if (VM.mode === "edit" && VM.sel) { VM.sel = null; render(); } return; }
+  e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch {}
+  const [ax, ay] = vmPos(a, VM.t);
+  if (VM.mode === "rec") {
+    const t = VM.t; a.tr = a.tr.filter((k) => k[0] < t);
+    const d = { id: a.id, x: ax, y: ay, ox: x - ax, oy: y - ay }; VM.drag.set(e.pointerId, d); vmSample(d, true);
+  } else {
+    VM.undo.push(JSON.stringify(VM.p.a));
+    VM.drag.set(e.pointerId, { id: a.id, sx: x, sy: y, x0: a.x, y0: a.y, tr0: a.tr.map((k) => k.slice()) });
+    if (VM.sel !== a.id) { VM.sel = a.id; vmTools(); }
+    vmDraw();
+  }
+}
+function vmMove(e) {
+  if (!VM) return; const d = VM.drag.get(e.pointerId); if (!d) return;
+  const cv = document.getElementById("vmCanvas"); if (!cv) return;
+  const [x, y] = vmPt(e, cv), cl = (v, m) => Math.max(0, Math.min(m, v));
+  if (VM.mode === "rec") { d.x = cl(x - d.ox, VM_W); d.y = cl(y - d.oy, VM_H); VM.t = Math.max(0, vmNow()); vmSample(d, false); return; }
+  const a = VM.p.a.find((q) => q.id === d.id); if (!a) return;
+  const dx = x - d.sx, dy = y - d.sy;
+  a.x = Math.round(cl(d.x0 + dx, VM_W)); a.y = Math.round(cl(d.y0 + dy, VM_H));
+  a.tr = d.tr0.map(([t, tx, ty]) => [t, Math.round(tx + dx), Math.round(ty + dy)]);
+  vmDraw();
+}
+function vmUp(e) {
+  if (!VM) return; const d = VM.drag.get(e.pointerId); if (!d) return;
+  if (VM.mode === "rec") { VM.t = Math.max(0, vmNow()); vmSample(d, true); }
+  VM.drag.delete(e.pointerId);
+  if (VM.mode === "edit") { const a = VM.p.a.find((q) => q.id === d.id); if (a && a.x === d.x0 && a.y === d.y0) VM.undo.pop(); save(); }
+}
+function vmStart() {
+  const cv = document.getElementById("vmCanvas"); if (!cv || cv.dataset.on) return;
+  cv.dataset.on = "1";
+  cv.addEventListener("pointerdown", vmDown); cv.addEventListener("pointermove", vmMove);
+  cv.addEventListener("pointerup", vmUp); cv.addEventListener("pointercancel", vmUp);
+  vmDraw(cv);
+  if (VM.mode !== "edit" && !VM.raf) VM.raf = requestAnimationFrame(vmFrame);
+}
+// Solo cambia la fila de herramientas (sin redibujar todo mientras arrastra)
+function vmTools() { const el = document.getElementById("vmTools"); if (el) el.innerHTML = vmToolsHtml(); }
+function vmToolsHtml() {
+  const a = VM.p.a.find((x) => x.id === VM.sel);
+  if (!a) return `<p class="small vm-hint">👆 Toca un animal para elegirlo, o arrástralo para colocarlo.</p>`;
+  const name = a.k === "clock" ? "el reloj" : /^st:/.test(a.k) ? a.k.slice(3) : (SONG_WHO.find((x) => x.k === a.k) || {}).es || "";
+  return `<span class="vm-selname">${esc(name)}</span><button class="soft-btn" data-vm="smaller" aria-label="Más pequeño">➖</button><button class="soft-btn" data-vm="bigger" aria-label="Más grande">➕</button><button class="soft-btn" data-vm="flip" aria-label="Darle la vuelta">↔️</button><button class="soft-btn" data-vm="front" aria-label="Ponerlo delante">⬆️</button>${a.tr.length ? '<button class="soft-btn" data-vm="still" aria-label="Quitarle el movimiento">🧽</button>' : ""}<button class="soft-btn" data-vm="del" aria-label="Quitarlo">🗑️</button>`;
+}
+function renderVideo() {
+  const busy = VM.mode !== "edit", p = VM.p;
+  const w = SONG_WHO.find((x) => x.k === p.g.who);
+  const gal = [["clock", "el reloj"], ...SONG_WHO.map((x) => [x.k, x.es])].map(([k, n]) => `<button class="vm-g" data-vmadd="${k}" aria-label="Añadir ${esc(n)}">${k === "clock" ? '<span class="vm-gi">🕰️</span>' : `<span class="vm-gi">${animalPic(k)}</span>`}</button>`).join("")
+    + VM_STICK.map((e) => `<button class="vm-g st" data-vmadd="st:${e}" aria-label="Añadir ${e}">${e}</button>`).join("");
+  const saved = (S.vids || []).map((v, i) => `<div class="day-item"><span class="vm-thumb">${animalPic(v.g.who)}</span><div class="t">${esc(v.name)}<small>${v.a.length} cosas · ${v.when}</small></div><button class="soft-btn" data-vmload="${i}" ${busy ? "disabled" : ""}>📂 Abrir</button><button class="soft-btn" data-vmdel="${i}" ${busy ? "disabled" : ""}>${VM.delAsk === i ? "¿Seguro?" : "🗑️"}</button></div>`).join("");
+  return `${header()}
+    <section class="card idi vm" aria-labelledby="vmT">
+      <div class="row" style="justify-content:space-between"><h2 id="vmT" ${sayA("Mi vídeo de Hickory")}>🎥 Mi vídeo de Hickory</h2><button class="soft-btn" data-vm="back" ${busy ? "disabled" : ""}>← Mi canción</button></div>
+      <p class="small vm-song">🎵 ${esc(songTitle(p.g))} · a las ${p.g.n} · ${p.g.lang === "en" ? "en inglés" : "en español"}</p>
+      <div class="vm-stage"><canvas id="vmCanvas" width="${VM_W}" height="${VM_H}" aria-label="Escenario del vídeo"></canvas></div>
+      <div class="vm-prog" aria-hidden="true"><i></i></div>
+      <div class="row vm-main">
+        ${VM.mode === "rec" || VM.mode === "count" ? '<button class="big-btn vm-rec on" data-vm="stop">⏹ Parar</button><span class="vm-say">🔴 ¡Mueve los animales con el dedo!</span>'
+          : VM.mode === "play" ? '<button class="big-btn" data-vm="stop">⏹ Parar</button>'
+          : VM.mode === "export" ? '<span class="vm-say">⏺️ Haciendo tu vídeo… espera a que acabe la canción</span>'
+          : `<button class="big-btn vm-rec" data-vm="rec">🔴 Grabar</button><button class="big-btn" data-vm="play">▶ Ver mi vídeo</button>${VM.undo.length ? '<button class="soft-btn" data-vm="undo">↩️ Deshacer</button>' : ""}`}
+      </div>
+      ${VM.dl && !busy ? `<div class="vm-dl"><a class="big-btn" href="${VM.dl.url}" download="${esc(VM.dl.name)}">⬇️ Guardar el vídeo en la tablet</a><small>${esc(VM.dl.name)} · ${VM.dl.mb} MB</small></div>` : ""}
+      ${busy ? "" : `<div class="row vm-tools" id="vmTools">${vmToolsHtml()}</div>
+      <h3>🐾 Galería: toca para añadir</h3><div class="vm-gal">${gal}</div>
+      <h3>🖼️ Fondo</h3><div class="song-opts">${VM_BGS.map(([k, i, n]) => `<button class="soft-btn" aria-pressed="${p.bg === k}" data-vmbg="${k}">${i} ${n}</button>`).join("")}<button class="soft-btn" aria-pressed="${!!p.cap}" data-vm="cap">💬 Letra</button></div>
+      <h3>💾 Mis vídeos</h3><div class="row"><button class="soft-btn" data-vm="save">💾 Guardar este</button><button class="soft-btn" data-vm="export">🎞️ Hacer vídeo para la tablet</button><button class="soft-btn" data-vm="new">${VM.newAsk ? "¿Seguro? Pulsa otra vez" : "🆕 Empezar otro"}</button></div>
+      ${saved ? `<div class="day-list" style="margin-top:8px">${saved}</div>` : ""}
+      <p class="small">Para que tu voz salga en el vídeo, grábala antes en «Mi canción» (🎙️). Todo se queda en esta tablet.</p>`}
+    </section>`;
+}
+function vmClick(d) {
+  if (!VM) return false;
+  const p = VM.p, a = p.a.find((x) => x.id === VM.sel), keep = () => { VM.undo.push(JSON.stringify(p.a)); if (VM.undo.length > 12) VM.undo.shift(); };
+  if (d.vmadd) {
+    if (VM.mode !== "edit") return true;
+    if (p.a.length >= 16) { toast("Ya hay muchas cosas en el escenario"); return true; }
+    keep();
+    const st = /^st:/.test(d.vmadd), id = "a" + Date.now();
+    p.a.push({ id, k: d.vmadd, x: 420 + Math.round(Math.random() * 160), y: st ? 200 : 420, s: d.vmadd === "clock" ? 440 : st ? 90 : 150, f: false, tr: [] });
+    VM.sel = id; save(); render(); chime("pop"); return true;
+  }
+  if (d.vmbg) { p.bg = d.vmbg; save(); render(); return true; }
+  if (d.vmload !== undefined) { const v = (S.vids || [])[+d.vmload]; if (v) { vmStop(); VM.p = S.vidCur = JSON.parse(JSON.stringify(v)); VM.undo = []; VM.sel = null; VM.voz = {}; delete VM_IMG.clock; vmLoadVoices(); save(); render(); window.scrollTo(0, 0); } return true; }
+  if (d.vmdel !== undefined) { const i = +d.vmdel; if (VM.delAsk === i) { S.vids.splice(i, 1); VM.delAsk = null; save(); } else VM.delAsk = i; render(); return true; }
+  const v = d.vm;
+  if (!v) return false;
+  if (v === "back") { vmClose(); render(); window.scrollTo(0, 0); return true; }
+  if (v === "rec") { if (!p.a.length) { toast("Primero añade un animal"); return true; } vmGo("rec"); return true; }
+  if (v === "play") { vmGo("play"); useLog("🎥", "Ha visto su vídeo"); return true; }
+  if (v === "export") { if (!window.MediaRecorder) { toast("Este aparato no puede guardar vídeos"); return true; } window.scrollTo(0, 0); vmGo("export"); return true; }
+  if (v === "stop") { const was = VM.mode; vmStop(); VM.mode = "edit"; VM.t = 0; if (was === "rec" || was === "count") save(); render(); return true; }
+  if (v === "undo") { const u = VM.undo.pop(); if (u) { p.a = JSON.parse(u); if (!p.a.some((x) => x.id === VM.sel)) VM.sel = null; save(); render(); } return true; }
+  if (v === "cap") { p.cap = !p.cap; save(); render(); return true; }
+  if (v === "save") {
+    S.vids = S.vids || [];
+    const n = S.vids.length + 1, d0 = new Date();
+    S.vids.unshift({ ...JSON.parse(JSON.stringify(p)), name: `${songTitle(p.g)} (${n})`, when: `${d0.getDate()}/${d0.getMonth() + 1} ${fmtHM(d0)}` });
+    S.vids = S.vids.slice(0, 10); save(); render(); chime("coin"); toast("¡Vídeo guardado!"); useLog("🎥", "Ha guardado un vídeo"); return true;
+  }
+  if (v === "new") { if (VM.newAsk) { VM.newAsk = false; VM.p = S.vidCur = vmNew(songDraft()); VM.undo = []; VM.sel = null; VM.voz = {}; delete VM_IMG.clock; vmLoadVoices(); save(); } else { VM.newAsk = true; setTimeout(() => { if (VM) VM.newAsk = false; }, 4000); } render(); return true; }
+  if (!a) return true;
+  if (v === "smaller" || v === "bigger") { keep(); a.s = Math.round(Math.max(30, Math.min(520, a.s * (v === "bigger" ? 1.2 : 0.83)))); }
+  else if (v === "flip") { keep(); a.f = !a.f; }
+  else if (v === "front") { keep(); p.a = p.a.filter((x) => x !== a).concat(a); }
+  else if (v === "still") { keep(); const [x, y] = vmPos(a, 0); a.x = Math.round(x); a.y = Math.round(y); a.tr = []; }
+  else if (v === "del") { keep(); p.a = p.a.filter((x) => x !== a); VM.sel = null; }
+  save(); render(); return true;
 }
 
 // =================== Frases (constructor de frases) ===================
@@ -5120,6 +5499,8 @@ document.addEventListener("click", (e) => {
     return;
   }
   const d = b.dataset;
+  if (vmClick(d)) return;
+  if (d.view && VM && VM.open) vmClose();
   if (d.view || d.round) { PLAYREST = false; if (d.view) { if (MM) MM.open = false; ecStop(); if (EC) EC.open = false; } }
   if (d.view) { adult = false; view = d.view; render(); window.scrollTo(0, 0); if (d.view === "geo" || d.view === "mates") { newStudyQ(d.view); render(); say(QS[d.view].say); return; }
     if (d.view === "idiomas") { newQ(); render(); say("Idiomas"); if (S.lang.mode === "oir") setTimeout(() => speakWord(Q.k), 900); return; } if (d.view === "aprender") { R = null; SQ = null; if (CG) { CG.running = false; CG.open = false; } }
@@ -5162,6 +5543,7 @@ document.addEventListener("click", (e) => {
   if ("vozplay" in d) { songStop(); vozPlay(d.vozplay); return; }
   if ("vozdel" in d) { if (VOZ_ASK === d.vozdel) { VOZ_ASK = null; vozDel(d.vozdel).then(render); } else { VOZ_ASK = d.vozdel; render(); } return; }
   if ("vozclear" in d) { if (VOZ_ASK === "*") { VOZ_ASK = null; vozDel(null).then(() => { toast("Grabaciones borradas."); render(); }); } else { VOZ_ASK = "*"; render(); } return; }
+  if ("vmopen" in d) { if (!songUse()) return; songStop(); vozRecStop(); vmOpen(); render(); window.scrollTo(0, 0); say("Mi vídeo. Elige animales y muévelos con el dedo."); return; }
   if ("songgo" in d) { vozRecStop(); if (SONG.playing) { songStop(); render(); } else if (songUse()) songPlay(songDraft()); return; }
   if ("songrand" in d) { if (!songUse()) return; const g = songDraft(); g.who = pick(SONG_WHO).k; g.act = pick(SONG_ACT).k; g.end = pick(SONG_END).k; g.n = 1 + Math.floor(Math.random() * 12); save(); songPlay(g); return; }
   if ("songsave" in d) {
@@ -5417,7 +5799,7 @@ const TOUR = [
   { sel: "[data-mood]", t: "¿Cómo estoy?", d: "Para decir cómo se siente (contento, nervioso, enfadado o cansado) con dibujos." },
   { sel: '#nav [data-view="hoy"]', t: "🕰️ Hoy", d: "La pantalla principal con el reloj y las tareas del día." },
   { sel: '#nav [data-view="aprender"]', t: "🎯 Aprender", d: "Aquí está todo lo de aprender: Idiomas, Geografía y Mates, rondas cortas (el ratón sube hasta el reloj, con una pausa para moverse), lectura, emociones, historias y programar al ratón." },
-  { sel: '#nav [data-view="cancion"]', t: "🎬 Mi canción del reloj", d: "Inventa su propia versión de Hickory Dickory Dock (quién, qué hace, la hora y el final), la ve cantada en inglés o en español y la guarda. Se gana con 2 ejercicios de Aprender." },
+  { sel: '#nav [data-view="cancion"]', t: "🎬 Mi canción del reloj", d: "Inventa su propia versión de Hickory Dickory Dock (quién, qué hace, la hora y el final), la ve cantada en inglés o en español y la guarda. Con «🎥 Hacer un vídeo» la convierte en un videoclip: pone animales y los mueve con el dedo mientras suena. Se gana con 2 ejercicios de Aprender." },
   { sel: '#nav [data-view="granja"]', t: "🌾 Mi granja", d: "Con los quesitos crece su granja: elefantes, vacas, ovejas… El tractor solo se despierta para cosechar cuando ha terminado las tareas." },
   { sel: '#nav [data-view="idiomas"]', t: "🌍 Idiomas", d: "Animales en inglés, alemán, italiano y chino. Escucha cómo se dicen, elige la respuesta y puede probar a decirlos él." },
   { sel: '#nav [data-view="geo"]', t: "🗺️ Geografía", d: "Capitales, continentes, banderas y animales del mundo. Las preguntas no se acaban nunca y fallar no tiene castigo." },
