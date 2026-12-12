@@ -1182,6 +1182,8 @@ function renderHoy() {
 }
 // Nombre del niño para saludos: ", Nombre" o nada si no se ha puesto
 const nm = () => (S.name ? `, ${S.name}` : "");
+// Felicitaciones dirigidas a él: «¡Muy bien!» → «¡Muy bien, Yeiden!» (el nombre solo está en este aparato)
+const praiseN = (p) => (S.name ? p.replace(/!$/, `${nm()}!`) : p);
 function header() {
   return `<header class="top">
       <div class="elephant-buddy" aria-hidden="true">${SVG.elephant(progress() > 0.4 ? "happy" : "")}</div>
@@ -3084,7 +3086,7 @@ function renderAdult() {
       <p class="small">Ha pedido un descanso ${S.breaks} ${S.breaks === 1 ? "vez" : "veces"}. Pedir un descanso también es un logro.</p>`;
   } else {
     body = `<div class="form">
-      <label>Nombre del niño (opcional; solo se guarda en este dispositivo)<input id="sName" maxlength="20" placeholder="Sin nombre" value="${esc(S.name)}"></label>
+      <label>Nombre del niño (la app le saluda y le felicita por su nombre; solo se guarda en este dispositivo, hay que ponerlo en cada tablet)<input id="sName" maxlength="20" placeholder="Sin nombre" value="${esc(S.name)}"></label>
       <label>Estás usando la demo como<select id="sActor">${["Mamá", "Papá", "Terapeuta"].map((a) => `<option ${a === S.actor ? "selected" : ""}>${a}</option>`).join("")}</select></label>
       <label class="switch">Día tranquilo (solo tareas imprescindibles)<input type="checkbox" id="sHard" ${S.settings.hardDay ? "checked" : ""}></label>
       <label class="switch">Voz (lee lo que toca el niño)<input type="checkbox" id="sVoice" ${S.settings.voice ? "checked" : ""}></label>
@@ -4023,7 +4025,7 @@ function studyAnswer(sub, k) {
   if (!q || q.solved || q.gone) return;
   if (k === q.ok) {
     q.solved = true;
-    q.praise = pick(PRAISE);
+    q.praise = praiseN(pick(PRAISE));
     chime("hi");
     lvNote(sub, null, !q.wrong.length, q.reto);
     if (!q.wrong.length) {
@@ -4195,7 +4197,7 @@ function roundAnswer(k) {
   if (!q || q.solved || q.gone) return;
   if (k === q.ok) {
     q.solved = true;
-    q.praise = pick(PRAISE);
+    q.praise = praiseN(pick(PRAISE));
     R.done++;
     lvNote(q.sub, q.lang, !q.wrong.length, q.reto);
     if (!q.wrong.length) {
@@ -4683,7 +4685,7 @@ function renderSeq() {
       <div class="row" style="justify-content:space-between"><h2 id="sqT" ${sayA(`Ordena la historia: ${sq.t}`)}>🔢 ${esc(sq.t)}</h2><button class="soft-btn" data-sqexit>Salir</button></div>
       <p class="small" style="margin:0">Toca las escenas en orden: ¿qué pasa primero?</p>
       <div class="sq-slots" style="--n:${n}">${slots}</div>
-      ${SQ.solved ? `<div class="win" role="status"><div class="burst">${esc(pick(PRAISE))}</div><button class="big-btn" data-sqnext>Otra historia →</button></div>` : `<div class="sq-cards">${cards}</div>`}
+      ${SQ.solved ? `<div class="win" role="status"><div class="burst">${esc(praiseN(pick(PRAISE)))}</div><button class="big-btn" data-sqnext>Otra historia →</button></div>` : `<div class="sq-cards">${cards}</div>`}
     </section>`;
 }
 
@@ -5432,7 +5434,7 @@ function phTile(i) {
   if (i === next) {
     q.placed.push(i); q.wrongAt = null; chime("pop");
     if (q.placed.length === 3) {
-      q.solved = true; q.praise = pick(PRAISE);
+      q.solved = true; q.praise = praiseN(pick(PRAISE));
       const lang = S.lang.cur;
       if (q.firstTry) { S.lang.hits[lang] = (S.lang.hits[lang] || 0) + 1; S.lang.pts = (S.lang.pts || 0) + 1; if (S.lang.pts % 5 === 0) { S.cheese += 1; S.earned += 1; songEarn(); useLog("⭐", `5 aciertos más en ${(useWhere() || ["la app"])[0]}`); setTimeout(() => toast("¡5 aciertos! +1 quesito"), 900); } save(); }
       chime("hi");
@@ -5467,7 +5469,7 @@ function renderIdiomas() {
       ? `<button class="speak-big" data-sayword="${Q.k}" aria-label="Escuchar otra vez">🔊</button><p ${sayA("Escucha y toca el dibujo")}>Escucha y toca el dibujo</p>`
       : Q.rev ? `<div class="rev-word" data-sayword="${Q.k}">${wordHtml(Q.k, lang)}</div><p ${sayA("¿Qué significa? Toca el dibujo.")}>¿Qué significa? Toca el dibujo.</p>`
       : `<div class="qpic">${animalPic(Q.k)}</div><p ${sayA(`¿Cómo se dice ${WORDS[Q.k].es} en ${Ln.name.toLowerCase()}?`)}>¿Cómo se dice «${esc(WORDS[Q.k].es)}» en ${Ln.name.toLowerCase()}?</p>`;
-    const win = Q.gone ? missBox(`«${esc(WORDS[Q.k][lang])}» = ${esc(WORDS[Q.k].es)}`) : Q.solved ? `<div class="win" role="status"><div class="burst">¡Muy bien!</div>${L.mode === "oir" ? wordHtml(Q.k, lang) : Q.rev ? `<p class="fact">«${esc(WORDS[Q.k][lang])}» = ${esc(WORDS[Q.k].es)}</p>` : ""}
+    const win = Q.gone ? missBox(`«${esc(WORDS[Q.k][lang])}» = ${esc(WORDS[Q.k].es)}`) : Q.solved ? `<div class="win" role="status"><div class="burst">${esc(praiseN("¡Muy bien!"))}</div>${L.mode === "oir" ? wordHtml(Q.k, lang) : Q.rev ? `<p class="fact">«${esc(WORDS[Q.k][lang])}» = ${esc(WORDS[Q.k].es)}</p>` : ""}
       <div class="row" style="justify-content:center"><button class="soft-btn" data-sayword="${Q.k}">🔊 Otra vez</button>${micBtn(Q.k)}<button class="big-btn" data-lnext>Siguiente →</button></div>
       <div id="micOut" class="mic-out" aria-live="polite"></div></div>` : "";
     body = `<div class="q">${Q.reto && L.mode !== "oir" ? RETO_TAG : ""}${ask}</div><div class="opts ${pics ? "pics" : "words"}">${opts}</div>${win}`;
@@ -5658,8 +5660,8 @@ document.addEventListener("click", (e) => {
     render();
     // Celebración pequeña ya, sin esperar al adulto
     chime("hi");
-    say("¡Muy bien! Ahora un adulto lo mira");
-    toast("¡Muy bien! Tu elefante aplaude 👏");
+    say(`${praiseN("¡Muy bien!")} Ahora un adulto lo mira`);
+    toast(`${praiseN("¡Muy bien!")} Tu elefante aplaude 👏`);
     return;
   }
   if (d.animal) { b.classList.add("hop"); setTimeout(() => b.classList.remove("hop"), 450); say(d.animal); chime("hi"); return; }
