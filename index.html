@@ -118,6 +118,8 @@ body.no-anim .song-lines li, body.no-anim .song-dong { opacity: 1; }
 .opt.no { opacity: 0.3; }
 .opt.yes { border-color: var(--ok); background: #e2f0e3; }
 .win.miss { background: #eef3fb; }
+.view-banda { position: sticky; top: 0; z-index: 60; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; padding: 8px 12px; border-radius: var(--r); background: #2f4a6d; color: #fff; font-weight: 700; font-size: 14px; }
+.view-banda .soft-btn { min-height: 40px; color: #23324a; background: #fff; }
 .xmas-card { background: linear-gradient(135deg, #fff 60%, #fde8e8); }
 .xm-to { gap: 8px; margin: 8px 0; align-items: center; flex-wrap: wrap; }
 .xm-h3 { margin: 16px 0 8px; font-size: 18px; }
@@ -921,11 +923,11 @@ function seed() {
   };
 }
 let S = load();
-function load() {
+function load(ext) {
   try {
-    const raw = localStorage.getItem("relojRaton.PRUEBAS.v1");
+    const raw = ext !== undefined ? ext : localStorage.getItem("relojRaton.PRUEBAS.v1");
     // Partidas de antes del último reinicio: se descartan y se empieza de cero
-    if (raw && JSON.parse(raw).reset !== RESET) { localStorage.removeItem("relojRaton.PRUEBAS.v1"); return seed(); }
+    if (raw && JSON.parse(raw).reset !== RESET) { if (ext === undefined) localStorage.removeItem("relojRaton.PRUEBAS.v1"); return seed(); }
     if (raw) {
       // Partidas guardadas con una versión anterior de la demo: se completan los datos nuevos
       const s = JSON.parse(raw), d = seed();
@@ -1011,6 +1013,7 @@ function restoreApply() {
   toast("Copia recuperada");
 }
 function save() {
+  if (VIEW) return;
   try { localStorage.setItem("relojRaton.PRUEBAS.v1", JSON.stringify(S)); } catch {}
 }
 
@@ -3166,6 +3169,7 @@ function renderAdult() {
       <h3 style="margin:10px 0 0">🔀 Secciones que ve el niño</h3>
       <p class="small" style="margin:0">Apaga lo que todavía no quieras enseñarle o le distraiga. Lo que haya hecho en esa sección se guarda igual. «Hoy» siempre está.</p>
       ${SECTIONS.map((x) => `<label class="switch">${x.name}<input type="checkbox" data-sec="${x.id}" ${secOn(x.id) ? "checked" : ""}></label>`).join("")}
+      ${syncHtml()}
       <h3 style="margin:10px 0 0">💾 Copia de seguridad</h3>
       <p class="small" style="margin:0">Todo (quesitos, tareas, granja, premios, ajustes y PIN) se guarda solo en este aparato. Haz una copia de vez en cuando y guárdala fuera (Drive, correo o WhatsApp a ti mismo). Última copia: <b>${S.lastBackup ? new Date(S.lastBackup).toLocaleString("es-ES", { dateStyle: "short", timeStyle: "short" }) : "nunca"}</b>.</p>
       <div class="row">
@@ -3259,7 +3263,7 @@ function render() {
   if (!adult && view !== "hoy" && !secOn(view)) view = "hoy";
   for (const b of document.querySelectorAll("#nav [data-view]")) b.hidden = !navShown(b.dataset.view);
   const app = $("#app");
-  app.innerHTML = (!adult && inAprender(view) ? '<div class="back-ap"><button class="soft-btn" data-view="aprender">← Aprender</button></div>' : "") + (adult ? renderAdult() : view === "granja" ? renderGranja() : view === "idiomas" ? renderIdiomas() : view === "aprender" ? renderAprender() : view === "cancion" ? (VM && VM.open ? renderVideo() : renderCancion()) : view === "geo" || view === "mates" ? renderStudy(view) : view === "premios" ? renderPremios() : view === "navidad" && secOn("navidad") ? renderNavidad() : renderHoy());
+  app.innerHTML = viewBanda() + (!adult && inAprender(view) ? '<div class="back-ap"><button class="soft-btn" data-view="aprender">← Aprender</button></div>' : "") + (adult ? renderAdult() : view === "granja" ? renderGranja() : view === "idiomas" ? renderIdiomas() : view === "aprender" ? renderAprender() : view === "cancion" ? (VM && VM.open ? renderVideo() : renderCancion()) : view === "geo" || view === "mates" ? renderStudy(view) : view === "premios" ? renderPremios() : view === "navidad" && secOn("navidad") ? renderNavidad() : renderHoy());
   const navView = inAprender(view) ? "aprender" : view;
   for (const b of document.querySelectorAll("#nav [data-view]")) b.setAttribute("aria-current", !adult && b.dataset.view === navView ? "page" : "false");
   cancelAnimationFrame(farmRAF);
@@ -5460,6 +5464,88 @@ function xmClick(d) {
   return false;
 }
 
+// =================== 📡 Ver su tablet desde el PC (repositorio PRIVADO de GitHub) ===================
+// Decidido con la familia el 12/12/2026: la tablet («Su tablet») envía cada hora una copia de sus datos a un repositorio
+// privado de GitHub; el PC («Mi PC») la lee y la enseña igual, solo para mirar (no guarda ni envía nada).
+// La clave (token de GitHub de UN solo repositorio) se guarda aparte (SYNC_KEY): no va en las copias ni en lo que se envía.
+// Las grabaciones de voz y los vídeos descargados no se envían (no están en S).
+const SYNC_KEY = "relojRaton.PRUEBAS.v1" + ".sync";
+const SYNC_REPO = "fjrodriguezcarballo-hue/reloj-del-raton-datos";
+const SYNC_FILE = SYNC_KEY.includes("PRUEBAS") ? "pruebas.json" : "nino.json";
+const SYNC_EVERY = 60 * 60 * 1000;
+function syncCfg() { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || {}; } catch { return {}; } }
+function syncSet(o) { const c = { ...syncCfg(), ...o }; try { localStorage.setItem(SYNC_KEY, JSON.stringify(c)); } catch {} return c; }
+// VIEW con var: save() lo mira y se puede llamar antes de llegar aquí
+var VIEW = null;
+let SYNC_BUSY = false, VIEW_T = null;
+const ghUrl = () => `https://api.github.com/repos/${SYNC_REPO}/contents/${SYNC_FILE}`;
+const ghHead = (t) => ({ Authorization: `Bearer ${t}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" });
+const b64 = (str) => { const by = new TextEncoder().encode(str); let bin = ""; for (let i = 0; i < by.length; i += 0x8000) bin += String.fromCharCode.apply(null, by.subarray(i, i + 0x8000)); return btoa(bin); };
+const whenTxt = (t) => { if (!t) return "nunca"; const d = new Date(t); return d.toLocaleString("es-ES", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
+async function syncSend(force) {
+  const c = syncCfg();
+  if (VIEW || c.role !== "send" || !c.token || SYNC_BUSY || navigator.onLine === false) return false;
+  if (!force && c.last && Date.now() - c.last < SYNC_EVERY) return false;
+  SYNC_BUSY = true;
+  try {
+    const { _transition, ...data } = S;
+    const body = JSON.stringify({ app: "reloj-del-raton", version: 1, sentAt: new Date().toISOString(), data });
+    let sha;
+    const g = await fetch(ghUrl(), { headers: ghHead(c.token), cache: "no-store" });
+    if (g.ok) sha = (await g.json()).sha; else if (g.status !== 404) throw new Error(g.status === 401 ? "la clave no vale" : g.status === 403 ? "la clave no tiene permiso" : "error " + g.status);
+    const p = await fetch(ghUrl(), { method: "PUT", headers: { ...ghHead(c.token), "Content-Type": "application/json" },
+      body: JSON.stringify({ message: `Tablet ${new Date().toLocaleString("es-ES")}`, content: b64(body), ...(sha ? { sha } : {}) }) });
+    if (!p.ok) throw new Error(p.status === 401 ? "la clave no vale" : p.status === 403 || p.status === 404 ? "la clave no tiene permiso para escribir" : "error " + p.status);
+    syncSet({ last: Date.now(), err: "" });
+    return true;
+  } catch (e) { syncSet({ err: e && e.message ? e.message : "sin conexión", errAt: Date.now() }); return false; }
+  finally { SYNC_BUSY = false; }
+}
+// Cada hora mientras la app está abierta, y al salir de ella si hace más de 10 minutos del último envío
+setInterval(() => syncSend(), 5 * 60 * 1000);
+setTimeout(() => syncSend(), 15000);
+document.addEventListener("visibilitychange", () => { if (document.hidden) { const c = syncCfg(); if (!c.last || Date.now() - c.last > 10 * 60 * 1000) syncSend(true); } });
+async function viewLoad(quiet) {
+  const c = syncCfg();
+  if (!c.token) { toast("Pon primero la clave de GitHub"); return; }
+  if (!quiet) toast("Buscando los datos de su tablet…");
+  try {
+    const r = await fetch(ghUrl(), { headers: { ...ghHead(c.token), Accept: "application/vnd.github.raw+json" }, cache: "no-store" });
+    if (r.status === 404) { toast("Su tablet todavía no ha enviado nada"); return; }
+    if (!r.ok) throw new Error(r.status === 401 ? "La clave no vale" : r.status === 403 ? "La clave no tiene permiso" : "Error " + r.status);
+    const o = JSON.parse(await r.text());
+    if (!o || o.app !== "reloj-del-raton" || !o.data) throw new Error("El archivo no es de El Reloj del Ratón");
+    const first = !VIEW;
+    VIEW = { at: o.sentAt };
+    S = load(JSON.stringify(o.data));
+    if (first) { adult = false; view = "hoy"; window.scrollTo(0, 0); }
+    clearInterval(VIEW_T); VIEW_T = setInterval(() => viewLoad(true), 10 * 60 * 1000);
+    render();
+    if (!quiet) toast("👀 Viendo su tablet");
+  } catch (e) { toast(e && e.message ? e.message : "No se pudo leer"); }
+}
+function viewBanda() { return VIEW ? `<div class="view-banda" role="status"><span>👀 Viendo su tablet · datos de ${esc(whenTxt(VIEW.at))} · solo para mirar</span><span class="row"><button class="soft-btn" data-viewre>🔄 Actualizar</button><button class="soft-btn" data-viewexit>Salir</button></span></div>` : ""; }
+function syncHtml() {
+  const c = syncCfg(), role = c.role || "off";
+  const roles = [["send", "📱 Su tablet (envía cada hora)"], ["view", "💻 Mi PC (solo mira)"], ["off", "Apagado"]].map(([k, n]) => `<button class="soft-btn" aria-pressed="${role === k}" data-syncrole="${k}">${n}</button>`).join("");
+  const tok = c.token ? `<p class="small" style="margin:0">Clave puesta ✓ (…${esc(c.token.slice(-4))}) <button class="soft-btn" data-synctokdel>Quitar clave</button></p>` : `<label>Clave de GitHub (token de un solo repositorio)<input id="sSyncTok" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label>`;
+  const st = role === "send" ? `<p class="small" style="margin:0">Último envío: <b>${esc(whenTxt(c.last))}</b>${c.err ? ` · ⚠️ ${esc(c.err)} (${esc(whenTxt(c.errAt))})` : ""}</p><div class="row"><button class="soft-btn" data-syncnow ${c.token ? "" : "disabled"}>📤 Enviar ahora</button></div>`
+    : role === "view" ? `<div class="row"><button class="big-btn" data-viewgo ${c.token ? "" : "disabled"}>👀 Ver su tablet</button></div>` : "";
+  return `<h3 style="margin:10px 0 0">📡 Ver su tablet desde el PC</h3>
+      <p class="small" style="margin:0">Su tablet envía cada hora (y al cerrar la app) una copia de sus datos a vuestro repositorio <b>privado</b> de GitHub «${esc(SYNC_REPO.split("/")[1])}». En el PC se ve exactamente lo mismo, solo para mirar. La voz grabada y los vídeos no se envían. La clave se guarda solo en este aparato y no va en las copias.</p>
+      <div class="row" style="flex-wrap:wrap;gap:8px"><span class="small">Este aparato es:</span>${roles}</div>
+      ${role !== "off" ? tok + st : ""}`;
+}
+function syncClick(d) {
+  if (d.syncrole) { syncSet({ role: d.syncrole }); render(); if (d.syncrole === "send") setTimeout(() => syncSend(true).then((ok) => { render(); if (ok) toast("📤 Enviado"); }), 300); return true; }
+  if ("synctokdel" in d) { syncSet({ token: "" }); render(); toast("Clave quitada"); return true; }
+  if ("syncnow" in d) { toast("Enviando…"); syncSend(true).then((ok) => { render(); toast(ok ? "📤 Enviado" : "⚠️ No se pudo enviar: " + (syncCfg().err || "")); }); return true; }
+  if ("viewgo" in d) { viewLoad(); return true; }
+  if ("viewre" in d) { viewLoad(); return true; }
+  if ("viewexit" in d) { clearInterval(VIEW_T); location.reload(); return true; }
+  return false;
+}
+
 // =================== Frases (constructor de frases) ===================
 // Frases cortas y correctas en 5 idiomas: «El elefante come una manzana», «La vaca está contenta».
 // Se arman en 3 piezas (quién · verbo · qué/cómo) para inventarlas o para ordenarlas.
@@ -5667,6 +5753,7 @@ document.addEventListener("click", (e) => {
   if (vmClick(d)) return;
   if (d.view && VM && VM.open) vmClose();
   if (d.view || d.round) { PLAYREST = false; if (d.view) { if (MM) MM.open = false; ecStop(); if (EC) EC.open = false; } }
+  if (syncClick(d)) return;
   if (xmClick(d)) return;
   if (d.view) { adult = false; view = d.view; if (d.view === "navidad") { XM.tab = "list"; XM.del = null; } render(); window.scrollTo(0, 0); if (d.view === "geo" || d.view === "mates") { newStudyQ(d.view); render(); say(QS[d.view].say); return; }
     if (d.view === "idiomas") { newQ(); render(); say("Idiomas"); if (S.lang.mode === "oir") setTimeout(() => speakWord(Q.k), 900); return; } if (d.view === "aprender") { R = null; SQ = null; if (CG) { CG.running = false; CG.open = false; } }
@@ -5869,6 +5956,7 @@ document.addEventListener("change", (e) => {
     toast(e.target.checked ? "Sección encendida" : "Sección apagada: ya no la ve el niño");
     return;
   }
+  if (id === "sSyncTok") { const v = e.target.value.trim(); if (v) { syncSet({ token: v }); render(); toast("Clave guardada"); if (syncCfg().role === "send") syncSend(true).then((ok) => { render(); toast(ok ? "📤 Enviado" : "⚠️ " + (syncCfg().err || "No se pudo enviar")); }); } return; }
   if (id === "sName") S.name = e.target.value.trim();
   else if (id === "sActor") S.actor = e.target.value;
   else if (id === "sHard") S.settings.hardDay = e.target.checked;
