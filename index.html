@@ -5040,6 +5040,12 @@ function vmImg(k) {
   const vb = (svg.match(/viewBox="([^"]+)"/) || [0, "0 0 100 100"])[1].split(/\s+/).map(Number);
   const ar = vb[2] / vb[3] || 1, h = 400, w = Math.round(h * ar);
   svg = svg.replace("<svg", `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"`);
+  // Los degradados de los animales (url(#…)) viven en la página, no dentro del dibujo: hay que copiarlos dentro,
+  // si no el animal sale solo con el contorno (transparente) en el vídeo
+  const seen = new Set(), defs = [];
+  const grab = (txt) => { for (const m of txt.matchAll(/(?:url\(#|href="#)([\w-]+)/g)) { const id = m[1]; if (seen.has(id)) continue; seen.add(id); const el = document.getElementById(id); if (el) { const h2 = el.outerHTML; defs.push(h2); grab(h2); } } };
+  grab(svg);
+  if (defs.length) svg = svg.replace(/(<svg[^>]*>)/, `$1<defs>${defs.join("")}</defs>`);
   const img = new Image();
   img.ar = ar;
   img.onload = () => { if (VM && VM.mode === "edit") vmDraw(); };
