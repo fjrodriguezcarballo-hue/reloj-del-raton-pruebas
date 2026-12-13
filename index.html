@@ -3786,9 +3786,10 @@ function miniClock(h, m) {
 }
 // Niveles de mates: cada nivel sube el tope de los números y añade tipos de pregunta.
 const MLV = [null,
-  { max: 10, ops: ["contar", "sumar", "restar", "comparar", "series", "hora"] },
-  { max: 20, ops: ["contar", "sumar", "restar", "comparar", "series", "hora"] },
-  { max: 100, ops: ["contar", "sumar", "restar", "comparar", "series", "hora", "multiplicar"] },
+// 13/12/2026: «Contar» quitado a petición de la familia (era demasiado fácil y lo usaba solo para ganar quesitos)
+  { max: 10, ops: ["sumar", "restar", "comparar", "series", "hora"] },
+  { max: 20, ops: ["sumar", "restar", "comparar", "series", "hora"] },
+  { max: 100, ops: ["sumar", "restar", "comparar", "series", "hora", "multiplicar"] },
   { max: 1000, ops: ["sumar", "restar", "comparar", "series", "hora", "multiplicar", "dividir", "doble"] },
   { max: 10000, ops: ["sumar", "restar", "comparar", "series", "hora", "multiplicar", "dividir", "doble", "cifras", "letras"] },
   { max: 100000, ops: ["sumar", "restar", "comparar", "series", "multiplicar", "dividir", "doble", "cifras", "letras", "problema"] },
@@ -4005,7 +4006,7 @@ const GEO = {
     const [q, ok, bad, e, fact] = pick(FACTS); return { ask: q, pic: `<div class="emoji-pic">${e}</div>`, opts: shuffle([ok, ...bad]).map((x) => ({ k: x, html: esc(x), label: x })), ok, fact }; },
 };
 const TOPICS = {
-  mates: [["mezcla", "🔀 Mezcla"], ["contar", "🔢 Contar"], ["sumar", "➕ Sumar"], ["restar", "➖ Restar"], ["comparar", "⚖️ Comparar"], ["series", "🔁 Series"], ["hora", "🕰️ La hora"]],
+  mates: [["mezcla", "🔀 Mezcla"], ["sumar", "➕ Sumar"], ["restar", "➖ Restar"], ["comparar", "⚖️ Comparar"], ["series", "🔁 Series"], ["hora", "🕰️ La hora"]],
   geo: [["mezcla", "🔀 Mezcla"], ["capital", "🏛️ Capitales"], ["continente", "🌍 Continentes"], ["bandera", "🚩 Banderas"], ["idioma", "🗣️ Idiomas"], ["animales", "🐘 Animales"], ["curiosidades", "⭐ Curiosidades"], ["pais", "🏙️ ¿De qué país?"]],
 };
 const QS = { geo: null, mates: null };
@@ -6103,7 +6104,7 @@ const TOUR = [
   { sel: '#nav [data-view="granja"]', t: "🌾 Mi granja", d: "Con los quesitos crece su granja: elefantes, vacas, ovejas… El tractor solo se despierta para cosechar cuando ha terminado las tareas." },
   { sel: '#nav [data-view="idiomas"]', t: "🌍 Idiomas", d: "Animales en inglés, alemán, italiano y chino. Escucha cómo se dicen, elige la respuesta y puede probar a decirlos él." },
   { sel: '#nav [data-view="geo"]', t: "🗺️ Geografía", d: "Capitales, continentes, banderas y animales del mundo. Las preguntas no se acaban nunca y fallar no tiene castigo." },
-  { sel: '#nav [data-view="mates"]', t: "🔢 Mates", d: "Contar, sumar, restar, series y la hora, con dibujos. Cada 5 aciertos a la primera, un quesito." },
+  { sel: '#nav [data-view="mates"]', t: "🔢 Mates", d: "Sumar, restar, comparar, series y la hora, con dibujos. Cada 5 aciertos a la primera, un quesito." },
   { sel: '#nav [data-view="premios"]', t: "🎁 Mis premios", d: "Premios del mundo real que eligen los adultos. Se ven como un remolque que se llena de quesitos." },
   { sel: "#adultBtn", t: "🔒 Adultos", d: "Mantén pulsado el candado y escribe el PIN (de fábrica: 5678). Ahí se crean tareas y premios, se ven los avances y se cambia el PIN." },
   { sel: "", t: "¡Listo! 🎉", d: "Si quieres volver a ver esta guía, está en Adultos › Ajustes › «Ver la guía otra vez»." },
