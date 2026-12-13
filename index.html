@@ -743,6 +743,17 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after { animation: none 
 .gb-pic svg { width: 100%; height: 100%; }
 .gb-emo { font-size: 58px; line-height: 1; }
 .gb-fact { text-align: center; font-size: 18px; margin: 12px 0 0; }
+/* Teclado de mates (13/12/2026) */
+.kp { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 10px; }
+.kp-show { min-width: 160px; padding: 8px 24px; border-radius: 18px; border: 4px solid var(--ink, #3a2e2a); background: #fff; font: 800 48px/1.1 var(--font-head, system-ui); text-align: center; letter-spacing: 2px; }
+.kp-show .ph { color: #b8c4cc; }
+.kp-show.ok { background: #e8f6df; border-color: #5f9e5a; }
+.kp-no { margin: 0; color: #b4533c; font-weight: 700; }
+.kp-keys { display: grid; grid-template-columns: repeat(3, 76px); gap: 10px; }
+.kp-keys button { height: 66px; border-radius: 18px; background: #fff4dc; border: 3px solid var(--ink, #3a2e2a); font: 800 32px/1 var(--font-head, system-ui); color: var(--ink); }
+.kp-keys button:disabled { opacity: 0.45; }
+.kp-keys .kp-del { background: #eef3f6; font-size: 26px; }
+.kp-keys .kp-ok { background: #6fae5f; color: #fff; }
 .pruebas-banda { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: #ffd84d; color: #3b2f00; font: 700 13px/1.3 system-ui, sans-serif; text-align: center; padding: 4px 8px; pointer-events: none; }
 body { padding-top: 22px; }
 </style>
@@ -928,7 +939,7 @@ const FARM_MORE = [["gallina","hen","Gallina","¡Coc, coc!","La gallina dice: ¡
 function seed() {
   return {
     v: 1, reset: RESET, name: "", actor: "Mamá",
-    settings: { sound: false, voice: true, anim: true, hardDay: false, autoRead: true, voiceName: "", rate: 0.82, songChance: 0.25, mathMax: 10, geoLevel: "facil", pin: DEFAULT_PIN, tapSound: true, hourChime: true, clockNums: "arabe", showTime: true, sections: {}, roundLen: 5, moveBreaks: true, langTopics: true, langPhrases: true, codeGame: true, readGame: true, feelGame: true, songVoice: true, songNeed: 2, songMusic: true, missNew: true, seqGame: true, allOn1: true, memGame: true, echoGame: true, gameMins: 10, gameBonus: true, challenge: 1, farm3d: true },
+    settings: { sound: false, voice: true, anim: true, hardDay: false, autoRead: true, voiceName: "", rate: 0.82, songChance: 0.25, mathMax: 10, geoLevel: "facil", pin: DEFAULT_PIN, tapSound: true, hourChime: true, clockNums: "arabe", showTime: true, sections: {}, roundLen: 5, moveBreaks: true, langTopics: true, langPhrases: true, codeGame: true, readGame: true, feelGame: true, songVoice: true, songNeed: 2, songMusic: true, missNew: true, mathType: true, seqGame: true, allOn1: true, memGame: true, echoGame: true, gameMins: 10, gameBonus: true, challenge: 1, farm3d: true },
     tractor: { body: "#b8604a", rim: "#efc25a", owned: [], on: {} },
     harvested: null,
     cheese: 0, earned: 0, board: 0, boardSize: 5,
@@ -985,6 +996,7 @@ function load(ext) {
       // «Ir al cole» solo de lunes a viernes (se puede cambiar en Adultos › Tareas); antes de añadir el día básico
       if (!s.coleDays) { s.tasks.forEach((t) => { if (/^ir al cole$/i.test(String(t.title).trim()) && !Array.isArray(t.days)) t.days = [1, 2, 3, 4, 5]; }); s.coleDays = 1; }
       if (!s.basicDay) addBasicDay(s);
+      if (!s.matesLv50) { s.matesLv50 = 1; if (s.lv && s.lv.mates && s.lv.mates.l >= 3) s.lv.mates.l++; }
       if (!Array.isArray(s.goals)) s.goals = [];
       addApGoals(s);
       if (!Array.isArray(s.videos)) { s.videos = d.videos; s.videoTickets = d.videoTickets; s.lastVideo = null; }
@@ -3261,9 +3273,9 @@ function renderAdult() {
       <label class="switch">Idiomas: más temas (colores, números, comida, cuerpo, emociones) y «Para repasar»<input type="checkbox" id="sLangTopics" ${S.settings.langTopics ? "checked" : ""}></label>
       <label class="switch">Idiomas: «🧩 Frases» (inventar y ordenar frases cortas)<input type="checkbox" id="sLangPhrases" ${S.settings.langPhrases ? "checked" : ""}></label>
       <label>Aprender: preguntas por ronda<select id="sRoundLen">${[3, 5, 8].map((n) => `<option value="${n}" ${n === S.settings.roundLen ? "selected" : ""}>${n}${n === 5 ? " (recomendado)" : ""}</option>`).join("")}</select></label>
-      <label class="switch">Aprender: «📖 Lectura» (leer palabras y primeras letras)<input type="checkbox" id="sReadGame" ${S.settings.readGame ? "checked" : ""}></label>
       <label class="switch">Aprender: «💛 Emociones» (¿cómo se siente? y qué ayuda)<input type="checkbox" id="sFeelGame" ${S.settings.feelGame ? "checked" : ""}></label>
       <label class="switch">Aprender: si falla, la pregunta cambia (se le enseña la respuesta y pasa a otra; en las rondas esa no cuenta). Así no sirve tocar todo sin leer<input type="checkbox" id="sMissNew" ${S.settings.missNew !== false ? "checked" : ""}></label>
+      <label class="switch">Mates: escribe el resultado con un teclado (sin opciones para adivinar)<input type="checkbox" id="sMathType" ${S.settings.mathType !== false ? "checked" : ""}></label>
       <label class="switch">Canción: música de Hickory Dickory Dock (caja de música, suena aunque «Sonidos» esté apagado)<input type="checkbox" id="sSongMusic" ${S.settings.songMusic ? "checked" : ""}></label>
       <label>Canción: se gana con ejercicios de Aprender<select id="sSongNeed">${[[1, "1 ejercicio"], [2, "2 ejercicios (recomendado)"], [3, "3 ejercicios"], [0, "Sin límite"]].map(([v, n]) => `<option value="${v}" ${v === songNeed() ? "selected" : ""}>${n}</option>`).join("")}</select></label>
       <label class="switch">Canción: grabar las frases con su voz (se guardan solo en este aparato, no van en la copia de seguridad)<input type="checkbox" id="sSongVoice" ${S.settings.songVoice ? "checked" : ""}></label>
@@ -3278,10 +3290,9 @@ function renderAdult() {
       <p class="small" style="margin:0">Juegos usados esta hora: ${Math.floor(play().used / 60)} min ${play().used % 60} s${play().bonus ? ` · regalo: +${play().bonus / 60} min` : ""}.</p>
       <label class="switch">Aprender: pausa para moverse a mitad de ronda<input type="checkbox" id="sMoveBreaks" ${S.settings.moveBreaks ? "checked" : ""}></label>
       <h3 style="margin:10px 0 0">📈 Niveles (suben solos)</h3>
-      <p class="small" style="margin:0">Con ${LVL_NEED} aciertos a la primera (cada fallo resta 1) se desbloquea el siguiente nivel. Aquí podéis ponerlo a mano.</p>
-      <label>Mates: nivel<select id="sLvMates">${MLV.slice(1).map((v, i) => `<option value="${i + 1}" ${lvOf("mates") === i + 1 ? "selected" : ""}>${i + 1} · hasta ${fmtN(v.max)}${i + 1 === 3 ? " · tablas" : i + 1 === 4 ? " · dividir" : i + 1 === 5 ? " · cifras y letras" : i + 1 === 6 ? " · problemas" : i + 1 === 8 ? " · más difícil" : ""}</option>`).join("")}</select></label>
+      <p class="small" style="margin:0">Con ${LVL_NEED} aciertos a la primera (en mates, ${lvNeed("mates")}; cada fallo resta 1) se desbloquea el siguiente nivel. Aquí podéis ponerlo a mano.</p>
+      <label>Mates: nivel<select id="sLvMates">${MLV.slice(1).map((v, i) => `<option value="${i + 1}" ${lvOf("mates") === i + 1 ? "selected" : ""}>${i + 1} · hasta ${fmtN(v.max)}${i + 1 === 4 ? " · tablas" : i + 1 === 5 ? " · dividir" : i + 1 === 6 ? " · cifras y letras" : i + 1 === 7 ? " · problemas" : i + 1 === 9 ? " · más difícil" : ""}</option>`).join("")}</select></label>
       <label>Geografía: nivel<select id="sLvGeo">${GEO_LABEL.slice(1).map((t, i) => `<option value="${i + 1}" ${lvOf("geo") === i + 1 ? "selected" : ""}>${i + 1} · ${t}</option>`).join("")}</select></label>
-      <label>Lectura: nivel<select id="sLvRead">${RLV_LABEL.slice(1).map((t, i) => `<option value="${i + 1}" ${lvOf("lectura") === i + 1 ? "selected" : ""}>${i + 1} · ${t}</option>`).join("")}</select></label>
       ${Object.entries(LANGS).map(([c, l]) => `<label>Idiomas: nivel de ${l.name.toLowerCase()}<select data-lvlang="${c}">${ILV_LABEL.slice(1).map((t, i) => `<option value="${i + 1}" ${lvOf("idiomas", c) === i + 1 ? "selected" : ""}>${i + 1} · ${t}</option>`).join("")}</select></label>`).join("")}
       <label>Preguntas de reto (del nivel siguiente, mezcladas)<select id="sChallenge">${[[0, "Ninguna"], [1, "Algunas (1 de cada 4)"], [2, "Bastantes (casi 1 de cada 2)"]].map(([v, t]) => `<option value="${v}" ${S.settings.challenge === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
       <button class="soft-btn" data-tour>🧭 Ver la guía otra vez</button>
@@ -3898,6 +3909,7 @@ const MLV = [null,
 // 13/12/2026: «Contar» quitado a petición de la familia (era demasiado fácil y lo usaba solo para ganar quesitos)
   { max: 10, ops: ["sumar", "restar", "comparar", "series", "hora"] },
   { max: 20, ops: ["sumar", "restar", "comparar", "series", "hora"] },
+  { max: 50, ops: ["sumar", "restar", "comparar", "series", "hora"] }, // 13/12/2026: escalón nuevo para que los números suban más despacio
   { max: 100, ops: ["sumar", "restar", "comparar", "series", "hora", "multiplicar"] },
   { max: 1000, ops: ["sumar", "restar", "comparar", "series", "hora", "multiplicar", "dividir", "doble"] },
   { max: 10000, ops: ["sumar", "restar", "comparar", "series", "hora", "multiplicar", "dividir", "doble", "cifras", "letras"] },
@@ -4124,7 +4136,9 @@ const QS = { geo: null, mates: null };
 // fallar resta 1. Con 12 puntos se desbloquea el siguiente nivel. Las «preguntas de reto» son del nivel siguiente y
 // salen mezcladas con las normales (según Ajustes), para que haya desafío sin que todo se vuelva difícil.
 const LVL_NEED = 12;
-const LV_MAX = { mates: 8, geo: 5, idiomas: 6, lectura: 4 };
+const LV_MAX = { mates: 9, geo: 5, idiomas: 6, lectura: 4 };
+// 13/12/2026: en mates hacen falta más aciertos para subir de nivel (los números suben más despacio)
+const lvNeed = (sub) => (sub === "mates" ? 20 : LVL_NEED);
 const LV_NAME = { mates: "mates", geo: "geografía", lectura: "lectura" };
 // 13/12/2026: sin continentes (se le atragantaban); los aprende en «El globo de los animales»
 const GLV = [null, ["capital", "bandera", "curiosidades"], ["capital", "bandera", "idioma", "curiosidades"],
@@ -4141,7 +4155,7 @@ const lvKey = (sub, lang) => (sub === "idiomas" ? "idiomas:" + (lang || S.lang.c
 function lvGet(sub, lang) {
   S.lv = S.lv || {};
   const k = lvKey(sub, lang);
-  if (!S.lv[k]) S.lv[k] = { l: sub === "mates" ? { 20: 2, 100: 3 }[S.settings.mathMax] || 1 : sub === "geo" ? (S.settings.geoLevel === "todos" ? 3 : 1) : 1, p: 0 };
+  if (!S.lv[k]) S.lv[k] = { l: sub === "mates" ? { 20: 2, 100: 4 }[S.settings.mathMax] || 1 : sub === "geo" ? (S.settings.geoLevel === "todos" ? 3 : 1) : 1, p: 0 };
   return S.lv[k];
 }
 const lvOf = (sub, lang) => lvGet(sub, lang).l;
@@ -4155,7 +4169,7 @@ function lvNote(sub, lang, first, reto) {
   const d = lvGet(sub, lang);
   if (d.l >= LV_MAX[sub]) return;
   d.p = Math.max(0, d.p + (first ? (reto ? 2 : 1) : -1));
-  if (d.p < LVL_NEED) return;
+  if (d.p < lvNeed(sub)) return;
   d.l++; d.p = 0;
   const name = sub === "idiomas" ? LANGS[lang || S.lang.cur].name.toLowerCase() : LV_NAME[sub];
   setTimeout(() => { chime("trumpet"); toast(`🔓 ¡Nivel ${d.l} de ${name} desbloqueado!`); say(`¡Has desbloqueado el nivel ${d.l} de ${name}${nm()}!`, true); }, 1600);
@@ -4163,7 +4177,7 @@ function lvNote(sub, lang, first, reto) {
 function lvBar(sub, lang) {
   const d = lvGet(sub, lang);
   if (d.l >= LV_MAX[sub]) return `<div class="lv-bar" ${sayA(`Nivel ${d.l}, el más alto`)}><b>Nivel ${d.l}</b><span>¡el más alto! 🏆</span></div>`;
-  return `<div class="lv-bar" ${sayA(`Nivel ${d.l}. Te faltan ${LVL_NEED - d.p} aciertos para el nivel ${d.l + 1}`)}><b>Nivel ${d.l}</b><div class="lv-steps">${Array.from({ length: LVL_NEED }, (_, i) => `<span class="${i < d.p ? "on" : ""}"></span>`).join("")}</div><small>🔓 ${d.l + 1}</small></div>`;
+  return `<div class="lv-bar" ${sayA(`Nivel ${d.l}. Te faltan ${lvNeed(sub) - d.p} aciertos para el nivel ${d.l + 1}`)}><b>Nivel ${d.l}</b><div class="lv-steps">${Array.from({ length: lvNeed(sub) }, (_, i) => `<span class="${i < d.p ? "on" : ""}"></span>`).join("")}</div><small>🔓 ${d.l + 1}</small></div>`;
 }
 const RETO_TAG = '<span class="reto-tag">⭐ Reto</span>';
 function genStudy(sub, topic, last) {
@@ -4171,9 +4185,12 @@ function genStudy(sub, topic, last) {
   const g = genLevel(sub), gens = sub === "mates" ? MATH : GEO, ops = sub === "mates" ? MLV[g.l].ops : GLV[g.l];
   if (sub === "mates") ML = g.l; else GL = g.l;
   let q;
-  for (let i = 0; i < 8; i++) { const t = tp === "mezcla" ? pick(ops) : tp; q = gens[t](); if (q.ask !== last) break; }
+  let t;
+  for (let i = 0; i < 8; i++) { t = tp === "mezcla" ? pick(ops) : tp; q = gens[t](); if (q.ask !== last) break; }
   ML = lvOf("mates"); GL = lvOf("geo");
   q.reto = g.reto;
+  // Se escribe el resultado, menos en «comparar» (los números están en los botones) y «la hora»
+  if (sub === "mates" && t !== "comparar" && t !== "hora") q.mathQ = true;
   return q;
 }
 const studyTopics = (sub) => sub === "mates" ? [["mezcla", "🔀 Mezcla"], ...MLV[lvOf("mates")].ops.map((o) => [o, MATH_NAMES[o]])] : TOPICS.geo.filter(([k]) => k === "mezcla" || GLV[lvOf("geo")].includes(k));
@@ -4181,7 +4198,7 @@ const studyTopics = (sub) => sub === "mates" ? [["mezcla", "🔀 Mezcla"], ...ML
 function newStudyQ(sub) {
   // 13/12/2026: siempre mezclado (antes se podía elegir un tema)
   const q = genStudy(sub, "mezcla", QS[sub] && QS[sub].ask);
-  q.say = `${q.say || q.ask} ¿${listSay(q.opts.map((o) => o.label))}?`;
+  q.say = kpUse(q) ? `${q.say || q.ask} Escribe el número.` : `${q.say || q.ask} ¿${listSay(q.opts.map((o) => o.label))}?`;
   QS[sub] = { ...q, wrong: [], solved: false };
 }
 function studyAnswer(sub, k) {
@@ -4226,7 +4243,7 @@ function renderStudy(sub) {
       <div class="row" style="justify-content:space-between"><h2 id="stT" ${sayA(title)}>${title}</h2><span class="cheese-count" ${sayA(`Tienes ${S.cheese} quesitos`)}>${SVG.cheese}${S.cheese}</span></div>
       ${lvBar(sub)}
       <div class="q">${q.reto ? RETO_TAG : ""}${q.pic ? `<div class="spic">${q.pic}</div>` : ""}<p>${esc(q.ask)}</p><button class="soft-btn" data-ssay>🔊 Escuchar la pregunta</button></div>
-      <div class="opts ${q.opts.length === 2 ? "two" : ""} ${q.wide ? "wide" : ""}">${opts}</div>
+      ${kpUse(q) ? kpHtml(q) : `<div class="opts ${q.opts.length === 2 ? "two" : ""} ${q.wide ? "wide" : ""}">${opts}</div>`}
       ${win}
       <p class="small" style="margin:12px 0 0">Aciertos a la primera: ${st.hits}. Cada 5 aciertos, 1 quesito. Las preguntas no se acaban nunca.</p>
     </section>`;
@@ -4246,7 +4263,7 @@ const MOVES = [
   ["🚜", "Haz de tractor: brum, brum. Gira el volante a un lado y al otro."],
   ["🐘", "Haz la trompa del elefante con el brazo y salúdame con ella."],
 ];
-const ROUND_SUBS = [["idiomas", "🌍", "Idiomas"], ["geo", "🗺️", "Geografía"], ["mates", "🔢", "Mates"], ["lectura", "📖", "Lectura"], ["emociones", "💛", "Emociones"]];
+const ROUND_SUBS = [["idiomas", "🌍", "Idiomas"], ["geo", "🗺️", "Geografía"], ["mates", "🔢", "Mates"], ["emociones", "💛", "Emociones"]]; // 13/12/2026: «Lectura» quitada (la usaba para ganar quesitos fáciles); readQ sigue por si se quiere volver
 const ROUND_FLAG = { lectura: "readGame", emociones: "feelGame" };
 
 // Lectura: palabras sencillas con dibujo (en mayúsculas, que es como se empieza a leer)
@@ -4336,7 +4353,7 @@ function roundQ(sub) {
       opts: ks.map((x) => ({ k: x, html: wordHtml(x, lang), label: WORDS[x][lang] })) };
   }
   const q = genStudy(sub, S.study[sub].topic, R && R.q && R.q.ask);
-  return { ...q, sub, say: `${q.say || q.ask} ¿${listSay(q.opts.map((o) => o.label))}?` };
+  return { ...q, sub, say: kpUse(q) ? `${q.say || q.ask} Escribe el número.` : `${q.say || q.ask} ¿${listSay(q.opts.map((o) => o.label))}?` };
 }
 const roundSubsOn = () => ROUND_SUBS.filter(([id]) => ROUND_FLAG[id] ? !!S.settings[ROUND_FLAG[id]] : secOn(id));
 function startRound(sub) {
@@ -4886,7 +4903,7 @@ function renderAprender() {
     const opts = q.opts.map((o) => { const no = q.wrong.includes(o.k), yes = (q.solved || q.gone) && o.k === q.ok; return `<button class="opt ${/^\d+$/.test(o.k) ? "num" : ""} ${no ? "no" : ""} ${yes ? "yes" : ""}" data-rans="${esc(o.k)}" ${no || q.solved || q.gone ? "disabled" : ""} aria-label="${esc(o.label)}">${o.html}</button>`; }).join("");
     const win = q.gone ? missBox(esc((q.opts.find((o) => o.k === q.ok) || {}).label || "")) : q.solved ? `<div class="win" role="status"><div class="burst">${esc(q.praise)}</div><p class="fact">${esc(q.fact)}</p><button class="big-btn" data-rnext>${R.done >= R.n ? "¡Al reloj! 🕰️" : "Siguiente →"}</button></div>` : "";
     body = `<div class="q">${q.reto ? RETO_TAG : ""}${q.pic ? `<div class="spic">${q.pic}</div>` : ""}<p>${esc(q.ask)}</p><button class="soft-btn" data-rsay>🔊 Escuchar la pregunta</button></div>
-      <div class="opts ${q.opts.length === 2 ? "two" : ""} ${q.wide ? "wide" : ""}">${opts}</div>${win}`;
+      ${kpUse(q) ? kpHtml(q) : `<div class="opts ${q.opts.length === 2 ? "two" : ""} ${q.wide ? "wide" : ""}">${opts}</div>`}${win}`;
   }
   return `${header()}
     <section class="card idi" aria-labelledby="apT">
@@ -5940,6 +5957,47 @@ function gbClick(d) {
   return false;
 }
 
+// =================== Mates: escribir el resultado (13/12/2026) ===================
+// En vez de elegir entre opciones (y probar hasta acertar), escribe el número con un teclado grande.
+const mathTypeOn = () => S.settings.mathType !== false;
+const kpUse = (q) => !!(q && q.mathQ && mathTypeOn() && /^\d+$/.test(String(q.ok)));
+function kpHtml(q) {
+  const off = q.solved || q.gone, keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+  const shown = off ? fmtN(q.ok) : q.typed ? esc(q.typed) : '<span class="ph">?</span>';
+  const last = q.wrong.length && !off ? `<p class="small kp-no">No era ${esc(q.wrong[q.wrong.length - 1])}. Piénsalo otra vez.</p>` : "";
+  return `<div class="kp"><div class="kp-show ${off ? "ok" : ""}" aria-live="polite" ${sayA("Tu respuesta")}>${shown}</div>${last}
+    <div class="kp-keys">${keys.map((k) => `<button data-kp="${k}" ${off ? "disabled" : ""}>${k}</button>`).join("")}
+      <button class="kp-del" data-kpdel aria-label="Borrar" ${off ? "disabled" : ""}>⌫</button><button data-kp="0" ${off ? "disabled" : ""}>0</button><button class="kp-ok" data-kpok aria-label="Comprobar" ${off ? "disabled" : ""}>✓</button></div></div>`;
+}
+function kpCur() { return view === "aprender" && R && R.q ? [R.q, true] : view === "mates" ? [QS.mates, false] : [null, false]; }
+function kpPress(key) {
+  const [q, inRound] = kpCur();
+  if (!kpUse(q) || q.solved || q.gone) return;
+  q.typed = q.typed || "";
+  if (/^\d$/.test(key)) { if (q.typed.length < String(q.ok).length + 1) q.typed = (q.typed === "0" ? "" : q.typed) + key; }
+  else if (key === "del") q.typed = q.typed.slice(0, -1);
+  else if (key === "ok") {
+    if (!q.typed) { say("Escribe el número con los botones y luego toca el visto bueno."); return; }
+    const t = q.typed; q.typed = "";
+    if (inRound) roundAnswer(t); else studyAnswer("mates", t);
+    return;
+  }
+  const s = document.querySelector(".kp-show");
+  if (s) s.innerHTML = q.typed ? esc(q.typed) : '<span class="ph">?</span>'; else render();
+}
+function kpClick(d) {
+  if (d.kp !== undefined) { kpPress(d.kp); return true; }
+  if (d.kpdel !== undefined) { kpPress("del"); return true; }
+  if (d.kpok !== undefined) { kpPress("ok"); return true; }
+  return false;
+}
+document.addEventListener("keydown", (e) => {
+  if (adult || e.target.closest("input, textarea, select")) return;
+  const [q] = kpCur(); if (!kpUse(q)) return;
+  if (/^\d$/.test(e.key)) kpPress(e.key); else if (e.key === "Backspace") kpPress("del"); else if (e.key === "Enter") kpPress("ok"); else return;
+  e.preventDefault();
+});
+
 // =================== Frases (constructor de frases) ===================
 // Frases cortas y correctas en 5 idiomas: «El elefante come una manzana», «La vaca está contenta».
 // Se arman en 3 piezas (quién · verbo · qué/cómo) para inventarlas o para ordenarlas.
@@ -6178,6 +6236,7 @@ document.addEventListener("click", (e) => {
   if (syncClick(d)) return;
   if (xmClick(d)) return;
   if (gbClick(d)) return;
+  if (kpClick(d)) return;
   if (d.view) { adult = false; view = d.view; if (d.view === "navidad") { XM.tab = "list"; XM.del = null; } render(); window.scrollTo(0, 0); if (d.view === "geo" || d.view === "mates") { newStudyQ(d.view); render(); say(QS[d.view].say); return; }
     if (d.view === "idiomas") { newQ(); render(); say("Idiomas"); if (S.lang.mode === "oir") setTimeout(() => speakWord(Q.k), 900); return; } if (d.view === "aprender") { R = null; SQ = null; if (CG) { CG.running = false; CG.open = false; } }
     say({ hoy: "Hoy", navidad: "Mi lista de Navidad", granja: "Mi granja", premios: "Mis premios", aprender: "Aprender", cancion: "Mi canción del reloj" }[d.view] || "");
@@ -6419,6 +6478,7 @@ document.addEventListener("change", (e) => {
   else if (id === "sRate") S.settings.rate = Number(e.target.value);
   else if (id === "sSong") S.settings.songChance = Number(e.target.value);
   else if (id === "sReadGame") S.settings.readGame = e.target.checked;
+  else if (id === "sMathType") { S.settings.mathType = e.target.checked; QS.mates = null; }
   else if (id === "sFeelGame") S.settings.feelGame = e.target.checked;
   else if (id === "sSongVoice") S.settings.songVoice = e.target.checked;
   else if (id === "sMissNew") S.settings.missNew = e.target.checked;
