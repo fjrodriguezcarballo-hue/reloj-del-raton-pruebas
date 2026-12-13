@@ -2867,30 +2867,51 @@ function f3Zoo(T, mats) {
       return A;
     },
     tiger() {
-      const B = "#f0a046", St = "#33282a", Wh = "#fbf1e2", g = new T.Group(), A = { g, legs: [], h: 1.4 };
-      const BC = [-0.06, 0.7, 0], BR = [0.5, 0.32, 0.3];
+      // 13/12/2026: rehecho para que se vea claramente un tigre (rayas anchas, carita blanca, patillas)
+      const B = "#f28a1e", St = "#2a2026", Wh = "#fff6ea", g = new T.Group(), A = { g, legs: [], h: 1.45 };
+      const BC = [-0.08, 0.72, 0], BR = [0.56, 0.31, 0.29];
       g.add(mk("s", B, BR, BC));
-      g.add(mk("s", Wh, [0.36, 0.16, 0.22], [-0.04, 0.53, 0]));
-      for (const x of [-0.4, -0.24, -0.08, 0.08, 0.24]) {
-        const yaw = Math.acos(Math.max(-0.95, Math.min(0.95, (x - BC[0]) / BR[0])));
-        for (const s of [-1, 1]) stick(g, BC, BR, yaw * s, 0.35, St, 0.035, 0.15, 0.3, 0.5);
-        stick(g, BC, BR, yaw, 1.35, St, 0.035, 0.13, 0.3, 0.5);
+      g.add(mk("s", Wh, [0.42, 0.17, 0.22], [-0.06, 0.53, 0]));
+      // Rayas: bandas oscuras que rodean el lomo, un poco inclinadas
+      for (const [x, tilt] of [[-0.5, 0.25], [-0.36, -0.2], [-0.2, 0.25], [-0.04, -0.2], [0.12, 0.22], [0.27, -0.15]]) {
+        const f = Math.sqrt(Math.max(0.05, 1 - ((x - BC[0]) / BR[0]) ** 2));
+        const ring = mk("s", St, [0.045, BR[1] * f * 1.04, BR[2] * f * 1.05], [x, BC[1] + 0.03, 0], [0, 0, tilt]);
+        g.add(ring);
       }
-      for (const [x, z, i] of [[0.24, 0.17, 0], [0.24, -0.17, 1], [-0.34, 0.17, 1], [-0.34, -0.17, 0]]) A.legs.push(leg(g, x, z, 0.48, 0.11, B, null, i));
-      const head = pivot(g, 0.4, 1.0); A.head = head;
-      const HC = [0.08, 0, 0], HR = [0.27, 0.25, 0.25];
+      for (const [x, z, i] of [[0.26, 0.16, 0], [0.26, -0.16, 1], [-0.38, 0.16, 1], [-0.38, -0.16, 0]]) {
+        const L = leg(g, x, z, 0.5, 0.115, B, null, i); A.legs.push(L);
+        L[0].add(mk("s", St, [0.12, 0.03, 0.12], [0, -0.18, 0])); L[0].add(mk("s", Wh, [0.12, 0.06, 0.12], [0.02, -0.46, 0]));
+      }
+      const head = pivot(g, 0.44, 1.02); A.head = head;
+      const HC = [0.08, 0, 0], HR = [0.3, 0.27, 0.28];
       head.add(mk("s", B, HR, HC));
-      const MC = [0.3, -0.08, 0], MR = [0.12, 0.09, 0.15];
-      head.add(mk("s", Wh, MR, MC));
-      head.add(mk("s", "#b5606e", [0.04, 0.035, 0.05], [0.42, -0.04, 0], null, 0.3));
-      for (const s of [-1, 1]) { head.add(mk("s", B, [0.07, 0.08, 0.05], [0.02, 0.24, 0.17 * s])); head.add(mk("s", Wh, [0.035, 0.045, 0.03], [0.05, 0.24, 0.18 * s])); }
-      stick(head, HC, HR, 0, 0.8, St, 0.03, 0.1, 0.3, 0.5);
-      for (const s of [-1, 1]) { stick(head, HC, HR, 0.28 * s, 0.7, St, 0.025, 0.08, 0.3, 0.5); stick(head, HC, HR, 1.25 * s, 0.05, St, 0.1, 0.025, 0.3, 0.5); stick(head, HC, HR, 1.3 * s, -0.2, St, 0.09, 0.022, 0.3, 0.5); }
-      eyes(head, HC, HR, 0.4, 0.2, 0.06, 0.08);
-      cheeks(head, HC, HR, 0.78, -0.1, 0.055);
-      const tail = pivot(g, -0.54, 0.78); A.tail = tail;
-      tail.add(tube([[0, 0, 0], [-0.2, -0.05, 0], [-0.32, 0.12, 0], [-0.34, 0.3, 0]], 0.035, B), mk("s", St, 0.045, [-0.34, 0.31, 0]));
-      for (const [x, y] of [[-0.14, -0.04], [-0.27, 0.02], [-0.33, 0.17]]) tail.add(mk("s", St, [0.02, 0.04, 0.04], [x, y, 0]));
+      // patillas blancas a los lados de la cara
+      for (const s of [-1, 1]) { head.add(mk("s", Wh, [0.13, 0.12, 0.1], [0.16, -0.1, 0.22 * s])); head.add(mk("k", Wh, [0.07, 0.14, 0.05], [0.12, -0.12, 0.33 * s], [Math.PI / 2 * s, 0, 0])); }
+      // hocico y barbilla blancos, nariz rosa
+      head.add(mk("s", Wh, [0.14, 0.11, 0.18], [0.3, -0.09, 0]));
+      head.add(mk("s", Wh, [0.08, 0.06, 0.1], [0.27, -0.2, 0]));
+      head.add(mk("s", "#e0707e", [0.045, 0.035, 0.06], [0.43, -0.03, 0], null, 0.3));
+      // manchas blancas encima de los ojos
+      for (const s of [-1, 1]) stick(head, HC, HR, 0.42 * s, 0.42, Wh, 0.07, 0.05, 0.3, 0.6);
+      // orejas: naranja por delante con centro blanco y borde negro
+      for (const s of [-1, 1]) {
+        head.add(mk("s", St, [0.05, 0.1, 0.09], [-0.02, 0.25, 0.19 * s]));
+        head.add(mk("s", B, [0.05, 0.09, 0.08], [0.0, 0.25, 0.19 * s]));
+        head.add(mk("s", Wh, [0.03, 0.055, 0.05], [0.03, 0.25, 0.19 * s]));
+      }
+      // rayas de la cabeza: tres en la frente y tres en cada mejilla
+      stick(head, HC, HR, 0, 0.78, St, 0.045, 0.17, 0.3, 0.5);
+      for (const s of [-1, 1]) {
+        stick(head, HC, HR, 0.2 * s, 0.72, St, 0.035, 0.13, 0.3, 0.5);
+        for (const [y, len] of [[0.15, 0.13], [-0.05, 0.15], [-0.25, 0.11]]) stick(head, HC, HR, 1.15 * s, y, St, len, 0.035, 0.3, 0.5);
+      }
+      eyes(head, HC, HR, 0.38, 0.24, 0.06, 0.08);
+      cheeks(head, HC, HR, 0.6, -0.12, 0.045);
+      // cola larga con anillos negros y punta negra
+      const tail = pivot(g, -0.62, 0.82); A.tail = tail;
+      const TP = [[0, 0, 0], [-0.22, -0.06, 0], [-0.38, 0.1, 0], [-0.42, 0.32, 0]];
+      tail.add(tube(TP, 0.045, B), mk("s", St, 0.06, [-0.42, 0.34, 0]));
+      for (const [x, y, rz] of [[-0.12, -0.04, 0.4], [-0.26, -0.03, -0.3], [-0.36, 0.07, -0.9], [-0.41, 0.2, -1.4]]) tail.add(mk("c", St, [0.052, 0.035, 0.052], [x, y, 0], [0, 0, rz + Math.PI / 2]));
       return A;
     },
     capybara() {
