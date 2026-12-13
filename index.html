@@ -515,6 +515,14 @@ body.no-anim .shake { animation: none; }
 
 /* Primero / Después */
 .now-next { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.task-pick { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 18px; border-radius: var(--r); background: var(--cheese-soft); }
+.task-pick h3 { font-size: 26px; }
+.pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; width: 100%; }
+.pick-btn { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px; border-radius: 18px; background: #fff; border: 3px solid var(--line); font-size: 17px; line-height: 1.15; }
+.pick-btn .picto { width: 72px; height: 72px; font-size: 42px; }
+.pick-btn:active { border-color: var(--ok); background: #eef6ea; }
+button.day-item { width: 100%; text-align: left; border: 2px solid transparent; }
+.day-pick.on { border-color: var(--ok); background: #eef6ea; }
 @media (min-width: 560px) { .now-next { grid-template-columns: 1.6fr 1fr; } }
 .task-big { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 18px; border-radius: var(--r); background: var(--cheese-soft); }
 .task-big .picto { width: 128px; height: 128px; font-size: 76px; }
@@ -722,7 +730,7 @@ body { padding-top: 22px; }
   <button data-view="geo"><span class="i">🗺️</span>Geografía</button>
   <button data-view="mates"><span class="i">🔢</span>Mates</button>
   <button data-view="premios"><span class="i">🎁</span>Mis premios</button>
-  <button class="adult" id="adultBtn" title="Mantén pulsado para entrar" aria-label="Adultos: mantén pulsado para entrar"><span class="i">🔒</span></button>
+  <button class="adult" id="adultBtn" title="Toca para entrar (pide el PIN)" aria-label="Adultos: toca para entrar (pide el PIN)"><span class="i">🔒</span></button>
 </nav>
 <div id="layer"></div>
 <div id="tour"></div>
@@ -839,7 +847,7 @@ function addBasicDay(st) {
   // Si ya tiene esa tarea (aunque sea a otra hora) no se repite; las que van varias veces (pis, dientes) se completan
   const left = {}; st.tasks.forEach((t) => { const k = String(t.title).trim().toLowerCase(); left[k] = (left[k] || 0) + 1; });
   BASIC_DAY.forEach(([time, title, p, kind, crit, essential, days], i) => { const k = title.toLowerCase(); if (left[k] > 0) { left[k]--; return; } st.tasks.push({ id: "b" + Date.now() + "-" + i, time, title, p, kind, q: 10, by: st.actor || "Mamá", crit, status: "pending", essential, ...(days ? { days } : {}) }); });
-  st.tasks.sort((a, b) => a.time.localeCompare(b.time));
+  st.tasks.sort((a, b) => String(a.time || "99").localeCompare(String(b.time || "99")));
   st.basicDay = 1; st.coleDays = 1;
 }
 // Cada día nuevo, las tareas vuelven a estar por hacer (la ayuda que necesitó queda guardada en el historial)
@@ -849,6 +857,7 @@ function taskNewDay() {
   if (S.taskDay === k) return;
   S.taskDay = k;
   S.tasks.forEach((t) => { t.status = "pending"; delete t.help; delete t.got; });
+  S.curTask = null;
   save();
 }
 // Vídeos de ejemplo (canales infantiles conocidos, comprobados el 10/12/2026). Los adultos pueden quitar o añadir.
@@ -886,7 +895,7 @@ const navShown = (id) => id === "hoy" || (secOn(id) && !inAprender(id));
 const FEATS = ["langTopics", "langPhrases", "codeGame", "readGame", "feelGame", "seqGame"];
 const secOn = (id) => { const sec = SECTIONS.find((x) => x.id === id); if (!sec) return true; const v = S.settings.sections && S.settings.sections[id]; return v === undefined ? sec.on : !!v; };
 // Animales nuevos del granero: [id en la tienda, dibujo, nombre, sonido, frase, quesitos, tamaño, velocidad]
-const FARM_MORE = [["gallina","hen","Gallina","¡Coc, coc!","La gallina dice: ¡coc, coc!",4,1,0.5],["gallo","rooster","Gallo","¡Kikirikí!","El gallo dice: ¡kikirikí!",5,1,0.5],["pato","duck","Pato","¡Cuac!","El pato dice: ¡cuac, cuac!",4,1,0.45],["pavo","turkey","Pavo","¡Glu glu!","El pavo dice: ¡glu, glu!",5,1,0.4],["conejo","rabbit","Conejo","¡Hop hop!","El conejo salta: ¡hop, hop!",4,0.95,0.7],["cabra","goat","Cabra","¡Meee!","La cabra dice: ¡meee!",6,1,0.45],["perro","dog","Perro","¡Guau!","El perro dice: ¡guau, guau!",6,1,0.6],["gato","cat","Gato","¡Miau!","El gato dice: ¡miau!",5,1,0.45],["burro","donkey","Burro","¡Iii-aaa!","El burro dice: ¡iii-aaa!",7,0.95,0.35],["rana","frog","Rana","¡Croac!","La rana dice: ¡croac, croac!",3,1,0.5],["tortuga","turtle","Tortuga","¡Hola!","La tortuga va despacito, despacito.",4,1,0.12],["buho","owl","Búho","¡Uh, uh!","El búho dice: ¡uh, uh!",5,1,0.3],["pinguino","penguin","Pingüino","¡Cuac!","El pingüino camina así, de lado a lado.",7,1,0.3],["zorro","fox","Zorro","¡Yip yip!","El zorro dice: ¡yip, yip!",7,1,0.6],["mono","monkey","Mono","¡U-u-a-a!","El mono dice: ¡u, u, a, a!",8,1,0.5],["cebra","zebra","Cebra","¡Hiii!","La cebra tiene rayas blancas y negras.",9,1,0.5],["oso","bear","Oso","¡Grrr!","El oso dice: ¡grrr!",9,1,0.3],["leon","lion","León","¡Roaar!","El león dice: ¡roaar!",10,1,0.4],["hipo","hippo","Hipopótamo","¡Ñam!","El hipopótamo abre la boca: ¡ñam!",10,1,0.25],["jirafa","giraffe","Jirafa","¡Hola, desde aquí arriba!","La jirafa tiene el cuello muy largo.",12,0.9,0.35]];
+const FARM_MORE = [["gallina","hen","Gallina","¡Coc, coc!","La gallina dice: ¡coc, coc!",4,1,0.5],["gallo","rooster","Gallo","¡Kikirikí!","El gallo dice: ¡kikirikí!",5,1,0.5],["pato","duck","Pato","¡Cuac!","El pato dice: ¡cuac, cuac!",4,1,0.45],["pavo","turkey","Pavo","¡Glu glu!","El pavo dice: ¡glu, glu!",5,1,0.4],["conejo","rabbit","Conejo","¡Hop hop!","El conejo salta: ¡hop, hop!",4,0.95,0.7],["cabra","goat","Cabra","¡Meee!","La cabra dice: ¡meee!",6,1,0.45],["perro","dog","Perro","¡Guau!","El perro dice: ¡guau, guau!",6,1,0.6],["gato","cat","Gato","¡Miau!","El gato dice: ¡miau!",5,1,0.45],["burro","donkey","Burro","¡Iii-aaa!","El burro dice: ¡iii-aaa!",7,0.95,0.35],["rana","frog","Rana","¡Croac!","La rana dice: ¡croac, croac!",3,1,0.5],["tortuga","turtle","Tortuga","¡Hola!","La tortuga va despacito, despacito.",4,1,0.12],["buho","owl","Búho","¡Uh, uh!","El búho dice: ¡uh, uh!",5,1,0.3],["pinguino","penguin","Pingüino","¡Cuac!","El pingüino camina así, de lado a lado.",7,1,0.3],["zorro","fox","Zorro","¡Yip yip!","El zorro dice: ¡yip, yip!",7,1,0.6],["mono","monkey","Mono","¡U-u-a-a!","El mono dice: ¡u, u, a, a!",8,1,0.5],["cebra","zebra","Cebra","¡Hiii!","La cebra tiene rayas blancas y negras.",9,1,0.5],["oso","bear","Oso","¡Grrr!","El oso dice: ¡grrr!",9,1,0.3],["leon","lion","León","¡Roaar!","El león dice: ¡roaar!",10,1,0.4],["hipo","hippo","Hipopótamo","¡Ñam!","El hipopótamo abre la boca: ¡ñam!",10,1,0.25],["jirafa","giraffe","Jirafa","¡Hola, desde aquí arriba!","La jirafa tiene el cuello muy largo.",12,0.9,0.35],["capibara","capybara","Capibara","¡Iii, iii!","La capibara está muy tranquila. ¡Y lleva una mandarina en la cabeza!",8,1,0.22]];
 function seed() {
   return {
     v: 1, reset: RESET, name: "", actor: "Mamá",
@@ -1115,8 +1124,9 @@ const progress = () => {
   const list = todays().filter((t) => t.status !== "later");
   return list.length ? list.filter((t) => t.status === "done").length / list.length : 0;
 };
-const nowTask = () => todays().find((t) => t.status === "pending" || t.status === "waiting");
-const nextTask = () => { const l = todays().filter((t) => t.status === "pending" || t.status === "waiting"); return l[1]; };
+// Sin horarios: el niño elige la tarea que quiere hacer (S.curTask). Mientras no elige, no hay «tarea de ahora».
+const nowTask = () => { const t = S.curTask && todays().find((x) => x.id === S.curTask); return t && t.status === "pending" ? t : null; };
+const leftTasks = () => todays().filter((t) => t.status === "pending");
 
 // =================== Vista del niño ===================
 function clockSvg(sing, at) {
@@ -1175,29 +1185,45 @@ function boardHtml() {
 const sayA = (text) => `data-say="${esc(text)}"`;
 const STATUS_SAY = { done: "Hecha", waiting: "Esperando a que un adulto la vea", later: "Para otro momento", pending: "" };
 function renderHoy() {
-  const now = nowTask(), next = nextTask();
+  const now = nowTask(), left = leftTasks();
+  const waitingN = todays().filter((t) => t.status === "waiting").length;
   const p = progress();
   let main;
   if (!todays().length) {
     main = `<div class="task-big" ${sayA("Todavía no hay tareas para hoy.")}><div class="elephant-buddy" style="width:140px;height:140px">${SVG.elephant()}</div><h3>Todavía no hay tareas</h3><p class="small">Un adulto las añade en 🔒 Adultos › Tareas.</p></div>`;
-  } else if (!now) {
-    main = `<div class="task-big" ${sayA("¡Todo hecho por hoy! El ratón ha llegado arriba del reloj.")}><div class="elephant-buddy" style="width:140px;height:140px">${SVG.elephant("happy")}</div><h3>¡Todo hecho por hoy!</h3><p>El ratón ha llegado arriba del reloj.</p></div>`;
-  } else {
-    const waiting = now.status === "waiting";
+  } else if (now) {
     const nowSay = `Ahora toca: ${now.title}.${now.steps ? " Pasos: " + now.steps.map((s) => s[1]).join(", ") + "." : ""}`;
     const steps = now.steps ? `<div class="steps">${now.steps.map(([e, w], i) => `<div class="step ${now.stepDone > i ? "on" : ""}" ${sayA(`Paso ${i + 1}: ${w}`)}><b>${e}</b>${esc(w)}</div>`).join("")}</div>` : "";
-    const waitTxt = `¡Muy bien! Espera a que ${now.by === "Terapeuta" ? "tu terapeuta" : "mamá o papá"} lo vea`;
     main = `<div class="task-big">
-      <span class="label">Primero</span>
+      <span class="label">Ahora</span>
       <div class="picto" aria-hidden="true" ${sayA(nowSay)}>${taskPic(now.p)}</div>
       <h3 ${sayA(nowSay)}>${esc(now.title)}</h3>
       <button class="speak" ${sayA(nowSay)}>🔈 Escuchar</button>
       ${steps}
-      ${waiting ? `<div class="waiting" ${sayA(waitTxt)}>${esc(waitTxt)}</div>` : `<button class="done-btn" data-done="${now.id}">¡Hecha!</button>`}
+      <button class="done-btn" data-done="${now.id}">¡Hecha!</button>
+      ${left.length > 1 ? '<button class="soft-btn" data-unpick>↩ Elegir otra tarea</button>' : ""}
     </div>`;
+  } else if (left.length) {
+    const waitTxt = waitingN ? `<p class="small" style="margin:0" ${sayA("Un adulto mirará las tareas que ya has hecho.")}>👀 Un adulto mirará ${waitingN === 1 ? "la tarea que ya has hecho" : `las ${waitingN} tareas que ya has hecho`}.</p>` : "";
+    main = `<div class="task-pick">
+      <span class="label">Tú eliges</span>
+      <h3 ${sayA("¿Qué tarea quieres hacer?")}>¿Qué tarea quieres hacer?</h3>
+      <div class="pick-grid">${left.map((t) => `<button class="pick-btn" data-pick="${t.id}" aria-label="Hacer: ${esc(t.title)}"><span class="picto" aria-hidden="true">${taskPic(t.p)}</span><b>${esc(t.title)}</b></button>`).join("")}</div>
+      ${waitTxt}
+    </div>`;
+  } else if (waitingN) {
+    const by = todays().some((t) => t.status === "waiting" && t.by === "Terapeuta") ? "tu terapeuta" : "mamá o papá";
+    main = `<div class="task-big" ${sayA(`¡Has hecho todas tus tareas! Ahora ${by} las mira.`)}><div class="elephant-buddy" style="width:140px;height:140px">${SVG.elephant("happy")}</div><h3>¡Ya están todas!</h3><p>Ahora ${by} las mira.</p></div>`;
+  } else {
+    main = `<div class="task-big" ${sayA("¡Todo hecho por hoy! El ratón ha llegado arriba del reloj.")}><div class="elephant-buddy" style="width:140px;height:140px">${SVG.elephant("happy")}</div><h3>¡Todo hecho por hoy!</h3><p>El ratón ha llegado arriba del reloj.</p></div>`;
   }
-  const after = next ? `<div class="task-small" ${sayA(`Después: ${next.title}, a las ${next.time}`)}><span class="label">Después</span><div class="picto" aria-hidden="true">${taskPic(next.p)}</div><h3>${esc(next.title)}</h3><span class="small">${esc(next.time)}</span></div>` : `<div class="task-small" ${sayA("Después: a descansar")}><span class="label">Después</span><div class="picto" aria-hidden="true">🌙</div><h3>A descansar</h3></div>`;
-  const list = todays().map((t) => `<div class="day-item ${t.status === "done" ? "done" : ""}" ${sayA(`A las ${t.time}: ${t.title}. ${STATUS_SAY[t.status] || ""}`)}><span class="time">${esc(t.time)}</span><div class="picto" aria-hidden="true">${taskPic(t.p)}</div><div class="t">${esc(t.title)}<small>${KINDS[t.kind]}</small></div>${t.status === "done" ? '<span class="badge ok">Hecha</span>' : t.status === "waiting" ? '<span class="badge wait">Esperando</span>' : t.status === "later" ? '<span class="badge later">Para luego</span>' : ""}</div>`).join("");
+  const badge = (t) => t.status === "done" ? '<span class="badge ok">Hecha</span>' : t.status === "waiting" ? '<span class="badge wait">Esperando</span>' : t.status === "later" ? '<span class="badge later">Para luego</span>' : "";
+  const list = todays().map((t) => {
+    const inner = `<div class="picto" aria-hidden="true">${taskPic(t.p)}</div><div class="t">${esc(t.title)}<small>${KINDS[t.kind]}</small></div>${badge(t)}`;
+    return t.status === "pending"
+      ? `<button class="day-item day-pick ${now && now.id === t.id ? "on" : ""}" data-pick="${t.id}" aria-label="Hacer: ${esc(t.title)}">${inner}</button>`
+      : `<div class="day-item ${t.status === "done" ? "done" : ""}" ${sayA(`${t.title}. ${STATUS_SAY[t.status] || ""}`)}>${inner}</div>`;
+  }).join("");
   return `
     ${header()}
     ${S.settings.hardDay ? '<div class="hard-day">Hoy es un día tranquilo: solo lo importante.</div>' : ""}
@@ -1210,7 +1236,7 @@ function renderHoy() {
         <div class="clock-note" ${sayA(clockSay())}>${!todays().length ? "El ratón espera sus tareas" : p >= 1 ? "¡Dong! ¡Arriba del todo!" : `El ratón sube… ${Math.round(p * 100)} %`}</div>
       </section>
       <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
-        <section class="card" aria-label="Primero y después"><div class="now-next">${main}${after}</div></section>
+        <section class="card" aria-label="Mi tarea">${main}</section>
         <section class="card" aria-labelledby="boardT"><h2 id="boardT">Mi tablero de quesitos</h2>${boardHtml()}</section>
         ${secOn("navidad") ? `<section class="card xmas-card" aria-labelledby="xmCT"><h2 id="xmCT">🎄 Mi lista de Navidad</h2><p class="small" style="margin:0 0 10px">${(S.xmas && S.xmas.items && S.xmas.items.length) ? `Tienes ${S.xmas.items.length} ${S.xmas.items.length === 1 ? "regalo" : "regalos"} en tu lista` : "¿Qué te gustaría pedir esta Navidad?"}</p><button class="big-btn" data-view="navidad">🎁 Mi lista de regalos</button></section>` : ""}
         <section class="card" aria-labelledby="dayT"><h2 id="dayT">Mi día</h2><div class="day-list">${list || '<p class="small" style="margin:0">Aquí saldrán las tareas del día.</p>'}</div></section>
@@ -1226,11 +1252,26 @@ const apGain = (n) => { S.apEarned = (S.apEarned || 0) + n; };
 const goalHave = (g) => Math.max(0, (g.src === "aprender" ? S.apEarned || 0 : S.earned) - (g.start || 0));
 // Premios grandes pedidos por la familia (12/12/2026): cuentan solo los quesitos de Aprender, uno detrás de otro
 function addApGoals(s) {
-  if (s.goalsAp1) return;
-  s.goalsAp1 = 1;
-  const st = s.apEarned || 0;
-  s.goals.push({ id: "gPoema", title: "Ir al Poema del Mar", e: "🐠", goal: 100, start: st, by: "la familia", src: "aprender" });
-  s.goals.push({ id: "gLoro", title: "Ir al Loro Parque", e: "🦜", goal: 250, start: st, by: "la familia", src: "aprender" });
+  const st0 = s.apEarned || 0;
+  if (!s.goalsAp1) {
+    s.goalsAp1 = 1;
+    s.goals.push({ id: "gPoema", title: "Ir al Poema del Mar", e: "🐠", goal: 300, start: st0, by: "la familia", src: "aprender" });
+    s.goals.push({ id: "gLoro", title: "Ir al Loro Parque", e: "🦜", goal: 750, start: st0, by: "la familia", src: "aprender" });
+  }
+  // 12/12/2026: suben los quesitos (Poema 300, Loro Parque 750) y nuevo premio: peluche de capibara (500)
+  if (!s.goalsAp2) {
+    s.goalsAp2 = 1;
+    const g = (id) => s.goals.find((x) => x.id === id);
+    if (g("gPoema")) g("gPoema").goal = 300;
+    if (g("gLoro")) g("gLoro").goal = 750;
+    const delivered = (s.album || []).some((a) => /capibara/i.test(a.title));
+    if (!g("gCapi") && !delivered) {
+      const base = g("gPoema") || g("gLoro"), st = base ? base.start || 0 : st0;
+      const capi = { id: "gCapi", title: "Peluche de capibara", e: "🧸", goal: 500, start: st, by: "la familia", src: "aprender" };
+      const i = s.goals.findIndex((x) => x.id === "gLoro");
+      if (i >= 0) s.goals.splice(i, 0, capi); else s.goals.push(capi);
+    }
+  }
 }
 const praiseN = (p) => (S.name ? p.replace(/!$/, `${nm()}!`) : p);
 function header() {
@@ -1531,6 +1572,21 @@ const ART = {
       <path d="M-7 -46 C-7 -54 0 -52 1 -48 C2 -52 9 -54 9 -46 C11 -40 6 -34 1 -34 C-4 -34 -9 -40 -7 -46z" fill="#e9c9a3"/>
       ${eye(-3, -46, 0.85)}${eye(5, -46, 0.85)}${smile(1, -39.5, 0.8)}${blush(-5.5, -40, 0.5)}${blush(7.5, -40, 0.5)}
     </g>`,
+  capybara: () => `
+    ${shade(30, 7)}
+    ${leg("legB1", -22, -14, 9, "#8a5a36")}${leg("legF1", 10, -14, 9, "#8a5a36")}
+    <ellipse cx="-4" cy="-28" rx="29" ry="17" fill="#a8754a" ${ol()}/>
+    <ellipse cx="-6" cy="-19" rx="17" ry="5" fill="#b98a5e"/>
+    ${leg("legB2", -16, -14, 10, "#a8754a")}${leg("legF2", 16, -14, 10, "#a8754a")}
+    <g data-part="head" data-pivot="16 -34">
+      <circle cx="15" cy="-53" r="4.2" fill="#8a5a36" ${ol(1.4)}/>
+      <rect x="9" y="-56" width="36" height="26" rx="12" fill="#b07d50" ${ol()}/>
+      <rect x="33" y="-50" width="15" height="19" rx="7" fill="#8f6040" ${ol(1.6)}/>
+      <ellipse cx="44" cy="-45" rx="1.6" ry="1.2" fill="#3a2a22"/>
+      ${eye(26, -47, 1)}${blush(27, -37, 0.8)}
+      <path d="M38 -35 q3 2 6 0" stroke="#2b2230" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+      <circle cx="26" cy="-61" r="6" fill="#f39a3a" ${ol(1.4)}/><path d="M26 -67 q4 -4 7 -1 q-3 3 -7 1z" fill="#6f9e5a" ${ol(1)}/>
+    </g>`,
   hippo: () => `
     ${shade(32, 7)}
     <g data-part="tail" data-pivot="-32 -32"><path d="M-32 -32 l-6 4 l5 2z" fill="#a99ec0" ${ol(1.3)}/></g>
@@ -1663,7 +1719,7 @@ const SAYS = { elephant: "Tu elefante dice: ¡tuuu!", mama: "Mamá elefante dice
 for (const [, k, , , f] of FARM_MORE) SAYS[k] = f;
 // Por dónde pasean (pradera), vuelta del tractor al huerto (empieza y acaba en su sitio de aparcar) y dónde está el reloj
 const PECK = new Set(["chick", "hen", "rooster", "duck", "turkey"]); // picotean el suelo cuando están quietos
-const LIFT = { horse: 100, donkey: 100, zebra: 100, giraffe: 155, hippo: 70, bear: 75, lion: 70 };
+const LIFT = { capybara: 78, horse: 100, donkey: 100, zebra: 100, giraffe: 155, hippo: 70, bear: 75, lion: 70 };
 // La granja crece con los animales: hasta 8, 10 baldosas de fondo; hasta 15, 13; con más, 16.
 // FH = largo del prado (eje y). El trozo nuevo es todo prado, delante a la izquierda.
 let FH = 10;
@@ -2658,6 +2714,22 @@ function f3Zoo(T, mats) {
       tail.add(tube([[0, 0, 0], [-0.18, -0.1, 0], [-0.26, 0.12, 0]], 0.03, B, false), mk("s", Mn, [0.07, 0.1, 0.07], [-0.27, 0.17, 0]));
       return A;
     },
+    capybara() {
+      const B = "#a8754a", Dk = "#8a5a36", Sn = "#7a5034", g = new T.Group(), A = { g, legs: [], h: 1.2 };
+      g.add(mk("s", B, [0.55, 0.36, 0.36], [-0.08, 0.52, 0]));
+      for (const [x, z, i] of [[0.24, 0.2, 0], [0.24, -0.2, 1], [-0.38, 0.2, 1], [-0.38, -0.2, 0]]) A.legs.push(leg(g, x, z, 0.3, 0.12, Dk, null, i));
+      const head = pivot(g, 0.36, 0.74); A.head = head;
+      const HC = [0.1, 0.04, 0], HR = [0.32, 0.22, 0.22];
+      head.add(mk("s", B, HR, HC));
+      const MC = [0.34, -0.02, 0], MR = [0.15, 0.17, 0.18];
+      head.add(mk("s", Sn, MR, MC));
+      for (const s of [-1, 1]) { head.add(mk("s", Dk, [0.06, 0.06, 0.04], [-0.06, 0.22, 0.13 * s])); head.add(mk("e", "#3a2a22", [0.02, 0.025, 0.02], [0.48, 0.05, 0.06 * s])); }
+      eyes(head, HC, HR, 0.36, 0.42, 0.055, 0.07);
+      cheeks(head, MC, MR, 0.75, 0.0, 0.05);
+      head.add(mk("s", "#f39a3a", 0.1, [0.04, 0.32, 0]));
+      head.add(mk("s", "#6f9e5a", [0.06, 0.02, 0.035], [0.07, 0.42, 0.02], [0, 0, 0.5]));
+      return A;
+    },
     hippo() {
       const B = "#a99ec0", Lt = "#bdb3d4", g = new T.Group(), A = { g, legs: [], h: 1.35 };
       g.add(mk("s", B, [0.62, 0.44, 0.44], [-0.08, 0.62, 0]));
@@ -3090,18 +3162,18 @@ function renderAdult() {
     const w = todays().filter((t) => t.status === "waiting" || t.status === "pending");
     body = w.length ? w.map((t) => `<div class="confirm-item"><div class="row"><div class="picto" style="width:48px;height:48px;font-size:28px;border-width:2px;border-radius:12px">${taskPic(t.p)}</div><div style="flex:1;min-width:0"><b>${esc(t.title)}</b> <span class="badge ${t.status === "waiting" ? "wait" : "later"}">${t.status === "waiting" ? "Dice que está hecha" : "Pendiente"}</span><div class="small">Criterio: ${esc(t.crit)} · hasta ${HELP_Q.solo} quesitos · ${esc(t.by)}</div></div></div>
       <div class="small"><b>¿Cuánta ayuda necesitó?</b> Solo: 10 quesitos; con más ayuda, menos.</div>
-      <div class="help-chips">${Object.entries(HELP).map(([k, v], i) => `<button class="${i === 0 ? "primary" : ""}" data-confirm="${t.id}" data-help="${k}">✓ ${v} · ${HELP_Q[k]} 🧀</button>`).join("")}<button data-later="${t.id}">Para luego</button></div></div>`).join("") : '<p class="small">No hay nada pendiente. ¡Buen trabajo!</p>';
+      <div class="help-chips">${Object.entries(HELP).map(([k, v], i) => `<button class="${i === 0 ? "primary" : ""}" data-confirm="${t.id}" data-help="${k}">✓ ${v} · ${HELP_Q[k]} 🧀</button>`).join("")}${t.status === "waiting" ? `<button data-notyet="${t.id}">↩ Aún no</button>` : ""}<button data-later="${t.id}">Para luego</button></div></div>`).join("") : '<p class="small">No hay nada pendiente. ¡Buen trabajo!</p>';
   } else if (adultTab === "tareas") {
     body = `<form class="form" id="taskForm" autocomplete="off"><h3>Nueva tarea</h3>
       <label>Qué tiene que hacer<input id="tTitle" maxlength="40" placeholder="Ponerse los zapatos" required></label>
       <div><b>Pictograma</b><div class="picto-pick" id="tPicto">${PICTOS.map((p, i) => `<button type="button" aria-pressed="${i === 7}" data-p="${p}" aria-label="${PICTO_NAME[p] || p}" title="${PICTO_NAME[p] || p}">${taskPic(p)}</button>`).join("")}</div><div class="small">Pictogramas: ARASAAC (Sergio Palao) · Gobierno de Aragón · CC BY-NC-SA</div></div>
-      <div class="row"><label style="flex:1">Hora<input id="tTime" type="time" value="19:00"></label><label style="flex:1">Tipo<select id="tKind">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label></div>
+      <div class="row"><label style="flex:1">Tipo<select id="tKind">${Object.entries(KINDS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label></div>
       <label>Cuándo está «hecha» (igual para todos los adultos)<input id="tCrit" maxlength="120" placeholder="Se los pone él solo, con velcro"></label>
       <div><b>Qué días</b><div class="wd-chips" id="tDays">${WDAYS.map(([n, l, name]) => `<button type="button" class="wd" aria-pressed="true" data-d="${n}" aria-label="${name}">${l}</button>`).join("")}</div></div>
       <label class="switch">Imprescindible (se mantiene en los días tranquilos)<input type="checkbox" id="tEss"></label>
       <p class="small" style="margin:0">🧀 Cada tarea da 10 quesitos si la hace solo, 4 con ayuda de palabra y 2 con ayuda física.</p>
       <button class="big-btn" type="submit">Añadir tarea</button></form>
-      <h3 style="margin-top:12px">Todas las tareas</h3><p class="small" style="margin:0 0 6px">Pulsa «Activa» para apagarla o encenderla, y los días para elegir cuándo sale. Hoy es ${WDAYS.find(([n]) => n === new Date().getDay())[2]}.</p><div class="day-list">${S.tasks.map((t) => `<div class="day-item task-adm ${taskOnToday(t) ? "" : "off"}"><span class="time">${esc(t.time)}</span><div class="picto">${taskPic(t.p)}</div><div class="t">${esc(t.title)}<small>${KINDS[t.kind]} · hasta ${HELP_Q.solo} quesitos · ${esc(t.by)}${t.essential ? " · imprescindible" : ""}${!t.off && !taskOnToday(t) ? " · hoy no toca" : ""}</small>
+      <h3 style="margin-top:12px">Todas las tareas</h3><p class="small" style="margin:0 0 6px">Pulsa «Activa» para apagarla o encenderla, y los días para elegir cuándo sale. Hoy es ${WDAYS.find(([n]) => n === new Date().getDay())[2]}.</p><div class="day-list">${S.tasks.map((t) => `<div class="day-item task-adm ${taskOnToday(t) ? "" : "off"}"><div class="picto">${taskPic(t.p)}</div><div class="t">${esc(t.title)}<small>${KINDS[t.kind]} · hasta ${HELP_Q.solo} quesitos · ${esc(t.by)}${t.essential ? " · imprescindible" : ""}${!t.off && !taskOnToday(t) ? " · hoy no toca" : ""}</small>
         <div class="task-ctl"><button class="soft-btn t-on" aria-pressed="${!t.off}" data-toff="${t.id}">${t.off ? "⏸️ Apagada" : "✅ Activa"}</button><span class="wd-chips" role="group" aria-label="Días">${WDAYS.map(([n, l, name]) => `<button class="wd" aria-pressed="${!Array.isArray(t.days) || t.days.includes(n)}" data-tday="${t.id}:${n}" aria-label="${name}">${l}</button>`).join("")}</span><button class="soft-btn t-del" data-tdel="${t.id}">${TDEL_ASK === t.id ? "¿Seguro? Pulsa otra vez" : "🗑️"}</button></div></div></div>`).join("")}</div>`;
   } else if (adultTab === "premios") {
     body = `<form class="form" id="goalForm" autocomplete="off"><h3>Nuevo premio del mundo real</h3>
@@ -3120,15 +3192,15 @@ function renderAdult() {
       <label>La canción del reloj sale<select id="sSong">${[["0", "Nunca"], ["0.25", "A veces (1 de cada 4)"], ["0.5", "A menudo (1 de cada 2)"]].map(([v, n]) => `<option value="${v}" ${Number(v) === S.settings.songChance ? "selected" : ""}>${n}</option>`).join("")}</select></label>
       <div class="row"><button class="soft-btn" data-videotest>▶ Probar: vídeo al azar</button><span class="small">Vídeos ganados sin ver: ${S.videoTickets || 0}</span></div>
       <h3 style="margin-top:12px">Tablero de quesitos</h3><p class="small">Al llenar ${S.boardSize} quesitos gana: ${esc(S.boardPrize.e)} ${esc(S.boardPrize.title)}.</p>
-      <h3>Entregar premios</h3>${S.goals.map((g) => { const done = goalHave(g) >= g.goal; return `<div class="switch">${g.e} ${esc(g.title)} <span class="small">${Math.min(g.goal, S.earned - g.start)}/${g.goal}</span>${done ? `<button class="soft-btn" data-deliver="${g.id}">Marcar entregado</button>` : ""}</div>`; }).join("")}`;
+      <h3>Entregar premios</h3>${S.goals.map((g) => { const done = goalHave(g) >= g.goal; return `<div class="switch">${g.e} ${esc(g.title)} <span class="small">${Math.min(g.goal, goalHave(g))}/${g.goal}</span>${done ? `<button class="soft-btn" data-deliver="${g.id}">Marcar entregado</button>` : ""}</div>`; }).join("")}`;
   } else if (adultTab === "uso") {
     body = renderUso();
   } else if (adultTab === "progreso") {
-    const rows = S.tasks.filter((t) => t.log && t.log.length).map((t) => {
+    const rows = S.tasks.filter((t) => (t.log && t.log.length) || t.notYet).map((t) => {
       const c = { solo: 0, palabra: 0, fisica: 0 };
-      t.log.forEach((h) => { if (h in c) c[h]++; });
-      const n = t.log.length;
-      return `<div class="bar-row"><span>${taskPic(t.p)} ${esc(t.title)}</span><div class="bar" role="img" aria-label="${c.solo} solo, ${c.palabra} con ayuda de palabra, ${c.fisica} con ayuda física"><i style="width:${(c.solo / n) * 100}%;background:#4e8f58"></i><i style="width:${(c.palabra / n) * 100}%;background:#efc25a"></i><i style="width:${(c.fisica / n) * 100}%;background:#b8604a"></i></div></div>`;
+      (t.log || []).forEach((h) => { if (h in c) c[h]++; });
+      const n = (t.log || []).length || 1;
+      return `<div class="bar-row"><span>${taskPic(t.p)} ${esc(t.title)}${t.notYet ? `<small style="display:block;color:var(--ink-soft)">↩ «Aún no»: ${t.notYet} ${t.notYet === 1 ? "vez" : "veces"}</small>` : ""}</span><div class="bar" role="img" aria-label="${c.solo} solo, ${c.palabra} con ayuda de palabra, ${c.fisica} con ayuda física"><i style="width:${(c.solo / n) * 100}%;background:#4e8f58"></i><i style="width:${(c.palabra / n) * 100}%;background:#efc25a"></i><i style="width:${(c.fisica / n) * 100}%;background:#b8604a"></i></div></div>`;
     }).join("");
     body = `<h3>Ayuda que necesita en cada tarea</h3><div class="legend"><span><i style="background:#4e8f58"></i>Solo</span><span><i style="background:#efc25a"></i>Ayuda de palabra</span><span><i style="background:#b8604a"></i>Ayuda física</span></div><div class="bars">${rows || '<p class="small" style="margin:0">Todavía no hay datos. Saldrán aquí al confirmar tareas en «Hoy».</p>'}</div>
       <h3>Cómo se ha sentido</h3><div class="day-list">${S.moods.length ? "" : '<p class="small" style="margin:0">Todavía no ha dicho cómo se siente (botón «¿Cómo estoy?»).</p>'}${S.moods.slice(-6).reverse().map((m) => `<div class="day-item"><span style="font-size:28px">${m.m}</span><div class="t">${esc(m.w)}<small>${esc(m.t)}</small></div></div>`).join("")}</div>
@@ -3535,7 +3607,7 @@ function pickWordQ(last, l = lvOf("idiomas")) {
 }
 const WKEYS = ANIMAL_KEYS;
 const PIC_VB = { chick: "-26 -44 52 47", sheep: "-38 -60 80 66", pig: "-38 -60 82 66", hen: "-30 -52 62 56", rooster: "-34 -62 66 66", duck: "-30 -44 62 48", turkey: "-40 -70 70 74", rabbit: "-26 -62 52 66", goat: "-32 -70 68 74", dog: "-36 -66 76 70", cat: "-32 -62 72 66",
-  donkey: "-50 -100 112 106", zebra: "-50 -92 112 98", giraffe: "-42 -146 100 152", lion: "-48 -70 98 74", bear: "-34 -72 80 76", monkey: "-32 -60 52 64", hippo: "-38 -62 90 66", frog: "-28 -42 56 46", turtle: "-30 -30 62 34", penguin: "-24 -54 48 58", owl: "-22 -58 44 62", fox: "-52 -66 96 70" };
+  donkey: "-50 -100 112 106", zebra: "-50 -92 112 98", giraffe: "-42 -146 100 152", lion: "-48 -70 98 74", bear: "-34 -72 80 76", monkey: "-32 -60 52 64", hippo: "-38 -62 90 66", capybara: "-36 -72 88 76", frog: "-28 -42 56 46", turtle: "-30 -30 62 34", penguin: "-24 -54 48 58", owl: "-22 -58 44 62", fox: "-52 -66 96 70" };
 
 // ---------- Caras de personas para las emociones (para aprender a reconocer expresiones en caras reales)
 // Varias personas distintas: así reconoce la emoción en cualquier cara, no solo en un dibujo.
@@ -5918,14 +5990,25 @@ document.addEventListener("click", (e) => {
   if (d.done) {
     const t = S.tasks.find((x) => x.id === d.done);
     t.status = "waiting"; useLog("🙋", `Dice que ha hecho «${t.title}»`);
+    S.curTask = null;
     save();
     render();
-    // Celebración pequeña ya, sin esperar al adulto
+    window.scrollTo(0, 0);
+    // Aún no se felicita: primero lo mira un adulto
     chime("hi");
-    say(`${praiseN("¡Muy bien!")} Ahora un adulto lo mira`);
-    toast(`${praiseN("¡Muy bien!")} Tu elefante aplaude 👏`);
+    say(leftTasks().length ? "¡Vale! Ahora un adulto lo mira. ¿Qué tarea quieres hacer ahora?" : "¡Vale! Ahora un adulto lo mira.");
+    toast("¡Vale! Ahora un adulto lo mira 👀");
     return;
   }
+  if (d.pick) {
+    const t = S.tasks.find((x) => x.id === d.pick);
+    if (!t || t.status !== "pending") return;
+    S.curTask = t.id; save();
+    render.lastNow = t.id; render(); window.scrollTo(0, 0);
+    say(`Ahora toca: ${t.title}`);
+    return;
+  }
+  if ("unpick" in d) { S.curTask = null; save(); render(); say("¿Qué tarea quieres hacer?"); return; }
   if (d.animal) { b.classList.add("hop"); setTimeout(() => b.classList.remove("hop"), 450); say(d.animal); chime("hi"); return; }
   if (d.buy) {
     const s = S.shop.find((x) => x.id === d.buy);
@@ -5979,6 +6062,17 @@ document.addEventListener("click", (e) => {
   if (d.tdel) { if (TDEL_ASK === d.tdel) { S.tasks = S.tasks.filter((x) => x.id !== d.tdel); TDEL_ASK = null; save(); render(); toast("Tarea quitada"); } else { TDEL_ASK = d.tdel; render(); setTimeout(() => { if (TDEL_ASK === d.tdel) { TDEL_ASK = null; if (adult) render(); } }, 4000); } return; }
   if (d.usoday) { const ks = Object.keys((S.usage || {}).days || {}).sort(), i = ks.indexOf(USO_DAY) + Number(d.usoday); if (ks[i]) USO_DAY = ks[i]; render(); return; }
   if ("usoclear" in d) { if (USO_ASK) { USO_ASK = false; S.usage = { days: {}, last: null }; save(); render(); toast("Registro de uso borrado"); } else { USO_ASK = true; render(); setTimeout(() => { USO_ASK = false; }, 4000); } return; }
+  if (d.notyet) {
+    const t = S.tasks.find((x) => x.id === d.notyet);
+    if (!t) return;
+    t.status = "pending"; t.notYet = (t.notYet || 0) + 1;
+    useLog("↩️", `«${t.title}»: aún no estaba hecha`);
+    S.curTask = t.id; save();
+    adult = false; view = "hoy";
+    render.lastNow = t.id; render(); window.scrollTo(0, 0);
+    say(`Vamos a terminar: ${t.title}. ¡Tú puedes!`, true);
+    return;
+  }
   if (d.later) { const t = S.tasks.find((x) => x.id === d.later); t.status = "later"; useLog("⏸️", `${t.title}: queda para luego`); save(); render(); toast("Queda para otro momento, no pasa nada"); return; }
   if (d.deliver) { const g = S.goals.find((x) => x.id === d.deliver); S.album.push({ title: g.title, e: g.e }); useLog("🎁", `Premio entregado: ${g.title}`); S.goals = S.goals.filter((x) => x !== g); save(); render(); toast("Premio entregado y guardado en su álbum"); return; }
   if ("transition" in d) { const n = nowTask(); S._transition = n ? n.title : "baño"; adult = false; view = "hoy"; render(); setTimeout(() => { S._transition = null; if (!adult && view === "hoy") render(); }, 9000); return; }
@@ -6047,8 +6141,7 @@ document.addEventListener("submit", (e) => {
   e.preventDefault();
   if (e.target.id === "taskForm") {
     const p = $("#tPicto [aria-pressed='true']")?.dataset.p || "⭐";
-    S.tasks.push({ id: "t" + Date.now(), time: $("#tTime").value || "19:00", title: $("#tTitle").value.trim(), p, kind: $("#tKind").value, q: HELP_Q.solo, by: S.actor, crit: $("#tCrit").value.trim() || "Lo hace como acordamos.", status: "pending", essential: $("#tEss").checked, ...(() => { const ds = [...document.querySelectorAll("#tDays [aria-pressed='true']")].map((x) => Number(x.dataset.d)); return ds.length && ds.length < 7 ? { days: ds } : {}; })() });
-    S.tasks.sort((a, b) => a.time.localeCompare(b.time));
+    S.tasks.push({ id: "t" + Date.now(), title: $("#tTitle").value.trim(), p, kind: $("#tKind").value, q: HELP_Q.solo, by: S.actor, crit: $("#tCrit").value.trim() || "Lo hace como acordamos.", status: "pending", essential: $("#tEss").checked, ...(() => { const ds = [...document.querySelectorAll("#tDays [aria-pressed='true']")].map((x) => Number(x.dataset.d)); return ds.length && ds.length < 7 ? { days: ds } : {}; })() });
     save();
     render();
     toast("Tarea añadida a su día");
@@ -6068,18 +6161,10 @@ document.addEventListener("submit", (e) => {
   }
 });
 
-// Entrar al panel de adultos: mantener pulsado (para que el niño no entre sin querer)
+// Entrar al panel de adultos: un toque en el candado abre el PIN (el PIN es lo que impide que el niño entre)
 (() => {
   const btn = $("#adultBtn");
-  let t;
-  const gate = () => pinOpen(S.settings.pin ? "enter" : "new");
-  const start = () => { t = setTimeout(gate, 900); };
-  const stop = () => clearTimeout(t);
-  btn.addEventListener("pointerdown", start);
-  btn.addEventListener("pointerup", stop);
-  btn.addEventListener("pointerleave", stop);
-  btn.addEventListener("click", () => { if (!adult) toast("Mantén pulsado el candado para entrar como adulto"); });
-  btn.addEventListener("keydown", (e) => { if (e.key === "Enter" && !adult) { e.preventDefault(); gate(); } });
+  btn.addEventListener("click", () => { if (!adult && !pinS) pinOpen(S.settings.pin ? "enter" : "new"); });
 })();
 
 document.addEventListener("keydown", (e) => {
@@ -6094,7 +6179,7 @@ window.addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTi
 const TOUR = [
   { sel: "", t: "¡Hola! 👋", d: "Te enseño en un minuto qué hace cada parte de El Reloj del Ratón. Puedes saltarte la guía cuando quieras." },
   { sel: ".clock-card", alt: [".clock-card .clock-svg", ".clock-card h2"], t: "🕰️ El reloj de Hickory Dickory Dock", d: "El ratón sube por el reloj a medida que el niño hace las tareas del día. Cuando llega arriba… ¡DONG! Tocando el reloj se oye la hora." },
-  { sel: '[aria-label="Primero y después"]', alt: [".task-big", ".task-big .done-btn"], t: "Primero y después", d: "La tarea de ahora, en grande y con sus pasos, y la que viene después. Al pulsar «¡Hecha!» gana quesitos." },
+  { sel: '[aria-label="Mi tarea"]', alt: [".task-pick", ".task-big"], t: "Elige tu tarea", d: "Sin horarios: el niño elige qué tarea hace. Al acabarla pulsa «¡Hecha!» y, cuando un adulto la confirma, gana quesitos. Si no estaba hecha, el adulto pulsa «Aún no» y vuelve a su lista." },
   { sel: "#boardT", up: ".card", t: "🧀 Tablero de quesitos", d: "Cada tarea llena huecos. Con el tablero lleno gana un premio y un vídeo de elefantes (a veces, sorpresa: ¡la canción!)." },
   { sel: ".calm-btn", t: "🐘 Necesito un descanso", d: "Abre un rincón de calma con respiración guiada. Pedir un descanso siempre está bien y también cuenta como logro." },
   { sel: "[data-mood]", t: "¿Cómo estoy?", d: "Para decir cómo se siente (contento, nervioso, enfadado o cansado) con dibujos." },
@@ -6106,7 +6191,7 @@ const TOUR = [
   { sel: '#nav [data-view="geo"]', t: "🗺️ Geografía", d: "Capitales, continentes, banderas y animales del mundo. Las preguntas no se acaban nunca y fallar no tiene castigo." },
   { sel: '#nav [data-view="mates"]', t: "🔢 Mates", d: "Sumar, restar, comparar, series y la hora, con dibujos. Cada 5 aciertos a la primera, un quesito." },
   { sel: '#nav [data-view="premios"]', t: "🎁 Mis premios", d: "Premios del mundo real que eligen los adultos. Se ven como un remolque que se llena de quesitos." },
-  { sel: "#adultBtn", t: "🔒 Adultos", d: "Mantén pulsado el candado y escribe el PIN (de fábrica: 5678). Ahí se crean tareas y premios, se ven los avances y se cambia el PIN." },
+  { sel: "#adultBtn", t: "🔒 Adultos", d: "Toca el candado y escribe el PIN (de fábrica: 5678). Ahí se crean tareas y premios, se ven los avances y se cambia el PIN." },
   { sel: "", t: "¡Listo! 🎉", d: "Si quieres volver a ver esta guía, está en Adultos › Ajustes › «Ver la guía otra vez»." },
 ];
 let tourI = -1, TOUR_ON = TOUR;
