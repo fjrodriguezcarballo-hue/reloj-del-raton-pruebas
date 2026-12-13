@@ -935,7 +935,8 @@ const navShown = (id) => id === "hoy" || (secOn(id) && !inAprender(id));
 const FEATS = ["langTopics", "langPhrases", "codeGame", "readGame", "feelGame", "seqGame"];
 const secOn = (id) => { const sec = SECTIONS.find((x) => x.id === id); if (!sec) return true; const v = S.settings.sections && S.settings.sections[id]; return v === undefined ? sec.on : !!v; };
 // Animales nuevos del granero: [id en la tienda, dibujo, nombre, sonido, frase, quesitos, tamaño, velocidad]
-const FARM_MORE = [["gallina","hen","Gallina","¡Coc, coc!","La gallina dice: ¡coc, coc!",4,1,0.5],["gallo","rooster","Gallo","¡Kikirikí!","El gallo dice: ¡kikirikí!",5,1,0.5],["pato","duck","Pato","¡Cuac!","El pato dice: ¡cuac, cuac!",4,1,0.45],["pavo","turkey","Pavo","¡Glu glu!","El pavo dice: ¡glu, glu!",5,1,0.4],["conejo","rabbit","Conejo","¡Hop hop!","El conejo salta: ¡hop, hop!",4,0.95,0.7],["cabra","goat","Cabra","¡Meee!","La cabra dice: ¡meee!",6,1,0.45],["perro","dog","Perro","¡Guau!","El perro dice: ¡guau, guau!",6,1,0.6],["gato","cat","Gato","¡Miau!","El gato dice: ¡miau!",5,1,0.45],["burro","donkey","Burro","¡Iii-aaa!","El burro dice: ¡iii-aaa!",7,0.95,0.35],["rana","frog","Rana","¡Croac!","La rana dice: ¡croac, croac!",3,1,0.5],["tortuga","turtle","Tortuga","¡Hola!","La tortuga va despacito, despacito.",4,1,0.12],["buho","owl","Búho","¡Uh, uh!","El búho dice: ¡uh, uh!",5,1,0.3],["pinguino","penguin","Pingüino","¡Cuac!","El pingüino camina así, de lado a lado.",7,1,0.3],["zorro","fox","Zorro","¡Yip yip!","El zorro dice: ¡yip, yip!",7,1,0.6],["mono","monkey","Mono","¡U-u-a-a!","El mono dice: ¡u, u, a, a!",8,1,0.5],["cebra","zebra","Cebra","¡Hiii!","La cebra tiene rayas blancas y negras.",9,1,0.5],["oso","bear","Oso","¡Grrr!","El oso dice: ¡grrr!",9,1,0.3],["leon","lion","León","¡Roaar!","El león dice: ¡roaar!",10,1,0.4],["hipo","hippo","Hipopótamo","¡Ñam!","El hipopótamo abre la boca: ¡ñam!",10,1,0.25],["jirafa","giraffe","Jirafa","¡Hola, desde aquí arriba!","La jirafa tiene el cuello muy largo.",12,0.9,0.35],["capibara","capybara","Capibara","¡Iii, iii!","La capibara está muy tranquila. ¡Y lleva una mandarina en la cabeza!",8,1,0.22]];
+// 13/12/2026: precios al doble y panda, canguro y tigre (30 animales)
+const FARM_MORE = [["gallina","hen","Gallina","¡Coc, coc!","La gallina dice: ¡coc, coc!",8,1,0.5],["gallo","rooster","Gallo","¡Kikirikí!","El gallo dice: ¡kikirikí!",10,1,0.5],["pato","duck","Pato","¡Cuac!","El pato dice: ¡cuac, cuac!",8,1,0.45],["pavo","turkey","Pavo","¡Glu glu!","El pavo dice: ¡glu, glu!",10,1,0.4],["conejo","rabbit","Conejo","¡Hop hop!","El conejo salta: ¡hop, hop!",8,0.95,0.7],["cabra","goat","Cabra","¡Meee!","La cabra dice: ¡meee!",12,1,0.45],["perro","dog","Perro","¡Guau!","El perro dice: ¡guau, guau!",12,1,0.6],["gato","cat","Gato","¡Miau!","El gato dice: ¡miau!",10,1,0.45],["burro","donkey","Burro","¡Iii-aaa!","El burro dice: ¡iii-aaa!",14,0.95,0.35],["rana","frog","Rana","¡Croac!","La rana dice: ¡croac, croac!",6,1,0.5],["tortuga","turtle","Tortuga","¡Hola!","La tortuga va despacito, despacito.",8,1,0.12],["buho","owl","Búho","¡Uh, uh!","El búho dice: ¡uh, uh!",10,1,0.3],["pinguino","penguin","Pingüino","¡Cuac!","El pingüino camina así, de lado a lado.",14,1,0.3],["zorro","fox","Zorro","¡Yip yip!","El zorro dice: ¡yip, yip!",14,1,0.6],["mono","monkey","Mono","¡U-u-a-a!","El mono dice: ¡u, u, a, a!",16,1,0.5],["cebra","zebra","Cebra","¡Hiii!","La cebra tiene rayas blancas y negras.",18,1,0.5],["oso","bear","Oso","¡Grrr!","El oso dice: ¡grrr!",18,1,0.3],["leon","lion","León","¡Roaar!","El león dice: ¡roaar!",20,1,0.4],["hipo","hippo","Hipopótamo","¡Ñam!","El hipopótamo abre la boca: ¡ñam!",20,1,0.25],["jirafa","giraffe","Jirafa","¡Hola, desde aquí arriba!","La jirafa tiene el cuello muy largo.",24,0.9,0.35],["capibara","capybara","Capibara","¡Iii, iii!","La capibara está muy tranquila. ¡Y lleva una mandarina en la cabeza!",16,1,0.22],["panda","panda","Panda","¡Ñam, ñam!","El panda come bambú: ¡ñam, ñam!",20,1,0.25],["canguro","kangaroo","Canguro","¡Boing, boing!","El canguro salta muy alto: ¡boing, boing!",18,1,0.6],["tigre","tiger","Tigre","¡Grrr!","El tigre tiene rayas naranjas y negras.",22,1,0.4]];
 function seed() {
   return {
     v: 1, reset: RESET, name: "", actor: "Mamá",
@@ -955,16 +956,16 @@ function seed() {
     // Mi día empieza vacío: la familia añade las tareas en Adultos › Tareas
     tasks: [], basicDay: 0,
     shop: [
-      { id: "pollito", name: "Pollito", e: "🐤", cost: 4 },
-      { id: "sombrero", name: "Sombrero para el elefante", e: "🎩", cost: 5 },
-      { id: "vaca", name: "Vaca", e: "🐄", cost: 6 },
-      { id: "oveja", name: "Oveja", e: "🐑", cost: 6 },
-      { id: "cerdito", name: "Cerdito", e: "🐷", cost: 6 },
-      { id: "caballo", name: "Caballo", e: "🐴", cost: 8 },
-      { id: "mama", name: "Mamá elefante", e: "🐘", cost: 15 },
+      { id: "pollito", name: "Pollito", e: "🐤", cost: 8 },
+      { id: "sombrero", name: "Sombrero para el elefante", e: "🎩", cost: 10 },
+      { id: "vaca", name: "Vaca", e: "🐄", cost: 12 },
+      { id: "oveja", name: "Oveja", e: "🐑", cost: 12 },
+      { id: "cerdito", name: "Cerdito", e: "🐷", cost: 12 },
+      { id: "caballo", name: "Caballo", e: "🐴", cost: 16 },
+      { id: "mama", name: "Mamá elefante", e: "🐘", cost: 30 },
       ...FARM_MORE.map(([id, k, name, , , cost]) => ({ id, name, k, cost })),
     ],
-    owned: [],
+    owned: [], shopX2: 1,
     goals: [],
     album: [],
     moods: [],
@@ -986,6 +987,8 @@ function load(ext) {
       if (!allOnBefore) { s.settings.sections = {}; for (const f of FEATS) s.settings[f] = true; s.settings.allOn1 = true; }
       if (!s.settings.pin) s.settings.pin = DEFAULT_PIN;
       s.tractor = s.tractor || d.tractor;
+      // 13/12/2026: todos los precios del granero al doble (una sola vez)
+      if (!s.shopX2) { for (const x of s.shop || []) x.cost = Math.round((Number(x.cost) || 0) * 2); s.shopX2 = 1; }
       s.shop = (s.shop || d.shop).filter((x) => x.id !== "tractor");
       for (const x of d.shop) if (!s.shop.some((y) => y.id === x.id)) s.shop.push(x); // animales nuevos del granero
       if (!("harvested" in s)) s.harvested = null;
@@ -1615,6 +1618,55 @@ const ART = {
       <path d="M-7 -46 C-7 -54 0 -52 1 -48 C2 -52 9 -54 9 -46 C11 -40 6 -34 1 -34 C-4 -34 -9 -40 -7 -46z" fill="#e9c9a3"/>
       ${eye(-3, -46, 0.85)}${eye(5, -46, 0.85)}${smile(1, -39.5, 0.8)}${blush(-5.5, -40, 0.5)}${blush(7.5, -40, 0.5)}
     </g>`,
+  // 13/12/2026: panda, canguro y tigre
+  panda: () => `
+    ${shade(28, 7)}
+    ${leg("legB1", -20, -20, 10, "#2e2d34")}${leg("legF1", 10, -20, 10, "#2e2d34")}
+    <g data-part="tail" data-pivot="-28 -38"><circle cx="-30" cy="-38" r="4.5" fill="#f4f2ee" ${ol(1.4)}/></g>
+    <ellipse cx="-2" cy="-34" rx="28" ry="19" fill="#f4f2ee" ${ol()}/>
+    <path d="M6 -52 C17 -51 23 -38 19 -21 L5 -21 C3 -33 1 -44 6 -52z" fill="#2e2d34"/>
+    ${leg("legB2", -14, -20, 11, "#3a3940")}${leg("legF2", 16, -20, 11, "#3a3940")}
+    <g data-part="head" data-pivot="20 -42">
+      <circle cx="19" cy="-63" r="6" fill="#2e2d34" ${ol(1.5)}/><circle cx="39" cy="-63" r="6" fill="#2e2d34" ${ol(1.5)}/>
+      <circle cx="29" cy="-50" r="14.5" fill="#f4f2ee" ${ol()}/>
+      <ellipse cx="23.5" cy="-53" rx="4.4" ry="5.6" fill="#2e2d34" transform="rotate(-25 23.5 -53)"/><ellipse cx="34.5" cy="-53" rx="4.4" ry="5.6" fill="#2e2d34" transform="rotate(25 34.5 -53)"/>
+      <circle cx="24" cy="-53.5" r="2.1" fill="#fff"/><circle cx="24.4" cy="-53.3" r="1.3" fill="#2b2230"/><circle cx="34" cy="-53.5" r="2.1" fill="#fff"/><circle cx="33.6" cy="-53.3" r="1.3" fill="#2b2230"/>
+      <ellipse cx="29" cy="-45.5" rx="3" ry="2.2" fill="#2b2230"/>${smile(29, -42, 0.7)}${blush(19.5, -45, 0.7)}${blush(38.5, -45, 0.7)}
+      ${tube("M33 -40 L47 -30", "#8cc26a", 3)}<path d="M45 -32 q5 -6 9 -4 q-4 5 -9 4z" fill="#a6d77f" ${ol(1)}/>
+    </g>`,
+  kangaroo: () => `
+    ${shade(26, 6)}
+    <g data-part="tail" data-pivot="-8 -18">${tube("M-8 -18 C-20 -12 -32 -6 -42 -3", "#c98a52", 7)}</g>
+    <g data-part="legB1" data-pivot="-2 -22"><ellipse cx="-3" cy="-15" rx="9" ry="12" fill="#b67845" ${ol()}/><rect x="-7" y="-6" width="22" height="6" rx="3" fill="#b67845" ${ol(1.6)}/></g>
+    <ellipse cx="2" cy="-37" rx="14" ry="21" fill="#d39a62" ${ol()}/>
+    <ellipse cx="7" cy="-33" rx="8" ry="12" fill="#f0d2ad"/>
+    <circle cx="9" cy="-36" r="4.5" fill="#d39a62" ${ol(1.2)}/>${eye(10.5, -37, 0.45)}<ellipse cx="6.5" cy="-40.5" rx="1.4" ry="2.6" fill="#d39a62" ${ol(1)}/>
+    <path d="M1 -32 q8 5 14 0" stroke="#b67845" stroke-width="2" fill="#f0d2ad" stroke-linecap="round"/>
+    <g data-part="legF1" data-pivot="6 -22"><ellipse cx="5" cy="-14" rx="8" ry="11" fill="#d39a62" ${ol()}/><rect x="2" y="-6" width="22" height="6" rx="3" fill="#d39a62" ${ol(1.6)}/></g>
+    ${tube("M11 -49 C17 -47 19 -43 18 -39", "#c98a52", 3.5)}
+    <g data-part="head" data-pivot="8 -56">
+      <ellipse cx="2" cy="-76" rx="4" ry="10" fill="#d39a62" ${ol(1.5)} transform="rotate(-15 2 -76)"/><ellipse cx="2.4" cy="-75" rx="1.8" ry="6" fill="#f3b9b0" transform="rotate(-15 2 -76)"/>
+      <ellipse cx="11" cy="-77" rx="4" ry="10" fill="#d39a62" ${ol(1.5)} transform="rotate(12 11 -77)"/><ellipse cx="11.2" cy="-76" rx="1.8" ry="6" fill="#f3b9b0" transform="rotate(12 11 -77)"/>
+      <ellipse cx="9" cy="-63" rx="11" ry="10" fill="#d39a62" ${ol()}/>
+      <ellipse cx="19" cy="-60" rx="7.5" ry="5.5" fill="#f0d2ad" ${ol(1.3)}/><ellipse cx="24.5" cy="-62" rx="2" ry="1.5" fill="#2b2230"/>
+      ${eye(11, -66, 0.85)}${blush(12.5, -58, 0.6)}${smile(20, -57.5, 0.6)}
+    </g>`,
+  tiger: () => `
+    ${shade(28, 6)}
+    <g data-part="tail" data-pivot="-26 -36">${tube("M-26 -36 C-38 -38 -43 -28 -41 -18", "#f0a046", 4)}<path d="M-34 -38.5 l-1 4.5 M-40 -32 l-4.5 0.5 M-41.5 -24 l-4.5 -0.5" stroke="#3a2a2a" stroke-width="2" stroke-linecap="round"/></g>
+    ${leg("legB1", -20, -20, 8, "#d98a35")}${leg("legF1", 10, -20, 8, "#d98a35")}
+    <rect x="-28" y="-44" width="50" height="26" rx="13" fill="#f0a046" ${ol()}/>
+    <ellipse cx="-3" cy="-22" rx="17" ry="3.5" fill="#fbe6c8"/>
+    <path d="M-18 -43 q4 7 0 13 M-8 -44 q4 8 0 14 M2 -44 q4 8 0 14 M12 -43 q3 6 0 11 M-25 -36 q4 3 3 8" stroke="#3a2a2a" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    ${leg("legB2", -14, -20, 9, "#f0a046")}${leg("legF2", 16, -20, 9, "#f0a046")}
+    <g data-part="head" data-pivot="18 -44">
+      <circle cx="16" cy="-62" r="5" fill="#f0a046" ${ol(1.4)}/><circle cx="16" cy="-62" r="2.4" fill="#fbe6c8"/>
+      <circle cx="34" cy="-62" r="5" fill="#f0a046" ${ol(1.4)}/><circle cx="34" cy="-62" r="2.4" fill="#fbe6c8"/>
+      <circle cx="25" cy="-50" r="13.5" fill="#f0a046" ${ol()}/>
+      <path d="M25 -63 v5 M20 -62 l1.5 4 M30 -62 l-1.5 4 M12.5 -52 h4 M12.5 -47.5 h4 M37.5 -52 h-4 M37.5 -47.5 h-4" stroke="#3a2a2a" stroke-width="2" stroke-linecap="round"/>
+      <ellipse cx="25" cy="-43.5" rx="7.5" ry="5.5" fill="#fbf3e6" ${ol(1.2)}/><path d="M23 -47 h4 l-2 2.2z" fill="#5b3a3a"/>
+      ${eye(20.5, -52, 0.9)}${eye(29.5, -52, 0.9)}${blush(16.5, -46, 0.6)}${blush(33.5, -46, 0.6)}
+    </g>`,
   capybara: () => `
     ${shade(30, 7)}
     ${leg("legB1", -22, -14, 9, "#8a5a36")}${leg("legF1", 10, -14, 9, "#8a5a36")}
@@ -1762,7 +1814,7 @@ const SAYS = { elephant: "Tu elefante dice: ¡tuuu!", mama: "Mamá elefante dice
 for (const [, k, , , f] of FARM_MORE) SAYS[k] = f;
 // Por dónde pasean (pradera), vuelta del tractor al huerto (empieza y acaba en su sitio de aparcar) y dónde está el reloj
 const PECK = new Set(["chick", "hen", "rooster", "duck", "turkey"]); // picotean el suelo cuando están quietos
-const LIFT = { capybara: 78, horse: 100, donkey: 100, zebra: 100, giraffe: 155, hippo: 70, bear: 75, lion: 70 };
+const LIFT = { panda: 75, kangaroo: 92, tiger: 70, capybara: 78, horse: 100, donkey: 100, zebra: 100, giraffe: 155, hippo: 70, bear: 75, lion: 70 };
 // La granja crece con los animales: hasta 8, 10 baldosas de fondo; hasta 12, 13; hasta 16, 16; hasta 20, 19; hasta 24, 22; con más, 25.
 // (13/12/2026: antes paraba en 16 con más de 15 animales y se quedaban apretados)
 // FH = largo del prado (eje y). El trozo nuevo es todo prado, delante a la izquierda.
@@ -2761,6 +2813,86 @@ function f3Zoo(T, mats) {
       tail.add(tube([[0, 0, 0], [-0.18, -0.1, 0], [-0.26, 0.12, 0]], 0.03, B, false), mk("s", Mn, [0.07, 0.1, 0.07], [-0.27, 0.17, 0]));
       return A;
     },
+    // 13/12/2026: panda, canguro y tigre
+    panda() {
+      const W = "#f4f2ee", K = "#2e2d34", g = new T.Group(), A = { g, legs: [], h: 1.5 };
+      g.add(mk("s", W, [0.55, 0.42, 0.4], [-0.06, 0.7, 0]));
+      g.add(mk("s", K, [0.2, 0.4, 0.415], [0.2, 0.72, 0]));
+      for (const [x, z, i] of [[0.24, 0.22, 0], [0.24, -0.22, 1], [-0.36, 0.22, 1], [-0.36, -0.22, 0]]) A.legs.push(leg(g, x, z, 0.45, 0.14, K, null, i));
+      const tail = pivot(g, -0.6, 0.78); A.tail = tail; tail.add(mk("s", W, 0.08));
+      const head = pivot(g, 0.42, 0.98); A.head = head;
+      const HC = [0.08, 0, 0], HR = [0.34, 0.32, 0.32];
+      head.add(mk("s", W, HR, HC));
+      const MC = [0.36, -0.08, 0], MR = [0.14, 0.11, 0.16];
+      head.add(mk("s", "#fbfaf6", MR, MC));
+      head.add(mk("s", "#2b2230", [0.05, 0.04, 0.065], [0.49, -0.04, 0], null, 0.15));
+      for (const s of [-1, 1]) {
+        head.add(mk("s", K, [0.11, 0.11, 0.07], [0.0, 0.28, 0.2 * s]));
+        const p = stick(head, HC, HR, 0.38 * s, 0.18, K, 0.1, 0.13, 0.35, 0.4); p.rotateZ(0.5 * s);
+      }
+      eyes(head, HC, HR, 0.38, 0.2, 0.045, 0.06, 0.03);
+      cheeks(head, HC, HR, 0.72, -0.12, 0.06);
+      head.add(mk("c", "#8cc26a", [0.035, 0.55, 0.035], [0.42, -0.2, 0.05], [Math.PI / 2, 0, 0.25]));
+      head.add(mk("s", "#a6d77f", [0.08, 0.02, 0.04], [0.47, -0.16, 0.3], [0, 0.4, 0.3]));
+      return A;
+    },
+    kangaroo() {
+      const B = "#d39a62", Dk = "#b67845", Lt = "#f0d2ad", g = new T.Group(), A = { g, legs: [], h: 1.65 };
+      for (const [z, i] of [[0.16, 0], [-0.16, 1]]) {
+        const L = leg(g, -0.05, z, 0.34, 0.09, Dk, null, i); A.legs.push(L);
+        L[0].add(mk("s", Dk, [0.22, 0.055, 0.085], [0.12, -0.3, 0]));
+        g.add(mk("s", B, [0.22, 0.22, 0.13], [-0.08, 0.38, z * 1.05]));
+      }
+      const BC = [0, 0.78, 0], BR = [0.3, 0.45, 0.3];
+      g.add(mk("s", B, BR, BC));
+      stick(g, BC, BR, 0, -0.15, Lt, 0.19, 0.3, 0.3);
+      g.add(mk("s", B, 0.085, [0.3, 0.74, 0]));
+      for (const s of [-1, 1]) { g.add(mk("s", "#221a26", 0.017, [0.37, 0.76, 0.035 * s])); g.add(mk("s", B, [0.02, 0.05, 0.025], [0.3, 0.83, 0.05 * s])); }
+      g.add(mk("s", Lt, [0.05, 0.035, 0.15], [0.29, 0.66, 0]));
+      for (const s of [-1, 1]) g.add(tube([[0.16, 0.98, 0.17 * s], [0.3, 0.88, 0.18 * s], [0.33, 0.78, 0.13 * s]], 0.04, B));
+      const tail = pivot(g, -0.25, 0.42); A.tail = tail;
+      tail.add(tube([[0, 0, 0], [-0.3, -0.2, 0], [-0.62, -0.33, 0]], 0.07, B));
+      const head = pivot(g, 0.06, 1.28); A.head = head;
+      const HC = [0.05, 0.05, 0], HR = [0.2, 0.18, 0.17];
+      head.add(mk("s", B, HR, HC));
+      const MC = [0.22, 0.0, 0], MR = [0.13, 0.1, 0.1];
+      head.add(mk("s", Lt, MR, MC));
+      head.add(mk("s", "#3b2f36", [0.03, 0.025, 0.045], [0.35, 0.03, 0], null, 0.15));
+      for (const s of [-1, 1]) {
+        head.add(mk("s", B, [0.035, 0.17, 0.07], [-0.03, 0.32, 0.1 * s], [0.3 * s, 0, 0]));
+        head.add(mk("s", "#f3b9b0", [0.015, 0.11, 0.045], [0.0, 0.32, 0.1 * s], [0.3 * s, 0, 0]));
+      }
+      eyes(head, HC, HR, 0.5, 0.25, 0.05, 0.065);
+      cheeks(head, HC, HR, 0.85, -0.15, 0.04);
+      return A;
+    },
+    tiger() {
+      const B = "#f0a046", St = "#33282a", Wh = "#fbf1e2", g = new T.Group(), A = { g, legs: [], h: 1.4 };
+      const BC = [-0.06, 0.7, 0], BR = [0.5, 0.32, 0.3];
+      g.add(mk("s", B, BR, BC));
+      g.add(mk("s", Wh, [0.36, 0.16, 0.22], [-0.04, 0.53, 0]));
+      for (const x of [-0.4, -0.24, -0.08, 0.08, 0.24]) {
+        const yaw = Math.acos(Math.max(-0.95, Math.min(0.95, (x - BC[0]) / BR[0])));
+        for (const s of [-1, 1]) stick(g, BC, BR, yaw * s, 0.35, St, 0.035, 0.15, 0.3, 0.5);
+        stick(g, BC, BR, yaw, 1.35, St, 0.035, 0.13, 0.3, 0.5);
+      }
+      for (const [x, z, i] of [[0.24, 0.17, 0], [0.24, -0.17, 1], [-0.34, 0.17, 1], [-0.34, -0.17, 0]]) A.legs.push(leg(g, x, z, 0.48, 0.11, B, null, i));
+      const head = pivot(g, 0.4, 1.0); A.head = head;
+      const HC = [0.08, 0, 0], HR = [0.27, 0.25, 0.25];
+      head.add(mk("s", B, HR, HC));
+      const MC = [0.3, -0.08, 0], MR = [0.12, 0.09, 0.15];
+      head.add(mk("s", Wh, MR, MC));
+      head.add(mk("s", "#b5606e", [0.04, 0.035, 0.05], [0.42, -0.04, 0], null, 0.3));
+      for (const s of [-1, 1]) { head.add(mk("s", B, [0.07, 0.08, 0.05], [0.02, 0.24, 0.17 * s])); head.add(mk("s", Wh, [0.035, 0.045, 0.03], [0.05, 0.24, 0.18 * s])); }
+      stick(head, HC, HR, 0, 0.8, St, 0.03, 0.1, 0.3, 0.5);
+      for (const s of [-1, 1]) { stick(head, HC, HR, 0.28 * s, 0.7, St, 0.025, 0.08, 0.3, 0.5); stick(head, HC, HR, 1.25 * s, 0.05, St, 0.1, 0.025, 0.3, 0.5); stick(head, HC, HR, 1.3 * s, -0.2, St, 0.09, 0.022, 0.3, 0.5); }
+      eyes(head, HC, HR, 0.4, 0.2, 0.06, 0.08);
+      cheeks(head, HC, HR, 0.78, -0.1, 0.055);
+      const tail = pivot(g, -0.54, 0.78); A.tail = tail;
+      tail.add(tube([[0, 0, 0], [-0.2, -0.05, 0], [-0.32, 0.12, 0], [-0.34, 0.3, 0]], 0.035, B), mk("s", St, 0.045, [-0.34, 0.31, 0]));
+      for (const [x, y] of [[-0.14, -0.04], [-0.27, 0.02], [-0.33, 0.17]]) tail.add(mk("s", St, [0.02, 0.04, 0.04], [x, y, 0]));
+      return A;
+    },
     capybara() {
       const B = "#a8754a", Dk = "#8a5a36", Sn = "#7a5034", g = new T.Group(), A = { g, legs: [], h: 1.2 };
       g.add(mk("s", B, [0.55, 0.36, 0.36], [-0.08, 0.52, 0]));
@@ -3656,7 +3788,7 @@ function pickWordQ(last, l = lvOf("idiomas")) {
 }
 const WKEYS = ANIMAL_KEYS;
 const PIC_VB = { chick: "-26 -44 52 47", sheep: "-38 -60 80 66", pig: "-38 -60 82 66", hen: "-30 -52 62 56", rooster: "-34 -62 66 66", duck: "-30 -44 62 48", turkey: "-40 -70 70 74", rabbit: "-26 -62 52 66", goat: "-32 -70 68 74", dog: "-36 -66 76 70", cat: "-32 -62 72 66",
-  donkey: "-50 -100 112 106", zebra: "-50 -92 112 98", giraffe: "-42 -146 100 152", lion: "-48 -70 98 74", bear: "-34 -72 80 76", monkey: "-32 -60 52 64", hippo: "-38 -62 90 66", capybara: "-36 -72 88 76", frog: "-28 -42 56 46", turtle: "-30 -30 62 34", penguin: "-24 -54 48 58", owl: "-22 -58 44 62", fox: "-52 -66 96 70" };
+  donkey: "-50 -100 112 106", zebra: "-50 -92 112 98", giraffe: "-42 -146 100 152", lion: "-48 -70 98 74", bear: "-34 -72 80 76", monkey: "-32 -60 52 64", hippo: "-38 -62 90 66", capybara: "-36 -72 88 76", panda: "-36 -72 86 76", kangaroo: "-46 -90 78 96", tiger: "-48 -70 92 74", frog: "-28 -42 56 46", turtle: "-30 -30 62 34", penguin: "-24 -54 48 58", owl: "-22 -58 44 62", fox: "-52 -66 96 70" };
 
 // ---------- Caras de personas para las emociones (para aprender a reconocer expresiones en caras reales)
 // Varias personas distintas: así reconoce la emoción en cualquier cara, no solo en un dibujo.
@@ -3895,7 +4027,7 @@ const missBox = (txt) => `<div class="win miss" role="status"><div class="burst"
 const TRYAGAIN = ["¡Casi! Prueba otra.", "¡Buen intento! Mira otra vez.", "Vamos a probar otra."];
 
 // ---- Matemáticas ----
-const PLURAL = { elephant: "elefantes", cow: "vacas", sheep: "ovejas", chick: "pollitos", pig: "cerditos", horse: "caballos", mouse: "ratones", hen: "gallinas", rooster: "gallos", duck: "patos", turkey: "pavos", rabbit: "conejos", goat: "cabras", dog: "perros", cat: "gatos", donkey: "burros", frog: "ranas", turtle: "tortugas", owl: "búhos", penguin: "pingüinos", fox: "zorros", monkey: "monos", zebra: "cebras", bear: "osos", lion: "leones", hippo: "hipopótamos", giraffe: "jirafas" };
+const PLURAL = { elephant: "elefantes", cow: "vacas", sheep: "ovejas", chick: "pollitos", pig: "cerditos", horse: "caballos", mouse: "ratones", hen: "gallinas", rooster: "gallos", duck: "patos", turkey: "pavos", rabbit: "conejos", goat: "cabras", dog: "perros", cat: "gatos", donkey: "burros", frog: "ranas", turtle: "tortugas", owl: "búhos", penguin: "pingüinos", fox: "zorros", monkey: "monos", zebra: "cebras", bear: "osos", lion: "leones", hippo: "hipopótamos", giraffe: "jirafas", panda: "pandas", kangaroo: "canguros", tiger: "tigres" };
 const icons = (n, k, gone = 0) => `<div class="count-grid">${Array.from({ length: n }, (_, i) => `<span class="${i >= n - gone ? "gone" : ""}">${k === "cheese" ? SVG.cheese : animalPic(k)}</span>`).join("")}</div>`;
 const horaTxt = (h, m) => { const nx = m > 30, hh = nx ? (h % 12) + 1 : h, art = hh === 1 ? "La 1" : `Las ${hh}`; return `${art} ${m === 0 ? "en punto" : m === 30 ? "y media" : m === 15 ? "y cuarto" : m === 45 ? "menos cuarto" : nx ? `menos ${60 - m}` : `y ${m}`}`; };
 function miniClock(h, m) {
