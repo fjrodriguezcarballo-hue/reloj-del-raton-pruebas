@@ -715,6 +715,34 @@ button.day-item { width: 100%; text-align: left; border: 2px solid transparent; 
 .credits { font-size: 13px; color: var(--ink-soft); text-align: center; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 body.no-anim *, body.no-anim *::before, body.no-anim *::after { animation: none !important; transition: none !important; }
+/* ¿Cómo te sientes? (13/12/2026) */
+.feel-card { background: #fff3ec; border: 3px solid #f2a38f; margin: 10px 0; }
+.feel-card h2 { font-size: 24px; margin: 0 0 4px; }
+.feel-faces { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; width: 100%; margin-top: 8px; }
+.feel-faces button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px 10px; border-radius: 18px; background: #fff; border: 3px solid #f6cdbf; font-weight: 700; font-size: 16px; color: var(--ink); }
+.feel-faces button:active, .feel-faces button:focus-visible { border-color: #e0684a; }
+.feel-btn { background: #ffe6dc; }
+@media (max-width: 500px) { .feel-card h2 { font-size: 20px; } .feel-faces { grid-template-columns: repeat(4, 1fr); gap: 6px; } .feel-faces button { font-size: 13px; padding: 6px 2px 8px; border-radius: 14px; } .feel-faces .mood-face { width: 46px; height: 46px; } }
+.mood-face.big { width: 110px; height: 110px; }
+.needs { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; width: 100%; }
+.needs button { display: flex; align-items: center; gap: 8px; text-align: left; padding: 10px 12px; border-radius: 16px; background: #f3f7fa; border: 2px solid var(--line); font-weight: 700; font-size: 15px; color: var(--ink); }
+.needs button span { font-size: 28px; line-height: 1; }
+/* El globo de los animales */
+.globe3d { position: relative; border-radius: var(--r); overflow: hidden; background: radial-gradient(circle at 50% 45%, #f4fbff, #cfe7f5 70%); min-height: 120px; }
+.globe3d canvas { display: block; width: 100%; touch-action: none; cursor: grab; }
+.gb-conts { flex-wrap: wrap; gap: 6px; justify-content: center; margin: 10px 0; }
+.gb-conts .soft-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; }
+.gb-conts .soft-btn[aria-pressed="true"] { background: #ffd84d; outline: 3px solid #c0392b; }
+.gb-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #2e3a48; display: inline-block; }
+.gb-info h3 { font-size: 26px; margin: 4px 0; text-align: center; }
+.gb-info > .small { text-align: center; }
+.gb-anims { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.gb-anims button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; border-radius: 18px; background: #fff; border: 3px solid var(--line); font: inherit; color: var(--ink); }
+.gb-anims button.on { border-color: #e0884a; background: #fff4dc; }
+.gb-pic { width: 76px; height: 76px; display: flex; align-items: center; justify-content: center; }
+.gb-pic svg { width: 100%; height: 100%; }
+.gb-emo { font-size: 58px; line-height: 1; }
+.gb-fact { text-align: center; font-size: 18px; margin: 12px 0 0; }
 .pruebas-banda { position: fixed; top: 0; left: 0; right: 0; z-index: 100; background: #ffd84d; color: #3b2f00; font: 700 13px/1.3 system-ui, sans-serif; text-align: center; padding: 4px 8px; pointer-events: none; }
 body { padding-top: 22px; }
 </style>
@@ -884,11 +912,12 @@ const SECTIONS = [
   { id: "idiomas", name: "🌍 Idiomas", on: true },
   { id: "geo", name: "🗺️ Geografía", on: true },
   { id: "mates", name: "🔢 Mates", on: true },
+  { id: "globo", name: "🌎 El globo de los animales (dentro de Aprender)", on: true },
   { id: "premios", name: "🎁 Mis premios", on: true },
   { id: "navidad", name: "🎄 Mi lista de Navidad (tarjeta en Hoy)", on: true },
 ];
 // Idiomas, Geografía y Mates viven dentro de Aprender (si Aprender está apagada, vuelven a la barra de abajo)
-const SUBJ = ["idiomas", "geo", "mates"];
+const SUBJ = ["idiomas", "geo", "mates", "globo"];
 const inAprender = (id) => SUBJ.includes(id) && secOn("aprender");
 const navShown = (id) => id === "hoy" || (secOn(id) && !inAprender(id));
 // Fase de pruebas (11/12/2026): se enciende una vez todo lo que estaba apagado en partidas guardadas
@@ -1226,6 +1255,7 @@ function renderHoy() {
   }).join("");
   return `
     ${header()}
+    ${feelCard()}
     ${S.settings.hardDay ? '<div class="hard-day">Hoy es un día tranquilo: solo lo importante.</div>' : ""}
     ${S._transition ? `<div class="transition-banner" role="status">${SVG.tractor(S.tractor)}<span>En 5 minutos: ${esc(S._transition)}</span></div>` : ""}
     <div class="grid">
@@ -1280,7 +1310,7 @@ function header() {
       <div class="hello" ${sayA(`¡Hola${nm()}! Tu elefante está contigo`)}><h1>¡Hola${esc(nm())}!</h1><div class="sub">Tu elefante está contigo</div></div>
       <button class="calm-btn" data-calm>${SVG.elephant()}<span>Necesito un descanso</span></button>
     </header>
-    <div class="row" style="justify-content:space-between"><button class="soft-btn" data-mood>¿Cómo estoy?</button></div>`;
+    ${view === "hoy" ? "" : '<div class="row"><button class="soft-btn feel-btn" data-mood>💬 ¿Cómo me siento?</button></div>'}`;
 }
 // =================== La granja animada (dibujos propios, en perspectiva) ===================
 // Suelo en rombo: x e y van de 0 a 10 «baldosas». P() pasa de la granja a la pantalla.
@@ -3208,7 +3238,7 @@ function renderAdult() {
       return `<div class="bar-row"><span>${taskPic(t.p)} ${esc(t.title)}${t.notYet ? `<small style="display:block;color:var(--ink-soft)">↩ «Aún no»: ${t.notYet} ${t.notYet === 1 ? "vez" : "veces"}</small>` : ""}</span><div class="bar" role="img" aria-label="${c.solo} solo, ${c.palabra} con ayuda de palabra, ${c.fisica} con ayuda física"><i style="width:${(c.solo / n) * 100}%;background:#4e8f58"></i><i style="width:${(c.palabra / n) * 100}%;background:#efc25a"></i><i style="width:${(c.fisica / n) * 100}%;background:#b8604a"></i></div></div>`;
     }).join("");
     body = `<h3>Ayuda que necesita en cada tarea</h3><div class="legend"><span><i style="background:#4e8f58"></i>Solo</span><span><i style="background:#efc25a"></i>Ayuda de palabra</span><span><i style="background:#b8604a"></i>Ayuda física</span></div><div class="bars">${rows || '<p class="small" style="margin:0">Todavía no hay datos. Saldrán aquí al confirmar tareas en «Hoy».</p>'}</div>
-      <h3>Cómo se ha sentido</h3><div class="day-list">${S.moods.length ? "" : '<p class="small" style="margin:0">Todavía no ha dicho cómo se siente (botón «¿Cómo estoy?»).</p>'}${S.moods.slice(-6).reverse().map((m) => `<div class="day-item"><span style="font-size:28px">${m.m}</span><div class="t">${esc(m.w)}<small>${esc(m.t)}</small></div></div>`).join("")}</div>
+      <h3>Cómo se ha sentido</h3><div class="day-list">${S.moods.length ? "" : '<p class="small" style="margin:0">Todavía no ha dicho cómo se siente (tarjeta «💬 ¿Cómo te sientes ahora?» en Hoy).</p>'}${S.moods.slice(-6).reverse().map((m) => `<div class="day-item"><span style="font-size:28px">${m.m}</span><div class="t">${esc(m.w)}${m.need ? ` · <b>le ayudaría: ${esc(m.need.toLowerCase())}</b>` : ""}<small>${esc(m.t)}</small></div></div>`).join("")}</div>
       <h3>Aprender (aciertos a la primera)</h3><div class="day-list">${[["🌍", "Idiomas", Object.values(S.lang.hits).reduce((a, b) => a + b, 0)], ["🗺️", "Geografía", S.study.geo.hits], ["🔢", "Mates", S.study.mates.hits]].map(([e, n, h]) => `<div class="day-item"><span style="font-size:26px">${e}</span><div class="t">${n}<small>${h} aciertos a la primera</small></div></div>`).join("")}</div>
       <p class="small">Ha pedido un descanso ${S.breaks} ${S.breaks === 1 ? "vez" : "veces"}. Pedir un descanso también es un logro.</p>`;
   } else {
@@ -3295,6 +3325,7 @@ function useDay(k = dayK()) {
 function useLog(ico, txt) { try { const ev = useDay().ev; ev.push([Date.now(), ico, String(txt)]); if (ev.length > 250) ev.shift(); } catch {} }
 function useWhere() {
   if (adult) return null;
+  if (view === "globo") return ["🌎 El globo de los animales", GB.sel >= 0 ? GB_CONTS[GB.sel].n : ""];
   if (view === "aprender") {
     if (SQ && SQ.open) return ["🧩 Ordena la historia", SEQS[SQ.i] ? SEQS[SQ.i].t : ""];
     if (CG && CG.open) return ["🐭 Programa al ratón", `nivel ${codeData().level}`];
@@ -3356,13 +3387,14 @@ function render() {
   if (!adult && view !== "hoy" && !secOn(view)) view = "hoy";
   for (const b of document.querySelectorAll("#nav [data-view]")) b.hidden = !navShown(b.dataset.view);
   const app = $("#app");
-  app.innerHTML = viewBanda() + (!adult && inAprender(view) ? '<div class="back-ap"><button class="soft-btn" data-view="aprender">← Aprender</button></div>' : "") + (adult ? renderAdult() : view === "granja" ? renderGranja() : view === "idiomas" ? renderIdiomas() : view === "aprender" ? renderAprender() : view === "cancion" ? (VM && VM.open ? renderVideo() : renderCancion()) : view === "geo" || view === "mates" ? renderStudy(view) : view === "premios" ? renderPremios() : view === "navidad" && secOn("navidad") ? renderNavidad() : renderHoy());
+  app.innerHTML = viewBanda() + (!adult && inAprender(view) ? '<div class="back-ap"><button class="soft-btn" data-view="aprender">← Aprender</button></div>' : "") + (adult ? renderAdult() : view === "granja" ? renderGranja() : view === "idiomas" ? renderIdiomas() : view === "aprender" ? renderAprender() : view === "cancion" ? (VM && VM.open ? renderVideo() : renderCancion()) : view === "geo" || view === "mates" ? renderStudy(view) : view === "globo" ? renderGlobo() : view === "premios" ? renderPremios() : view === "navidad" && secOn("navidad") ? renderNavidad() : renderHoy());
   const navView = inAprender(view) ? "aprender" : view;
   for (const b of document.querySelectorAll("#nav [data-view]")) b.setAttribute("aria-current", !adult && b.dataset.view === navView ? "page" : "false");
   cancelAnimationFrame(farmRAF);
   if (!adult && view === "granja") { if (use3d()) start3d(); else startFarm(); }
   if (!adult && view === "cancion" && VM && VM.open) vmStart(); else if (VM && VM.mode !== "edit") { vmStop(); VM.mode = "edit"; }
   if (!adult && view === "aprender") roundPaint();
+  if (!adult && view === "globo") gbStart();
   // Al cambiar la tarea de ahora, la voz la lee sola (si está activado)
   const n = nowTask();
   if (!adult && view === "hoy" && n && S.settings.autoRead && render.lastNow !== n.id) { render.lastNow = n.id; setTimeout(() => say(`Ahora toca: ${n.title}`), 1600); }
@@ -4079,12 +4111,12 @@ const GEO = {
     return { ask: `¿En qué continente viven ${who} en libertad?`, pic: `<div class="emoji-pic">${e}</div>`, opts: contOpts(cont), ok: cont, fact: `${who[0].toUpperCase() + who.slice(1)} viven en ${cont}.` };
   },
   pais() { const c = pick(geoPool()); return { ask: `¿De qué país es capital ${c.cap}?`, pic: `<div class="emoji-pic">🏙️</div>`, opts: textOpts(c.n, geoPool().map((x) => x.n)), ok: c.n, fact: `${c.cap} es la capital ${deN(c)}.` }; },
-  curiosidades() { if (GL >= 4 && Math.random() < 0.6) { const [q, ok, bad, e, fact] = pick(FACTS2); return { ask: q, pic: `<div class="emoji-pic">${e}</div>`, opts: shuffle([ok, ...bad]).map((x) => ({ k: x, html: esc(x), label: x })), ok, fact }; }
-    const [q, ok, bad, e, fact] = pick(FACTS); return { ask: q, pic: `<div class="emoji-pic">${e}</div>`, opts: shuffle([ok, ...bad]).map((x) => ({ k: x, html: esc(x), label: x })), ok, fact }; },
+  curiosidades() { if (GL >= 4 && Math.random() < 0.6) { const [q, ok, bad, e, fact] = pick(FACTS2.filter((f) => !/continente/i.test(f[0]))); return { ask: q, pic: `<div class="emoji-pic">${e}</div>`, opts: shuffle([ok, ...bad]).map((x) => ({ k: x, html: esc(x), label: x })), ok, fact }; }
+    const [q, ok, bad, e, fact] = pick(FACTS.filter((f) => !/continente/i.test(f[0]))); return { ask: q, pic: `<div class="emoji-pic">${e}</div>`, opts: shuffle([ok, ...bad]).map((x) => ({ k: x, html: esc(x), label: x })), ok, fact }; },
 };
 const TOPICS = {
   mates: [["mezcla", "🔀 Mezcla"], ["sumar", "➕ Sumar"], ["restar", "➖ Restar"], ["comparar", "⚖️ Comparar"], ["series", "🔁 Series"], ["hora", "🕰️ La hora"]],
-  geo: [["mezcla", "🔀 Mezcla"], ["capital", "🏛️ Capitales"], ["continente", "🌍 Continentes"], ["bandera", "🚩 Banderas"], ["idioma", "🗣️ Idiomas"], ["animales", "🐘 Animales"], ["curiosidades", "⭐ Curiosidades"], ["pais", "🏙️ ¿De qué país?"]],
+  geo: [["mezcla", "🔀 Mezcla"], ["capital", "🏛️ Capitales"], ["bandera", "🚩 Banderas"], ["idioma", "🗣️ Idiomas"], ["animales", "🐘 Animales"], ["curiosidades", "⭐ Curiosidades"], ["pais", "🏙️ ¿De qué país?"]],
 };
 const QS = { geo: null, mates: null };
 // =================== Niveles que se desbloquean ===================
@@ -4094,9 +4126,10 @@ const QS = { geo: null, mates: null };
 const LVL_NEED = 12;
 const LV_MAX = { mates: 8, geo: 5, idiomas: 6, lectura: 4 };
 const LV_NAME = { mates: "mates", geo: "geografía", lectura: "lectura" };
-const GLV = [null, ["capital", "continente", "bandera", "animales"], ["capital", "continente", "bandera", "animales", "idioma", "curiosidades"],
-  ["capital", "continente", "bandera", "animales", "idioma", "curiosidades", "pais"], ["capital", "continente", "bandera", "animales", "idioma", "curiosidades", "pais"],
-  ["capital", "continente", "bandera", "animales", "idioma", "curiosidades", "pais"]];
+// 13/12/2026: sin continentes (se le atragantaban); los aprende en «El globo de los animales»
+const GLV = [null, ["capital", "bandera", "curiosidades"], ["capital", "bandera", "idioma", "curiosidades"],
+  ["capital", "bandera", "idioma", "curiosidades", "pais"], ["capital", "bandera", "idioma", "curiosidades", "pais"],
+  ["capital", "bandera", "idioma", "curiosidades", "pais"]];
 const GEO_LABEL = [null, "países conocidos", "+ idiomas y curiosidades", "todos los países", "4 opciones y más difícil", "+ países difíciles"];
 const ILV = [null, { t: ["animales"], n: 3, rev: 0 }, { t: ["animales", "colores", "numeros"], n: 3, rev: 0 }, { t: ["animales", "colores", "numeros", "comida", "cuerpo"], n: 4, rev: 0.2 },
   { t: ["animales", "colores", "numeros", "comida", "cuerpo", "emociones"], n: 4, rev: 0.35 }, { t: ["animales", "colores", "numeros", "comida", "cuerpo", "emociones"], n: 4, rev: 0.45 },
@@ -4146,7 +4179,8 @@ function genStudy(sub, topic, last) {
 const studyTopics = (sub) => sub === "mates" ? [["mezcla", "🔀 Mezcla"], ...MLV[lvOf("mates")].ops.map((o) => [o, MATH_NAMES[o]])] : TOPICS.geo.filter(([k]) => k === "mezcla" || GLV[lvOf("geo")].includes(k));
 
 function newStudyQ(sub) {
-  const q = genStudy(sub, S.study[sub].topic, QS[sub] && QS[sub].ask);
+  // 13/12/2026: siempre mezclado (antes se podía elegir un tema)
+  const q = genStudy(sub, "mezcla", QS[sub] && QS[sub].ask);
   q.say = `${q.say || q.ask} ¿${listSay(q.opts.map((o) => o.label))}?`;
   QS[sub] = { ...q, wrong: [], solved: false };
 }
@@ -4191,7 +4225,6 @@ function renderStudy(sub) {
     <section class="card idi" aria-labelledby="stT">
       <div class="row" style="justify-content:space-between"><h2 id="stT" ${sayA(title)}>${title}</h2><span class="cheese-count" ${sayA(`Tienes ${S.cheese} quesitos`)}>${SVG.cheese}${S.cheese}</span></div>
       ${lvBar(sub)}
-      <div class="row lmodes topics">${topics}</div>
       <div class="q">${q.reto ? RETO_TAG : ""}${q.pic ? `<div class="spic">${q.pic}</div>` : ""}<p>${esc(q.ask)}</p><button class="soft-btn" data-ssay>🔊 Escuchar la pregunta</button></div>
       <div class="opts ${q.opts.length === 2 ? "two" : ""} ${q.wide ? "wide" : ""}">${opts}</div>
       ${win}
@@ -4831,7 +4864,7 @@ function renderAprender() {
     return `${header()}
       <section class="card idi" aria-labelledby="apT">
         <div class="row" style="justify-content:space-between"><h2 id="apT" ${sayA("Aprender")}>🎯 Aprender</h2><span class="cheese-count" ${sayA(`Tienes ${S.cheese} quesitos`)}>${SVG.cheese}${S.cheese}</span></div>
-        ${SUBJ.some(secOn) ? `<h3 class="ap-h" ${sayA("Mis materias")}>📚 Mis materias</h3><div class="rcards subj">${[["idiomas", "🌍", "Idiomas", `${esc(LANGS[S.lang.cur].name)} · nivel ${lvOf("idiomas")}`], ["geo", "🗺️", "Geografía", `nivel ${lvOf("geo")}`], ["mates", "🔢", "Mates", `nivel ${lvOf("mates")}`]].filter(([id]) => secOn(id)).map(([id, i, n, sm]) => `<button class="rcard subj" data-view="${id}"><span class="i">${i}</span><b>${n}</b><small>${sm}</small></button>`).join("")}</div>
+        ${SUBJ.some(secOn) ? `<h3 class="ap-h" ${sayA("Mis materias")}>📚 Mis materias</h3><div class="rcards subj">${[["idiomas", "🌍", "Idiomas", `${esc(LANGS[S.lang.cur].name)} · nivel ${lvOf("idiomas")}`], ["geo", "🗺️", "Geografía", `nivel ${lvOf("geo")}`], ["mates", "🔢", "Mates", `nivel ${lvOf("mates")}`], ["globo", "🌎", "El globo", "animales del mundo"]].filter(([id]) => secOn(id)).map(([id, i, n, sm]) => `<button class="rcard subj" data-view="${id}"><span class="i">${i}</span><b>${n}</b><small>${sm}</small></button>`).join("")}</div>
         <h3 class="ap-h" ${sayA("Rondas y juegos")}>🎲 Rondas y juegos</h3>` : ""}
         <p class="lead" ${sayA("Elige una ronda. Son pocas preguntas y el ratón sube hasta el reloj.")}>Elige una ronda: ${S.settings.roundLen || 5} preguntas y el ratón sube hasta el reloj. Al llegar, ¡DONG! y un quesito.</p>
         ${subs.length || S.settings.codeGame || S.settings.seqGame ? `<div class="rcards">${cards}${subs.length > 1 ? '<button class="rcard" data-round="mezcla"><span class="i">🎲</span><b>Sorpresa</b><small>de todo un poco</small></button>' : ""}${S.settings.seqGame ? '<button class="rcard" data-sqopen><span class="i">🧩</span><b>Ordena la historia</b><small>primero, después…</small></button>' : ""}</div>`
@@ -5669,6 +5702,161 @@ function syncClick(d) {
   return false;
 }
 
+// =================== El globo de los animales (13/12/2026) ===================
+// Globo 3D: se gira con el dedo; al tocar un continente se ilumina, dice su nombre y enseña animales que viven allí.
+// Los continentes son contornos sencillos (longitud, latitud) dibujados en un lienzo que envuelve la esfera.
+// Animales: [dibujo de la app (clave de ART) o emoji, nombre, frase]
+const GB_CONTS = [
+  { n: "África", c: "#f0a94e", at: [20, 4], polys: [
+    [[-6, 36], [10, 37], [11, 33], [20, 31], [25, 32], [32, 31], [35, 28], [39, 20], [43, 12], [51, 12], [50, 9], [45, 3], [40, -3], [40, -11], [35, -20], [35, -25], [32, -29], [27, -34], [20, -35], [18, -32], [15, -27], [12, -18], [13, -10], [9, -2], [9, 4], [5, 6], [-2, 5], [-8, 4], [-13, 8], [-17, 14], [-17, 21], [-13, 27], [-10, 30]],
+    [[44, -13], [50, -15], [50, -23], [44, -25], [43, -20]]],
+    a: [["elephant", "Elefante africano", "Es el animal más grande que vive en tierra. ¡Tiene las orejas enormes, como un mapa de África!"], ["lion", "León", "El león es el rey de la sabana. Ruge tan fuerte que se le oye desde muy lejos."], ["giraffe", "Jirafa", "La jirafa es el animal más alto del mundo. Come hojas de lo alto de los árboles."], ["zebra", "Cebra", "Cada cebra tiene sus rayas, distintas a todas las demás."], ["hippo", "Hipopótamo", "El hipopótamo pasa el día dentro del agua para no tener calor."], ["🦏", "Rinoceronte", "El rinoceronte tiene uno o dos cuernos en la nariz."]] },
+  { n: "Europa", c: "#7fb3e6", at: [15, 52], polys: [
+    [[-9, 37], [-9, 43], [-1, 44], [-4, 48], [2, 51], [5, 53], [8, 54], [8, 57], [5, 62], [12, 66], [18, 70], [25, 71], [31, 70], [41, 67], [44, 68], [60, 69], [59, 58], [52, 50], [47, 45], [40, 43], [38, 47], [30, 46], [28, 41], [26, 40], [22, 37], [19, 40], [16, 38], [12, 41], [10, 44], [7, 43.5], [3, 43], [0, 39], [-2, 37], [-5, 36]],
+    [[-5, 50], [1, 51], [2, 53], [-2, 57], [-5, 58], [-6, 56], [-3, 54], [-5, 52]], [[-10, 52], [-6, 52], [-6, 55], [-9, 55]], [[-24, 64], [-13, 65], [-15, 66.5], [-22, 66.5]]],
+    a: [["fox", "Zorro", "El zorro tiene la cola muy peluda y es muy listo."], ["bear", "Oso pardo", "El oso pardo duerme casi todo el invierno en su cueva."], ["🦌", "Ciervo", "Al ciervo le crecen unos cuernos nuevos cada año."], ["🐺", "Lobo", "Los lobos viven en familia, en una manada, y aúllan a la luna."], ["🦔", "Erizo", "El erizo tiene pinchos y se hace una bola cuando tiene miedo."], ["owl", "Búho", "El búho sale de noche y puede girar mucho la cabeza."]] },
+  { n: "Asia", c: "#e88a8a", at: [90, 42], polys: [
+    [[27, 37], [36, 36], [35, 32], [33, 30], [35, 28], [39, 21], [43, 13], [52, 16], [57, 18], [59, 22], [57, 25], [62, 25], [67, 24], [73, 21], [77, 8], [80, 13], [80, 16], [87, 21], [92, 22], [94, 17], [98, 16], [98, 8], [101, 3], [104, 1], [103, 9], [105, 9], [109, 12], [108, 21], [114, 22], [120, 26], [122, 31], [119, 35], [122, 37], [121, 40], [125, 40], [129, 35], [130, 42], [135, 43], [141, 47], [141, 53], [136, 55], [143, 59], [156, 61], [156, 51], [162, 57], [164, 60], [178, 62], [180, 66], [180, 69], [170, 70], [160, 70], [140, 72], [130, 71], [113, 74], [104, 78], [95, 76], [80, 73], [70, 73], [68, 69], [60, 69], [59, 58], [52, 50], [47, 45], [48, 42], [41, 41], [36, 41], [29, 41]],
+    [[130, 31], [135, 34], [140, 35], [142, 40], [141, 45], [145, 44], [140, 42], [136, 37], [131, 34]], [[95, 5], [98, 4], [106, -6], [104, -6], [96, 2]], [[109, 1], [117, 7], [119, 1], [116, -4], [110, -3]], [[105, -6], [114, -7], [114, -8.5], [106, -7.5]], [[120, 18], [122, 18], [126, 7], [122, 7]]],
+    a: [["🐼", "Panda", "El panda come bambú casi todo el día."], ["🐯", "Tigre", "El tigre es el gato más grande del mundo. Tiene rayas negras y naranjas."], ["elephant", "Elefante asiático", "El elefante de Asia tiene las orejas más pequeñas que el de África."], ["🐪", "Camello", "El camello guarda grasa en sus jorobas y aguanta mucho sin beber."], ["🦧", "Orangután", "El orangután vive en los árboles y es muy listo."], ["🦚", "Pavo real", "El pavo real abre su cola como un abanico de colores."]] },
+  { n: "América", c: "#8cc97a", at: [-72, 4], polys: [
+    [[-168, 66], [-162, 70], [-156, 71], [-140, 70], [-128, 70], [-115, 68], [-95, 72], [-85, 70], [-82, 66], [-90, 64], [-94, 59], [-85, 55], [-80, 52], [-78, 58], [-77, 62], [-70, 60], [-64, 60], [-60, 55], [-56, 52], [-60, 47], [-66, 44], [-70, 42], [-74, 40], [-76, 35], [-81, 31], [-80, 25], [-82, 27], [-84, 30], [-90, 29], [-94, 29], [-97, 26], [-97, 21], [-95, 18], [-91, 19], [-87, 21], [-88, 16], [-84, 15], [-83, 10], [-80, 8], [-77, 8], [-79, 9], [-82, 8], [-86, 12], [-92, 14], [-96, 16], [-105, 20], [-107, 24], [-112, 29], [-114, 31], [-117, 32], [-121, 35], [-124, 40], [-124, 47], [-123, 49], [-128, 51], [-133, 55], [-138, 59], [-145, 60], [-152, 59], [-158, 57], [-164, 55], [-158, 58], [-162, 60], [-165, 62], [-166, 64]],
+    [[-77, 8], [-72, 12], [-63, 11], [-60, 8], [-52, 5], [-50, 0], [-44, -2], [-35, -5], [-35, -9], [-39, -15], [-41, -22], [-48, -26], [-53, -34], [-58, -35], [-57, -38], [-62, -39], [-65, -42], [-66, -47], [-68, -51], [-69, -53], [-68, -55], [-72, -54], [-75, -50], [-73, -42], [-72, -30], [-70, -18], [-76, -14], [-80, -6], [-81, -2], [-80, 1], [-78, 3]],
+    [[-73, 78], [-60, 82], [-30, 83], [-20, 80], [-20, 70], [-30, 68], [-42, 60], [-50, 62], [-54, 67], [-58, 75], [-66, 77]], [[-80, 73], [-68, 70], [-62, 66], [-66, 62], [-74, 64], [-80, 68]], [[-85, 22], [-80, 23], [-74, 20], [-78, 20]]],
+    a: [["capybara", "Capibara", "La capibara es el roedor más grande del mundo. ¡Es muy tranquila y se lleva bien con todos!"], ["🦙", "Llama", "La llama vive en las montañas de los Andes y tiene la lana muy suave."], ["🦜", "Guacamayo", "El guacamayo es un loro de muchos colores que vive en la selva."], ["🐆", "Jaguar", "El jaguar tiene manchas y nada muy bien."], ["🦥", "Perezoso", "El perezoso se mueve muy despacito y duerme colgado de los árboles."], ["🦬", "Bisonte", "El bisonte es grande y peludo y vive en las praderas."]] },
+  { n: "Oceanía", c: "#c99ae0", at: [140, -25], polys: [
+    [[114, -22], [122, -18], [126, -14], [130, -12], [137, -12], [136, -15], [141, -17], [142, -11], [144, -14], [146, -19], [150, -22], [153, -26], [153, -30], [151, -34], [150, -37], [146, -39], [141, -38], [138, -35], [135, -35], [131, -31], [124, -34], [118, -35], [115, -34], [114, -28]],
+    [[145, -41], [148, -41], [148, -43], [146, -44]], [[173, -35], [178, -38], [175, -41.5], [173, -39]], [[173, -41], [174, -42], [171, -44], [167, -46.5], [169, -47], [172, -45]], [[131, -1], [141, -3], [147, -6], [151, -10], [143, -9], [138, -8], [132, -4]]],
+    a: [["🦘", "Canguro", "El canguro salta con sus patas fuertes y lleva a su cría en una bolsa."], ["🐨", "Koala", "El koala come hojas de eucalipto y duerme muchísimo."], ["🦜", "Cacatúa", "La cacatúa es un loro blanco con un penacho en la cabeza."], ["turtle", "Tortuga marina", "La tortuga marina nada por el océano durante muchísimos años."], ["🐊", "Cocodrilo marino", "Es el reptil más grande del mundo."]] },
+  { n: "Antártida", c: "#eef4f8", at: [0, -78], polys: [
+    [[-180, -78], [-160, -77], [-150, -76], [-130, -74], [-100, -72], [-75, -72], [-60, -64], [-58, -63], [-62, -66], [-60, -74], [-40, -78], [-20, -74], [0, -70], [30, -69], [60, -67], [90, -66], [120, -66], [150, -68], [165, -72], [170, -78], [180, -78], [180, -90], [-180, -90]]],
+    a: [["penguin", "Pingüino emperador", "El pingüino emperador no vuela, pero nada genial. ¡Aguanta mucho frío!"], ["🦭", "Foca", "La foca nada en el agua helada y descansa sobre el hielo."], ["🐋", "Ballena azul", "La ballena azul es el animal más grande que ha existido nunca."], ["🐳", "Ballena jorobada", "La ballena jorobada canta canciones debajo del agua."], ["🦑", "Calamar gigante", "El calamar gigante vive en el fondo del mar y tiene ojos enormes."]] },
+];
+let GB = { sel: -1, anim: -1 }, GBR = null;
+const gbInPoly = (x, y, p) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, yi] = p[i], [xj, yj] = p[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+const gbFind = (lon, lat) => GB_CONTS.findIndex((c) => c.polys.some((p) => gbInPoly(lon, lat, p)));
+const gbPic = (k) => (/^[a-z]+$/.test(k) ? animalPic(k) : `<span class="gb-emo">${k}</span>`);
+function gbPaint() {
+  if (!GBR) return;
+  const cv = GBR.cv, x = cv.getContext("2d"), W = cv.width, H = cv.height, P = ([lo, la]) => [(lo + 180) / 360 * W, (90 - la) / 180 * H];
+  x.fillStyle = "#79c0e6"; x.fillRect(0, 0, W, H);
+  x.strokeStyle = "rgba(255,255,255,.18)"; x.lineWidth = 2;
+  for (let la = -60; la <= 60; la += 30) { const y = P([0, la])[1]; x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke(); }
+  for (let lo = -150; lo <= 180; lo += 30) { const X = P([lo, 0])[0]; x.beginPath(); x.moveTo(X, 0); x.lineTo(X, H); x.stroke(); }
+  GB_CONTS.forEach((c, i) => {
+    const on = GB.sel === i, dim = GB.sel >= 0 && !on;
+    for (const p of c.polys) {
+      x.beginPath(); p.forEach((pt, k) => { const [a, b] = P(pt); k ? x.lineTo(a, b) : x.moveTo(a, b); }); x.closePath();
+      x.globalAlpha = dim ? 0.45 : 1; x.fillStyle = on ? "#ffd84d" : c.c; x.fill();
+      x.globalAlpha = 1; x.lineJoin = "round"; x.strokeStyle = on ? "#c0392b" : "#2e3a48"; x.lineWidth = on ? 9 : 3; x.stroke();
+    }
+  });
+  GBR.tex.needsUpdate = true;
+}
+function gbResize() {
+  if (!GBR) return;
+  const box = document.getElementById("globe3d"); if (!box) return;
+  const w = Math.max(200, box.clientWidth), h = Math.round(Math.min(w * 0.92, 460));
+  GBR.renderer.setSize(w, h, false); GBR.renderer.domElement.style.height = h + "px";
+  GBR.cam.aspect = w / h; GBR.cam.position.z = w < 500 ? 8.6 : 7.4; GBR.cam.updateProjectionMatrix();
+}
+// Girar el globo para que el continente quede delante
+function gbFace(i) { const [lon, lat] = GB_CONTS[i].at, phi = (lon + 180) / 360 * Math.PI * 2; GBR.goal = { y: Math.PI / 2 - phi, x: Math.max(-1.4, Math.min(1.4, lat * Math.PI / 180)) }; }
+function gbSelect(i, spoken = true) {
+  GB.sel = i; GB.anim = -1;
+  if (GBR) { gbPaint(); gbFace(i); }
+  const c = GB_CONTS[i];
+  chime("pop");
+  if (spoken) say(`${c.n}. En ${c.n} viven ${listSay(c.a.map((a) => a[1].toLowerCase()))}. ¡Toca un animal!`);
+  useLog("🌎", `El globo: miró ${c.n}`);
+  render();
+}
+function gbInput(cv) {
+  let down = null;
+  cv.addEventListener("pointerdown", (e) => { down = { x: e.clientX, y: e.clientY, moved: 0, id: e.pointerId }; GBR.goal = null; GBR.drag = true; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener("pointermove", (e) => {
+    if (!down || e.pointerId !== down.id) return;
+    const dx = e.clientX - down.x, dy = e.clientY - down.y; down.moved += Math.abs(dx) + Math.abs(dy); down.x = e.clientX; down.y = e.clientY;
+    const g = GBR.globe; g.rotation.y += dx * 0.009; g.rotation.x = Math.max(-1.4, Math.min(1.4, g.rotation.x + dy * 0.007));
+  });
+  const up = (e) => {
+    if (!down) return;
+    const tap = down.moved < 10; down = null; GBR.drag = false; GBR.idle = performance.now();
+    if (!tap || e.type === "pointercancel") return;
+    const r = cv.getBoundingClientRect(), v = new GBR.T.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    GBR.ray.setFromCamera(v, GBR.cam);
+    const hit = GBR.ray.intersectObject(GBR.globe)[0];
+    if (!hit || !hit.uv) return;
+    const i = gbFind(hit.uv.x * 360 - 180, hit.uv.y * 180 - 90);
+    if (i >= 0) gbSelect(i); else { toast("🌊 Eso es el mar"); say("Eso es el mar. ¡Toca un continente!"); }
+  };
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+}
+function gbStart() {
+  const box = document.getElementById("globe3d");
+  if (!box) return;
+  try {
+    if (!loadThree()) throw new Error("sin 3D");
+    const T = window.THREE;
+    if (!GBR) {
+      const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.domElement.setAttribute("role", "img");
+      renderer.domElement.setAttribute("aria-label", "Globo terráqueo. Gíralo con el dedo y toca un continente.");
+      const scene = new T.Scene(), cam = new T.PerspectiveCamera(32, 1, 0.1, 50); cam.position.set(0, 0, 7.4);
+      const cv = document.createElement("canvas"); cv.width = 2048; cv.height = 1024;
+      const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
+      const globe = new T.Mesh(new T.SphereGeometry(2, 72, 48), new T.MeshLambertMaterial({ map: tex }));
+      const rim = new T.Mesh(new T.SphereGeometry(2.05, 48, 32), new T.MeshBasicMaterial({ color: 0x2e3a48, side: T.BackSide }));
+      scene.add(globe, rim, new T.AmbientLight(0xffffff, 1.9));
+      const sun = new T.DirectionalLight(0xffffff, 1.1); sun.position.set(-3, 3, 5); scene.add(sun);
+      GBR = { renderer, scene, cam, globe, cv, tex, ray: new T.Raycaster(), T, goal: null, drag: false, raf: 0, idle: 0 };
+      globe.rotation.set(0.45, 0, 0); gbFace(GB.sel >= 0 ? GB.sel : 0); globe.rotation.y = GBR.goal.y; GBR.goal = null;
+      renderer.domElement.addEventListener("webglcontextlost", (e) => { e.preventDefault(); GBR = null; });
+      gbInput(renderer.domElement);
+    }
+    box.prepend(GBR.renderer.domElement);
+    gbPaint(); gbResize();
+    cancelAnimationFrame(GBR.raf);
+    const frame = (now) => {
+      if (!GBR || !GBR.renderer.domElement.isConnected) return;
+      const g = GBR.globe;
+      if (GBR.goal) {
+        let dy = GBR.goal.y - g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+        const dx = GBR.goal.x - g.rotation.x, k = animOn() ? 0.1 : 1;
+        g.rotation.y += dy * k; g.rotation.x += dx * k;
+        if (Math.abs(dy) + Math.abs(dx) < 0.002) GBR.goal = null;
+      } else if (!GBR.drag && animOn() && GB.sel < 0 && now - GBR.idle > 2500) g.rotation.y += 0.003;
+      GBR.renderer.render(GBR.scene, GBR.cam);
+      GBR.raf = requestAnimationFrame(frame);
+    };
+    GBR.raf = requestAnimationFrame(frame);
+  } catch (e) {
+    box.innerHTML = '<p class="small" style="padding:16px">Este aparato no puede enseñar el globo en 3D, pero puedes elegir un continente con los botones de abajo.</p>';
+  }
+}
+function renderGlobo() {
+  const c = GB.sel >= 0 ? GB_CONTS[GB.sel] : null;
+  const conts = GB_CONTS.map((x, i) => `<button class="soft-btn" aria-pressed="${i === GB.sel}" data-gcont="${i}"><span class="gb-dot" style="background:${x.c}"></span>${x.n}</button>`).join("");
+  const info = c ? `<div class="gb-info" role="status"><h3 ${sayA(`${c.n}. ¡Toca un animal!`)}>${esc(c.n)}</h3><p class="small" style="margin:0 0 8px">Animales que viven en ${esc(c.n)}. ¡Toca uno!</p>
+      <div class="gb-anims">${c.a.map(([k, n], j) => `<button class="${j === GB.anim ? "on" : ""}" data-ganim="${j}"><span class="gb-pic">${gbPic(k)}</span><b>${esc(n)}</b></button>`).join("")}</div>
+      ${GB.anim >= 0 ? `<p class="fact gb-fact">${esc(c.a[GB.anim][2])}</p>` : ""}</div>`
+    : `<p class="lead" style="text-align:center">👆 Toca un continente en el globo</p>`;
+  return `${header()}
+    <section class="card idi" aria-labelledby="gbT">
+      <h2 id="gbT" ${sayA("El globo de los animales. Gira el globo con el dedo y toca un continente.")}>🌎 El globo de los animales</h2>
+      <p class="small" style="margin:0 0 8px">Gira el globo con el dedo y toca un continente para ver qué animales viven allí.</p>
+      <div class="globe3d" id="globe3d"></div>
+      <div class="row gb-conts">${conts}</div>
+      ${info}
+    </section>`;
+}
+function gbClick(d) {
+  if (d.gcont !== undefined) { gbSelect(Number(d.gcont)); return true; }
+  if (d.ganim !== undefined && GB.sel >= 0) { const a = GB_CONTS[GB.sel].a[Number(d.ganim)]; if (!a) return true; GB.anim = Number(d.ganim); chime("pop"); say(`${a[1]}. ${a[2]}`); render(); return true; }
+  return false;
+}
+
 // =================== Frases (constructor de frases) ===================
 // Frases cortas y correctas en 5 idiomas: «El elefante come una manzana», «La vaca está contenta».
 // Se arman en 3 piezas (quién · verbo · qué/cómo) para inventarlas o para ordenarlas.
@@ -5839,9 +6027,37 @@ function calmRoom() {
   }, 4000);
   say("Respira con tu elefante");
 }
+// =================== ¿Cómo me siento? (13/12/2026: grande en Hoy, con más caras y «¿qué te ayudaría?») ===================
+const FEELS = [["e_happy", "contento", "😀"], ["e_sad", "triste", "😢"], ["e_angry", "enfadado", "😠"], ["e_worried", "nervioso", "😟"], ["e_scared", "con miedo", "😨"], ["e_tired", "cansado", "😴"], ["e_surprised", "sorprendido", "😮"]];
+const NEEDS = [["🤗", "Un abrazo", "Pide un abrazo a mamá o papá. ¡Los abrazos ayudan!"], ["🐘", "Respirar con mi elefante", ""], ["🗣️", "Hablar con mamá o papá", "Ve a buscar a mamá o papá y cuéntaselo."], ["🛋️", "Descansar un rato", "Descansa un ratito. Luego seguimos."], ["🥤", "Comer o beber algo", "Pide algo de comer o de beber."], ["🤫", "Estar tranquilo un rato", "Busca un sitio tranquilo. Aquí estaré."], ["🎮", "Jugar un rato", "Pide jugar un ratito."], ["👍", "Nada, solo quería decirlo", "Gracias por contármelo."]];
+const feelFaces = () => FEELS.map(([f, w, m], i) => `<button data-feel="${i}" aria-label="Me siento ${w}"><span class="mood-face">${personFace(f, FACE_PEOPLE[0])}</span>${w}</button>`).join("");
+function feelCard() {
+  return `<section class="card feel-card" aria-labelledby="feelT"><h2 id="feelT" ${sayA("¿Cómo te sientes ahora? Toca la cara que es como tú te sientes.")}>💬 ¿Cómo te sientes ahora?</h2>
+    <p class="small">Toca la cara que es como tú te sientes. Así mamá y papá lo saben y te pueden ayudar.</p>
+    <div class="feel-faces">${feelFaces()}</div></section>`;
+}
 function moodPicker() {
-  say("¿Cómo estás?");
-  layer(`<div class="sheet"><h2>¿Cómo estás?</h2><div class="moods">${[["😀", "contento", "e_happy"], ["😟", "nervioso", "e_worried"], ["😠", "enfadado", "e_angry"], ["😴", "cansado", "e_tired"]].map(([m, w, f]) => `<button data-moodpick="${m}" data-w="${w}"><span class="mood-face">${personFace(f, FACE_PEOPLE[0])}</span>${w}</button>`).join("")}</div><button class="soft-btn" data-close>Cerrar</button></div>`);
+  say("¿Cómo te sientes ahora? Toca la cara que es como tú te sientes.");
+  layer(`<div class="sheet"><h2>💬 ¿Cómo te sientes?</h2><p class="small" style="margin:0">Toca la cara que es como tú te sientes.</p><div class="feel-faces">${feelFaces()}</div><button class="soft-btn" data-close>Cerrar</button></div>`);
+}
+function feelPick(i) {
+  const [f, w, m] = FEELS[i] || FEELS[0], good = f === "e_happy" || f === "e_surprised";
+  const q = good ? `¡Qué bien que estés ${w}${nm()}! ¿Quieres algo?` : `Estás ${w}. Está bien sentirse así. ¿Qué te ayudaría?`;
+  say(q);
+  layer(`<div class="sheet feel-sheet"><span class="mood-face big">${personFace(f, FACE_PEOPLE[0])}</span><h2>${good ? "¡Qué bien!" : `Estás ${esc(w)}`}</h2><p style="margin:0">${good ? "¿Quieres algo?" : "Está bien sentirse así. ¿Qué te ayudaría?"}</p>
+    <div class="needs">${NEEDS.map(([e, n], j) => `<button data-need="${j}" data-feelw="${i}"><span aria-hidden="true">${e}</span>${esc(n)}</button>`).join("")}</div>
+    <button class="soft-btn" data-close>Cerrar</button></div>`);
+}
+function feelNeed(i, j) {
+  const [, w, m] = FEELS[i] || FEELS[0], [e, n, line] = NEEDS[j] || NEEDS[NEEDS.length - 1];
+  const t = new Date().toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+  S.moods.push({ t: `${new Date().toLocaleDateString("es-ES", { day: "numeric", month: "numeric" })} ${t}`, d: todayKey(), m, w, need: n });
+  if (S.moods.length > 200) S.moods = S.moods.slice(-200);
+  useLog("💬", `Dice que está ${w} ${m}${j < NEEDS.length - 1 ? ` · le ayudaría: ${n.toLowerCase()}` : ""}`);
+  save(); closeLayer();
+  if (n.startsWith("Respirar")) return calmRoom();
+  toast(`${m} Gracias por contarlo`);
+  say(`Gracias por contármelo${nm()}. ${line}`);
 }
 
 // =================== Acciones ===================
@@ -5878,6 +6094,7 @@ document.addEventListener("click", (e) => {
   if (d.view || d.round) { PLAYREST = false; if (d.view) { if (MM) MM.open = false; ecStop(); if (EC) EC.open = false; } }
   if (syncClick(d)) return;
   if (xmClick(d)) return;
+  if (gbClick(d)) return;
   if (d.view) { adult = false; view = d.view; if (d.view === "navidad") { XM.tab = "list"; XM.del = null; } render(); window.scrollTo(0, 0); if (d.view === "geo" || d.view === "mates") { newStudyQ(d.view); render(); say(QS[d.view].say); return; }
     if (d.view === "idiomas") { newQ(); render(); say("Idiomas"); if (S.lang.mode === "oir") setTimeout(() => speakWord(Q.k), 900); return; } if (d.view === "aprender") { R = null; SQ = null; if (CG) { CG.running = false; CG.open = false; } }
     say({ hoy: "Hoy", navidad: "Mi lista de Navidad", granja: "Mi granja", premios: "Mis premios", aprender: "Aprender", cancion: "Mi canción del reloj" }[d.view] || "");
@@ -5990,6 +6207,8 @@ document.addEventListener("click", (e) => {
   if ("calm" in d) return calmRoom();
   if ("calmexit" in d) { clearInterval(breathTimer); closeLayer(); toast("Has pedido un descanso. ¡Eso también está muy bien!"); return; }
   if ("mood" in d) return moodPicker();
+  if (d.feel !== undefined) return feelPick(Number(d.feel));
+  if (d.need !== undefined) return feelNeed(Number(d.feelw), Number(d.need));
   if (d.moodpick) { S.moods.push({ t: "Ahora", m: d.moodpick, w: d.w }); useLog("💬", `Dice que está ${d.w} ${d.moodpick}`); save(); closeLayer(); toast("Gracias por contarlo"); say(`Estás ${d.w}. Gracias por contarlo.`); return; }
   if ("close" in d) { closeLayer(); return render(); }
   if (d.done) {
@@ -6187,13 +6406,13 @@ const TOUR = [
   { sel: '[aria-label="Mi tarea"]', alt: [".task-pick", ".task-big"], t: "Elige tu tarea", d: "Sin horarios: el niño elige qué tarea hace. Al acabarla pulsa «¡Hecha!» y, cuando un adulto la confirma, gana quesitos. Si no estaba hecha, el adulto pulsa «Aún no» y vuelve a su lista." },
   { sel: "#boardT", up: ".card", t: "🧀 Tablero de quesitos", d: "Cada tarea llena huecos. Con el tablero lleno gana un premio y un vídeo de elefantes (a veces, sorpresa: ¡la canción!)." },
   { sel: ".calm-btn", t: "🐘 Necesito un descanso", d: "Abre un rincón de calma con respiración guiada. Pedir un descanso siempre está bien y también cuenta como logro." },
-  { sel: "[data-mood]", t: "¿Cómo estoy?", d: "Para decir cómo se siente (contento, nervioso, enfadado o cansado) con dibujos." },
+  { sel: ".feel-card", t: "💬 ¿Cómo te sientes?", d: "Toca la cara que es como te sientes y luego qué te ayudaría. Mamá y papá lo ven en su panel." },
   { sel: '#nav [data-view="hoy"]', t: "🕰️ Hoy", d: "La pantalla principal con el reloj y las tareas del día." },
   { sel: '#nav [data-view="aprender"]', t: "🎯 Aprender", d: "Aquí está todo lo de aprender: Idiomas, Geografía y Mates, rondas cortas (el ratón sube hasta el reloj, con una pausa para moverse), lectura, emociones, historias y programar al ratón." },
   { sel: '#nav [data-view="cancion"]', t: "🎬 Mi canción del reloj", d: "Inventa su propia versión de Hickory Dickory Dock (quién, qué hace, la hora y el final), la ve cantada en inglés o en español y la guarda. Con «🎥 Hacer un vídeo» la convierte en un videoclip: pone animales y los mueve con el dedo mientras suena. Se gana con 2 ejercicios de Aprender." },
   { sel: '#nav [data-view="granja"]', t: "🌾 Mi granja", d: "Con los quesitos crece su granja: elefantes, vacas, ovejas… El tractor solo se despierta para cosechar cuando ha terminado las tareas." },
   { sel: '#nav [data-view="idiomas"]', t: "🌍 Idiomas", d: "Animales en inglés, alemán, italiano y chino. Escucha cómo se dicen, elige la respuesta y puede probar a decirlos él." },
-  { sel: '#nav [data-view="geo"]', t: "🗺️ Geografía", d: "Capitales, continentes, banderas y animales del mundo. Las preguntas no se acaban nunca y fallar no tiene castigo." },
+  { sel: '#nav [data-view="geo"]', t: "🗺️ Geografía", d: "Capitales, banderas, idiomas y curiosidades del mundo. Las preguntas no se acaban nunca y fallar no tiene castigo." },
   { sel: '#nav [data-view="mates"]', t: "🔢 Mates", d: "Sumar, restar, comparar, series y la hora, con dibujos. Cada 5 aciertos a la primera, un quesito." },
   { sel: '#nav [data-view="premios"]', t: "🎁 Mis premios", d: "Premios del mundo real que eligen los adultos. Se ven como un remolque que se llena de quesitos." },
   { sel: "#adultBtn", t: "🔒 Adultos", d: "Toca el candado y escribe el PIN (de fábrica: 5678). Ahí se crean tareas y premios, se ven los avances y se cambia el PIN." },
