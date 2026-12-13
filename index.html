@@ -5732,39 +5732,72 @@ const GB_CONTS = [
     [[-180, -78], [-160, -77], [-150, -76], [-130, -74], [-100, -72], [-75, -72], [-60, -64], [-58, -63], [-62, -66], [-60, -74], [-40, -78], [-20, -74], [0, -70], [30, -69], [60, -67], [90, -66], [120, -66], [150, -68], [165, -72], [170, -78], [180, -78], [180, -90], [-180, -90]]],
     a: [["penguin", "Pingüino emperador", "El pingüino emperador no vuela, pero nada genial. ¡Aguanta mucho frío!"], ["🦭", "Foca", "La foca nada en el agua helada y descansa sobre el hielo."], ["🐋", "Ballena azul", "La ballena azul es el animal más grande que ha existido nunca."], ["🐳", "Ballena jorobada", "La ballena jorobada canta canciones debajo del agua."], ["🦑", "Calamar gigante", "El calamar gigante vive en el fondo del mar y tiene ojos enormes."]] },
 ];
-let GB = { sel: -1, anim: -1 }, GBR = null;
+var GB = { sel: -1, anim: -1 }, GBR = null;
 const gbInPoly = (x, y, p) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [xi, yi] = p[i], [xj, yj] = p[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
 const gbFind = (lon, lat) => GB_CONTS.findIndex((c) => c.polys.some((p) => gbInPoly(lon, lat, p)));
 const gbPic = (k) => (/^[a-z]+$/.test(k) ? animalPic(k) : `<span class="gb-emo">${k}</span>`);
+// Animales 3D de la granja que viven encima del globo: [continente, tipo de la granja, longitud, latitud, tamaño, frase al tocarlo]
+const GB_3D = [[0, "elephant", 25, 2, 1.15, "Elefante africano"], [0, "giraffe", 33, -12, 1, "Jirafa"], [0, "lion", 12, 18, 1, "León"],
+  [1, "fox", 8, 50, 1, "Zorro"], [1, "bear", 30, 62, 1, "Oso pardo"],
+  [2, "monkey", 102, 22, 1, "Mono"], [2, "elephant", 80, 22, 1, "Elefante asiático"],
+  [3, "capybara", -58, -12, 1.1, "Capibara"], [3, "bear", -105, 55, 1, "Oso"], [3, "frog", -66, 2, 1, "Rana"],
+  [4, "turtle", 134, -24, 1.1, "Tortuga"], [5, "penguin", 20, -76, 1.1, "Pingüino emperador"], [5, "penguin", -40, -80, 0.9, "Pingüino"]];
+const GB_R = 2; // radio del globo
+// Punto de la esfera para una longitud/latitud (el mismo reparto que la textura de la esfera de three.js)
+const gbPos = (T, lon, lat, r) => { const phi = (lon + 180) / 360 * Math.PI * 2, th = (90 - lat) / 180 * Math.PI; return new T.Vector3(-Math.cos(phi) * Math.sin(th) * r, Math.cos(th) * r, Math.sin(phi) * Math.sin(th) * r); };
+const gbPath = (x, p, P) => { x.beginPath(); p.forEach((pt, k) => { const [a, b] = P(pt); k ? x.lineTo(a, b) : x.moveTo(a, b); }); x.closePath(); };
 function gbPaint() {
   if (!GBR) return;
   const cv = GBR.cv, x = cv.getContext("2d"), W = cv.width, H = cv.height, P = ([lo, la]) => [(lo + 180) / 360 * W, (90 - la) / 180 * H];
-  x.fillStyle = "#79c0e6"; x.fillRect(0, 0, W, H);
-  x.strokeStyle = "rgba(255,255,255,.18)"; x.lineWidth = 2;
+  // Mar: más oscuro en lo hondo y más claro cerca de la costa
+  const sea = x.createLinearGradient(0, 0, 0, H); sea.addColorStop(0, "#5fb0de"); sea.addColorStop(0.5, "#4a9fd6"); sea.addColorStop(1, "#5fb0de");
+  x.fillStyle = sea; x.fillRect(0, 0, W, H);
+  x.lineJoin = "round";
+  for (const [w, c] of [[46, "rgba(140,210,240,.35)"], [26, "rgba(170,225,245,.55)"], [12, "rgba(220,245,252,.9)"]]) {
+    x.strokeStyle = c; x.lineWidth = w;
+    for (const ct of GB_CONTS) for (const p of ct.polys) { gbPath(x, p, P); x.stroke(); }
+  }
+  // Líneas de los meridianos y paralelos, muy suaves
+  x.strokeStyle = "rgba(255,255,255,.12)"; x.lineWidth = 2;
   for (let la = -60; la <= 60; la += 30) { const y = P([0, la])[1]; x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke(); }
   for (let lo = -150; lo <= 180; lo += 30) { const X = P([lo, 0])[0]; x.beginPath(); x.moveTo(X, 0); x.lineTo(X, H); x.stroke(); }
+  // Tierra: playa, color del continente con un poco de sombra hacia dentro, y borde de dibujo
   GB_CONTS.forEach((c, i) => {
-    const on = GB.sel === i, dim = GB.sel >= 0 && !on;
+    const on = GB.sel === i, dim = GB.sel >= 0 && !on, base = on ? "#ffd84d" : c.c;
     for (const p of c.polys) {
-      x.beginPath(); p.forEach((pt, k) => { const [a, b] = P(pt); k ? x.lineTo(a, b) : x.moveTo(a, b); }); x.closePath();
-      x.globalAlpha = dim ? 0.45 : 1; x.fillStyle = on ? "#ffd84d" : c.c; x.fill();
-      x.globalAlpha = 1; x.lineJoin = "round"; x.strokeStyle = on ? "#c0392b" : "#2e3a48"; x.lineWidth = on ? 9 : 3; x.stroke();
+      gbPath(x, p, P);
+      x.globalAlpha = dim ? 0.55 : 1;
+      x.fillStyle = "#f3e2b0"; x.fill();
+      x.save(); x.clip();
+      x.fillStyle = base; x.fill();
+      x.strokeStyle = "#f3e2b0"; x.lineWidth = 7; x.stroke();
+      x.strokeStyle = "rgba(0,0,0,.10)"; x.lineWidth = 26; x.stroke();
+      x.restore();
+      x.globalAlpha = 1; x.strokeStyle = on ? "#c0392b" : "#3a3a48"; x.lineWidth = on ? 8 : 3.5; x.stroke();
     }
   });
   GBR.tex.needsUpdate = true;
+  // Relieve: blanco en tierra, negro en el mar, con borde suave (sirve para levantar los continentes)
+  if (!GBR.bumpDone) {
+    const b = GBR.bump.getContext("2d"), bw = GBR.bump.width, bh = GBR.bump.height, Q = ([lo, la]) => [(lo + 180) / 360 * bw, (90 - la) / 180 * bh];
+    b.fillStyle = "#000"; b.fillRect(0, 0, bw, bh); b.lineJoin = "round";
+    for (const [w, c] of [[14, "#202020"], [8, "#555"], [3, "#999"]]) { b.strokeStyle = c; b.lineWidth = w; for (const ct of GB_CONTS) for (const p of ct.polys) { gbPath(b, p, Q); b.stroke(); } }
+    b.fillStyle = "#fff"; for (const ct of GB_CONTS) for (const p of ct.polys) { gbPath(b, p, Q); b.fill(); }
+    GBR.bumpT.needsUpdate = true; GBR.bumpDone = true;
+  }
 }
 function gbResize() {
   if (!GBR) return;
   const box = document.getElementById("globe3d"); if (!box) return;
-  const w = Math.max(200, box.clientWidth), h = Math.round(Math.min(w * 0.92, 460));
+  const w = Math.max(200, box.clientWidth), h = Math.round(Math.min(w * 0.92, 480));
   GBR.renderer.setSize(w, h, false); GBR.renderer.domElement.style.height = h + "px";
-  GBR.cam.aspect = w / h; GBR.cam.position.z = w < 500 ? 8.6 : 7.4; GBR.cam.updateProjectionMatrix();
+  GBR.cam.aspect = w / h; GBR.cam.position.z = w < 500 ? 11 : 9.6; GBR.cam.updateProjectionMatrix();
 }
 // Girar el globo para que el continente quede delante
 function gbFace(i) { const [lon, lat] = GB_CONTS[i].at, phi = (lon + 180) / 360 * Math.PI * 2; GBR.goal = { y: Math.PI / 2 - phi, x: Math.max(-1.4, Math.min(1.4, lat * Math.PI / 180)) }; }
 function gbSelect(i, spoken = true) {
   GB.sel = i; GB.anim = -1;
-  if (GBR) { gbPaint(); gbFace(i); }
+  if (GBR) { gbPaint(); gbFace(i); const now = performance.now(); GBR.ents.forEach((e) => { if (e.cont === i) e.jump = now + Math.random() * 300; }); }
   const c = GB_CONTS[i];
   chime("pop");
   if (spoken) say(`${c.n}. En ${c.n} viven ${listSay(c.a.map((a) => a[1].toLowerCase()))}. ¡Toca un animal!`);
@@ -5773,11 +5806,11 @@ function gbSelect(i, spoken = true) {
 }
 function gbInput(cv) {
   let down = null;
-  cv.addEventListener("pointerdown", (e) => { down = { x: e.clientX, y: e.clientY, moved: 0, id: e.pointerId }; GBR.goal = null; GBR.drag = true; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener("pointerdown", (e) => { down = { x: e.clientX, y: e.clientY, moved: 0, id: e.pointerId }; GBR.goal = null; GBR.drag = true; try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
   cv.addEventListener("pointermove", (e) => {
     if (!down || e.pointerId !== down.id) return;
     const dx = e.clientX - down.x, dy = e.clientY - down.y; down.moved += Math.abs(dx) + Math.abs(dy); down.x = e.clientX; down.y = e.clientY;
-    const g = GBR.globe; g.rotation.y += dx * 0.009; g.rotation.x = Math.max(-1.4, Math.min(1.4, g.rotation.x + dy * 0.007));
+    const g = GBR.world; g.rotation.y += dx * 0.009; g.rotation.x = Math.max(-1.4, Math.min(1.4, g.rotation.x + dy * 0.007));
   });
   const up = (e) => {
     if (!down) return;
@@ -5785,12 +5818,58 @@ function gbInput(cv) {
     if (!tap || e.type === "pointercancel") return;
     const r = cv.getBoundingClientRect(), v = new GBR.T.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     GBR.ray.setFromCamera(v, GBR.cam);
+    // ¿Ha tocado un animal?
+    const hitA = GBR.ray.intersectObjects(GBR.ents.map((x) => x.g), true)[0];
+    if (hitA) {
+      let o = hitA.object; while (o && !o.userData.gbEnt) o = o.parent;
+      const ent = o && o.userData.gbEnt;
+      if (ent) { ent.jump = performance.now(); chime("pop"); say(`${ent.name}. Vive en ${GB_CONTS[ent.cont].n}.`); if (GB.sel !== ent.cont) { GB.sel = ent.cont; GB.anim = -1; gbPaint(); render(); } return; }
+    }
     const hit = GBR.ray.intersectObject(GBR.globe)[0];
     if (!hit || !hit.uv) return;
     const i = gbFind(hit.uv.x * 360 - 180, hit.uv.y * 180 - 90);
     if (i >= 0) gbSelect(i); else { toast("🌊 Eso es el mar"); say("Eso es el mar. ¡Toca un continente!"); }
   };
   cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+}
+function gbBuild(T) {
+  const scene = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, 0.1, 60); cam.position.set(0, 0, 7.8);
+  const mats = new Map();
+  const cv = document.createElement("canvas"); cv.width = 2048; cv.height = 1024;
+  const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 8;
+  const bump = document.createElement("canvas"); bump.width = 1024; bump.height = 512;
+  const bumpT = new T.CanvasTexture(bump);
+  const world = new T.Group(); scene.add(world);
+  // La esfera, con los continentes un poquito levantados (relieve)
+  const globe = new T.Mesh(new T.SphereGeometry(GB_R, 256, 128), new T.MeshStandardMaterial({ map: tex, bumpMap: bumpT, bumpScale: 6, displacementMap: bumpT, displacementScale: 0.06, roughness: 0.75, metalness: 0 }));
+  globe.receiveShadow = true; world.add(globe);
+  // Brillo del mar (una capa casi transparente y lisa por encima)
+  const shine = new T.Mesh(new T.SphereGeometry(GB_R + 0.012, 96, 64), new T.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.06, roughness: 0.2, metalness: 0 }));
+  world.add(shine);
+  // Borde de dibujo y halo del cielo
+  scene.add(new T.Mesh(new T.SphereGeometry(GB_R + 0.07, 64, 48), new T.MeshBasicMaterial({ color: 0x2e3a48, side: T.BackSide })));
+  const halo = document.createElement("canvas"); halo.width = halo.height = 256;
+  { const h = halo.getContext("2d"), g = h.createRadialGradient(128, 128, 70, 128, 128, 128); g.addColorStop(0, "rgba(160,215,245,.9)"); g.addColorStop(0.55, "rgba(160,215,245,.35)"); g.addColorStop(1, "rgba(160,215,245,0)"); h.fillStyle = g; h.fillRect(0, 0, 256, 256); }
+  const haloT = new T.CanvasTexture(halo); const haloS = new T.Sprite(new T.SpriteMaterial({ map: haloT, depthWrite: false })); haloS.scale.set(GB_R * 3.1, GB_R * 3.1, 1); haloS.position.z = -1.5; scene.add(haloS);
+  // Luz de juguete, como en la granja
+  scene.add(new T.HemisphereLight(0xfff6e6, 0x8fb7d6, 1.5));
+  const sun = new T.DirectionalLight(0xffffff, 1.6); sun.position.set(-4, 5, 6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 20 }); sun.shadow.bias = -0.0015; scene.add(sun);
+  // Animales de la granja, de pie sobre su continente
+  const ZOO = f3Zoo(T, mats), up = new T.Vector3(0, 1, 0), ents = [];
+  for (const [cont, type, lon, lat, s, name] of GB_3D) {
+    if (!ZOO[type]) continue;
+    const A = ZOO[type]({}), holder = new T.Group(), n = gbPos(T, lon, lat, 1).normalize();
+    holder.position.copy(n.clone().multiplyScalar(GB_R + 0.055));
+    holder.quaternion.setFromUnitVectors(up, n);
+    const k = 0.28 * s; A.g.scale.set(k, k, k); A.g.rotation.y = (lon * 7 + lat) % 6;
+    A.g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    holder.add(A.g); world.add(holder);
+    const ent = { cont, name, g: A.g, legs: A.legs || [], tail: A.tail, head: A.head, phase: Math.random() * 6, jump: 0, base: A.g.rotation.y };
+    A.g.userData.gbEnt = ent; ents.push(ent);
+  }
+  const clouds = new T.Group(); // 13/12/2026: sin nubes, a petición de la familia
+  return { scene, cam, world, globe, cv, tex, bump, bumpT, bumpDone: false, ents, clouds, ray: new T.Raycaster(), T, goal: null, drag: false, raf: 0, idle: 0 };
 }
 function gbStart() {
   const box = document.getElementById("globe3d");
@@ -5801,17 +5880,11 @@ function gbStart() {
     if (!GBR) {
       const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
       renderer.domElement.setAttribute("role", "img");
-      renderer.domElement.setAttribute("aria-label", "Globo terráqueo. Gíralo con el dedo y toca un continente.");
-      const scene = new T.Scene(), cam = new T.PerspectiveCamera(32, 1, 0.1, 50); cam.position.set(0, 0, 7.4);
-      const cv = document.createElement("canvas"); cv.width = 2048; cv.height = 1024;
-      const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
-      const globe = new T.Mesh(new T.SphereGeometry(2, 72, 48), new T.MeshLambertMaterial({ map: tex }));
-      const rim = new T.Mesh(new T.SphereGeometry(2.05, 48, 32), new T.MeshBasicMaterial({ color: 0x2e3a48, side: T.BackSide }));
-      scene.add(globe, rim, new T.AmbientLight(0xffffff, 1.9));
-      const sun = new T.DirectionalLight(0xffffff, 1.1); sun.position.set(-3, 3, 5); scene.add(sun);
-      GBR = { renderer, scene, cam, globe, cv, tex, ray: new T.Raycaster(), T, goal: null, drag: false, raf: 0, idle: 0 };
-      globe.rotation.set(0.45, 0, 0); gbFace(GB.sel >= 0 ? GB.sel : 0); globe.rotation.y = GBR.goal.y; GBR.goal = null;
+      renderer.domElement.setAttribute("aria-label", "Globo terráqueo con animales. Gíralo con el dedo y toca un continente o un animal.");
+      GBR = { renderer, ...gbBuild(T) };
+      GBR.world.rotation.set(0.45, 0, 0); gbFace(GB.sel >= 0 ? GB.sel : 0); GBR.world.rotation.y = GBR.goal.y; GBR.goal = null;
       renderer.domElement.addEventListener("webglcontextlost", (e) => { e.preventDefault(); GBR = null; });
       gbInput(renderer.domElement);
     }
@@ -5820,13 +5893,23 @@ function gbStart() {
     cancelAnimationFrame(GBR.raf);
     const frame = (now) => {
       if (!GBR || !GBR.renderer.domElement.isConnected) return;
-      const g = GBR.globe;
+      const g = GBR.world, anim = animOn(), t = now / 1000;
       if (GBR.goal) {
         let dy = GBR.goal.y - g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-        const dx = GBR.goal.x - g.rotation.x, k = animOn() ? 0.1 : 1;
+        const dx = GBR.goal.x - g.rotation.x, k = anim ? 0.1 : 1;
         g.rotation.y += dy * k; g.rotation.x += dx * k;
         if (Math.abs(dy) + Math.abs(dx) < 0.002) GBR.goal = null;
-      } else if (!GBR.drag && animOn() && GB.sel < 0 && now - GBR.idle > 2500) g.rotation.y += 0.003;
+      } else if (!GBR.drag && anim && GB.sel < 0 && now - GBR.idle > 2500) g.rotation.y += 0.003;
+      // Animales: respiran, mueven la cola y saltan al tocarlos o al elegir su continente
+      for (const e of GBR.ents) {
+        const j = now - e.jump, hop = j >= 0 && j < 700 ? Math.sin(j / 700 * Math.PI) * 0.22 : 0;
+        e.g.position.y = hop + (anim ? Math.abs(Math.sin(t * 2 + e.phase)) * 0.008 : 0);
+        e.g.rotation.y = e.base + (anim ? Math.sin(t * 0.5 + e.phase) * 0.5 : 0);
+        for (const [lg, i] of e.legs) lg.rotation.z = hop ? Math.sin(j / 70 + (i ? Math.PI : 0)) * 0.5 : 0;
+        if (e.tail && anim) e.tail.rotation.x = Math.sin(t * 2.2 + e.phase) * 0.35;
+        if (e.head && anim) e.head.rotation.z = Math.sin(t * 0.9 + e.phase) * 0.08;
+      }
+      if (anim) GBR.clouds.rotation.y = t * 0.03;
       GBR.renderer.render(GBR.scene, GBR.cam);
       GBR.raf = requestAnimationFrame(frame);
     };
