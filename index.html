@@ -996,7 +996,8 @@ function load(ext) {
       // «Ir al cole» solo de lunes a viernes (se puede cambiar en Adultos › Tareas); antes de añadir el día básico
       if (!s.coleDays) { s.tasks.forEach((t) => { if (/^ir al cole$/i.test(String(t.title).trim()) && !Array.isArray(t.days)) t.days = [1, 2, 3, 4, 5]; }); s.coleDays = 1; }
       if (!s.basicDay) addBasicDay(s);
-      if (!s.matesLv50) { s.matesLv50 = 1; if (s.lv && s.lv.mates && s.lv.mates.l >= 3) s.lv.mates.l++; }
+      // 13/12/2026: la familia pide empezar Mates desde el nivel 1 con el teclado nuevo (una sola vez; los aciertos y quesitos se quedan)
+      if (!s.matesLv50) { s.matesLv50 = 1; s.lv = s.lv || {}; s.lv.mates = { l: 1, p: 0 }; }
       if (!Array.isArray(s.goals)) s.goals = [];
       addApGoals(s);
       if (!Array.isArray(s.videos)) { s.videos = d.videos; s.videoTickets = d.videoTickets; s.lastVideo = null; }
