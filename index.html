@@ -1720,11 +1720,15 @@ for (const [, k, , , f] of FARM_MORE) SAYS[k] = f;
 // Por dónde pasean (pradera), vuelta del tractor al huerto (empieza y acaba en su sitio de aparcar) y dónde está el reloj
 const PECK = new Set(["chick", "hen", "rooster", "duck", "turkey"]); // picotean el suelo cuando están quietos
 const LIFT = { capybara: 78, horse: 100, donkey: 100, zebra: 100, giraffe: 155, hippo: 70, bear: 75, lion: 70 };
-// La granja crece con los animales: hasta 8, 10 baldosas de fondo; hasta 15, 13; con más, 16.
+// La granja crece con los animales: hasta 8, 10 baldosas de fondo; hasta 12, 13; hasta 16, 16; hasta 20, 19; hasta 24, 22; con más, 25.
+// (13/12/2026: antes paraba en 16 con más de 15 animales y se quedaban apretados)
 // FH = largo del prado (eje y). El trozo nuevo es todo prado, delante a la izquierda.
 let FH = 10;
 const farmCount = () => 1 + S.owned.filter((id) => id === "mama" || id === "pollito" || SHOP_ART[id] || FARM_MORE.some((x) => x[0] === id)).length + (S.owned.includes("pollito") ? 1 : 0);
-const farmSize = () => { const n = farmCount(); return n <= 8 ? 10 : n <= 15 ? 13 : 16; };
+const farmSize = () => { const n = farmCount(); return n <= 8 ? 10 : n <= 12 ? 13 : n <= 16 ? 16 : n <= 20 ? 19 : n <= 24 ? 22 : 25; };
+// Árboles de más en las granjas grandes: a los lados del prado y frutales fuera, detrás del huerto
+const bigTrees = (fh) => { const t = []; for (let y = 16.5; y < fh - 0.8; y += 3) t.push([0.5, y, 1 - (y % 2) * 0.05, y % 6 < 3 ? 0 : 1], [9.35, y + 1.4, 0.95, y % 6 < 3 ? 1 : 2]); return t.filter(([, y]) => y < fh - 0.8); };
+const bigFruit = (fh) => { const t = []; for (let y = 16.8; y < fh - 0.8; y += 4) t.push([11.8 + (y % 3), y, 1, 2], [15 - (y % 2), y + 1.8, 1, 2]); return t.filter(([, y]) => y < fh - 0.8); };
 // Zonas por donde pasean: el prado de siempre y, si la granja ha crecido, el prado nuevo
 const pastures = () => [{ x0: 1.1, x1: 9.2, y0: 3.9, y1: FH - 0.8 }, { x0: 1.2, x1: 5.9, y0: 1.9, y1: 3.9 }];
 function pastureSpot(r = Math.random) {
@@ -1940,7 +1944,7 @@ function sceneOut() {
   return g.join("");
 }
 // Árboles: redondos (0), pinos (1) y frutales con manzanas (2). Se ordenan con los animales según quién está más cerca.
-const treesFor = (fh) => [[0.45, 4.6, 1.1, 0], [0.5, 7.4, 1, 1], [9.4, 7.2, 1, 0], [4.6, 0.4, 1, 1], [9.3, 0.5, 0.9, 0], ...(fh > 10 ? [[0.6, fh - 1.2, 1, 0], [9.3, fh - 2.4, 0.95, 1]] : []), ...(fh > 13 ? [[0.45, 11.6, 1.05, 2]] : [])];
+const treesFor = (fh) => [[0.45, 4.6, 1.1, 0], [0.5, 7.4, 1, 1], [9.4, 7.2, 1, 0], [4.6, 0.4, 1, 1], [9.3, 0.5, 0.9, 0], ...(fh > 10 ? [[0.6, fh - 1.2, 1, 0], [9.3, fh - 2.4, 0.95, 1]] : []), ...(fh > 13 ? [[0.45, 11.6, 1.05, 2]] : []), ...bigTrees(fh), ...bigFruit(fh)];
 const DECOR = () => [[2.9, 1.45, "trough"], [9.45, 9.2, "bush"], [0.5, 2.4, "bush2"]];
 const decorSvg = (k) => k === "trough"
   ? `<g transform="translate(${-P(2.9, 1.45)[0]} ${-P(2.9, 1.45)[1]})">${isoBox(1.6, 1.0, 2.9, 1.45, 0, 13, ["#a87b4b", "#c08f5a", "#a5774a"])}${poly([P3(1.68, 1.06, 13), P3(2.82, 1.06, 13), P3(2.82, 1.39, 13), P3(1.68, 1.39, 13)], "#76b9d9")}<ellipse cx="${P3(2.1, 1.2, 13)[0]}" cy="${P3(2.1, 1.2, 13)[1]}" rx="8" ry="2" fill="#ffffff80"/></g>`
@@ -2146,7 +2150,7 @@ function loadThree() {
   return !!window.THREE;
 }
 const farm3dHtml = () => `<div class="farm3d" id="farm3d"><div class="f3-fx" aria-live="polite"></div><div class="f3-tools"><button class="soft-btn" data-f3zoom="1" aria-label="Alejar">➖</button><button class="soft-btn" data-f3zoom="-1" aria-label="Acercar">➕</button><button class="soft-btn" data-f3home aria-label="Volver a mirar la granja como al principio">🏠</button></div></div>`;
-function f3Zoom(k) { if (!F3R || !F3) return; F3R.dist = Math.max(12, Math.min(46, F3R.dist * (k > 0 ? 1.18 : 1 / 1.18))); f3Cam(); f3Kick(); }
+function f3Zoom(k) { if (!F3R || !F3) return; F3R.dist = Math.max(12, Math.min(64, F3R.dist * (k > 0 ? 1.18 : 1 / 1.18))); f3Cam(); f3Kick(); }
 function f3Home() { if (!F3R || !F3) return; F3R.az = 0.78; F3R.el = 0.62; F3R.dist = 0; f3Resize(); f3Kick(); }
 
 function f3Fail() { F3FAIL = true; F3 = null; render(); }
@@ -2197,7 +2201,7 @@ function f3Resize() {
   F3R.renderer.setSize(w, h, false);
   F3R.canvas.style.width = "100%"; F3R.canvas.style.height = h + "px";
   F3.cam.aspect = w / h; F3.cam.updateProjectionMatrix();
-  if (!F3R.dist) F3R.dist = narrow ? 26 + FH * 0.75 : 14 + FH * 0.45;
+  if (!F3R.dist) F3R.dist = narrow ? 26 + FH * 0.75 : 14 + FH * (FH > 16 ? 0.74 : 0.45);
   f3Cam();
 }
 function f3Cam() {
@@ -2882,7 +2886,8 @@ function f3Build(T) {
   const sun = new T.DirectionalLight("#fff4dc", 2.4);
   sun.position.set(-6, 18, -4); sun.target.position.set(8.5, 0, FHs / 2);
   sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 1, far: 60 }); sun.shadow.bias = -0.0008;
+  const shB = Math.max(15, FHs * 0.75 + 4); if (FHs > 16) sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -shB, right: shB, top: shB, bottom: -shB, near: 1, far: 60 + FHs }); sun.shadow.bias = -0.0008;
   scene.add(sun, sun.target);
 
   // Isla: tierra por debajo y hierba en baldosas por encima
@@ -3084,7 +3089,7 @@ function f3Input(cv) {
     if (!pts.has(e.pointerId) || !F3) return;
     const [px, py] = pts.get(e.pointerId), dx = e.clientX - px, dy = e.clientY - py;
     pts.set(e.pointerId, [e.clientX, e.clientY]);
-    if (pts.size === 2) { const [a, b] = [...pts.values()]; F3R.dist = Math.max(12, Math.min(46, dist0 * pinch0 / Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])))); moved = 99; }
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; F3R.dist = Math.max(12, Math.min(64, dist0 * pinch0 / Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])))); moved = 99; }
     else { moved += Math.abs(dx) + Math.abs(dy); if (moved < 6) return; F3R.az -= dx * 0.008; if (e.pointerType !== "touch") F3R.el = Math.max(0.3, Math.min(1.25, F3R.el + dy * 0.005)); if (Math.abs(dx) > Math.abs(dy)) e.preventDefault(); }
     f3Cam(); f3Kick();
   });
@@ -3098,7 +3103,7 @@ function f3Input(cv) {
     if (hit) f3React(hit.object.userData.ent);
   };
   cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
-  cv.addEventListener("wheel", (e) => { if (!F3) return; e.preventDefault(); F3R.dist = Math.max(12, Math.min(46, F3R.dist * (1 + Math.sign(e.deltaY) * 0.08))); f3Cam(); f3Kick(); }, { passive: false });
+  cv.addEventListener("wheel", (e) => { if (!F3) return; e.preventDefault(); F3R.dist = Math.max(12, Math.min(64, F3R.dist * (1 + Math.sign(e.deltaY) * 0.08))); f3Cam(); f3Kick(); }, { passive: false });
 }
 window.addEventListener("resize", () => { if (F3 && F3R && F3R.canvas.isConnected) { f3Resize(); f3Kick(); } });
 
