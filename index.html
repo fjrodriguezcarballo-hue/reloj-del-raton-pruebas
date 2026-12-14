@@ -3434,7 +3434,6 @@ function renderAdult() {
       <label>Canción: se gana con ejercicios de Aprender<select id="sSongNeed">${[[1, "1 ejercicio"], [2, "2 ejercicios (recomendado)"], [3, "3 ejercicios"], [0, "Sin límite"]].map(([v, n]) => `<option value="${v}" ${v === songNeed() ? "selected" : ""}>${n}</option>`).join("")}</select></label>
       <label class="switch">Canción: grabar las frases con su voz (se guardan solo en este aparato, no van en la copia de seguridad)<input type="checkbox" id="sSongVoice" ${S.settings.songVoice ? "checked" : ""}></label>
       ${vozCan() ? `<div class="row" style="gap:8px;align-items:center"><span class="small">🎤 Grabaciones guardadas: ${VOZ.size}</span>${VOZ.size ? `<button class="soft-btn" data-vozclear>${VOZ_ASK === "*" ? "¿Seguro? Pulsa otra vez para borrarlas" : "🗑 Borrar todas"}</button>` : ""}</div>` : '<div class="small">Este navegador no permite grabar.</div>'}
-      <label class="switch">Aprender: «🔢 Ordena la historia» (primero, después, al final)<input type="checkbox" id="sSeqGame" ${S.settings.seqGame ? "checked" : ""}></label>
       <label class="switch">Juegos: «🐭 Programa al ratón» (flechas para llevarlo al quesito)<input type="checkbox" id="sCodeGame" ${S.settings.codeGame ? "checked" : ""}></label>
       <label class="switch">Juegos: «🃏 Parejas» (memoria; desde el nivel 3, dibujo + palabra en su idioma)<input type="checkbox" id="sMemGame" ${S.settings.memGame ? "checked" : ""}></label>
       <label class="switch">Juegos: «🎶 Eco de la granja» (repetir lo que cantan los animales)<input type="checkbox" id="sEchoGame" ${S.settings.echoGame ? "checked" : ""}></label>
@@ -4970,6 +4969,8 @@ function renderEcho() {
 }
 
 // =================== Ordena la historia ===================
+// 14/12/2026: quitado a petición de la familia (lo usaba para ganar quesitos fáciles). El código sigue por si se quiere volver.
+const SEQ_ON = false;
 // Escenas de la vida diaria y de la granja en desorden: se tocan en orden (primero, después, al final).
 const SEQS = [
   { t: "Lavarse los dientes", s: [["🪥", "Poner pasta en el cepillo"], ["😁", "Cepillar los dientes"], ["💧", "Enjuagar la boca"]] },
@@ -5038,7 +5039,7 @@ function renderAprender() {
         ${SUBJ.some(secOn) ? `<h3 class="ap-h" ${sayA("Mis materias")}>📚 Mis materias</h3><div class="rcards subj">${[["idiomas", "🌍", "Idiomas", `${esc(LANGS[S.lang.cur].name)} · nivel ${lvOf("idiomas")}`], ["geo", "🗺️", "Geografía", `nivel ${lvOf("geo")}`], ["mates", "🔢", "Mates", `nivel ${lvOf("mates")}`], ["globo", "🌎", "El globo", "animales del mundo"]].filter(([id]) => secOn(id)).map(([id, i, n, sm]) => `<button class="rcard subj" data-view="${id}"><span class="i">${i}</span><b>${n}</b><small>${sm}</small></button>`).join("")}</div>
         <h3 class="ap-h" ${sayA("Rondas y juegos")}>🎲 Rondas y juegos</h3>` : ""}
         <p class="lead" ${sayA("Elige una ronda. Son pocas preguntas y el ratón sube hasta el reloj.")}>Elige una ronda: ${S.settings.roundLen || 5} preguntas y el ratón sube hasta el reloj. Al llegar, ¡DONG! y un quesito.</p>
-        ${subs.length || S.settings.codeGame || S.settings.seqGame ? `<div class="rcards">${cards}${subs.length > 1 ? '<button class="rcard" data-round="mezcla"><span class="i">🎲</span><b>Sorpresa</b><small>de todo un poco</small></button>' : ""}${S.settings.seqGame ? '<button class="rcard" data-sqopen><span class="i">🧩</span><b>Ordena la historia</b><small>primero, después…</small></button>' : ""}</div>`
+        ${subs.length || S.settings.codeGame || (SEQ_ON && S.settings.seqGame) ? `<div class="rcards">${cards}${subs.length > 1 ? '<button class="rcard" data-round="mezcla"><span class="i">🎲</span><b>Sorpresa</b><small>de todo un poco</small></button>' : ""}${SEQ_ON && S.settings.seqGame ? '<button class="rcard" data-sqopen><span class="i">🧩</span><b>Ordena la historia</b><small>primero, después…</small></button>' : ""}</div>`
           : '<p class="small">Ahora mismo no hay materias encendidas. Un adulto puede encenderlas en 🔒 Adultos › Ajustes.</p>'}
         ${S.settings.codeGame || S.settings.memGame || S.settings.echoGame ? `<h3 class="ap-h" ${sayA("Juegos")}>🎮 Juegos</h3>${playInfo()}<div class="rcards games ${S.settings.gameMins && playOut() ? "off" : ""}">${S.settings.codeGame ? `<button class="rcard game" data-cgopen><span class="i">🐭</span><b>Programa al ratón</b><small>nivel ${codeData().level}</small></button>` : ""}${S.settings.memGame ? `<button class="rcard game" data-mmopen><span class="i">🃏</span><b>Parejas</b><small>nivel ${memData().level}</small></button>` : ""}${S.settings.echoGame ? `<button class="rcard game" data-ecopen><span class="i">🎶</span><b>Eco de la granja</b><small>récord ${echoData().best}</small></button>` : ""}</div>` : ""}
         ${roundsToday >= 3 ? `<p class="rtip" ${sayA("Ya has hecho muchas rondas. ¿Y si descansamos un poco?")}>🐘 Ya llevas ${roundsToday} rondas. ¡Qué bien! ¿Un descanso? <button class="soft-btn" data-calm>Sí, a descansar</button></p>` : ""}
@@ -6443,7 +6444,7 @@ document.addEventListener("click", (e) => {
   }
   if (d.songplay !== undefined) { const x = S.songs[Number(d.songplay)]; if (x && songUse()) { Object.assign(songDraft(), x); save(); window.scrollTo(0, 0); songPlay(x); } return; }
   if (d.songdel !== undefined) { const i = Number(d.songdel); if (SONG.delAsk === i) { S.songs.splice(i, 1); SONG.delAsk = null; save(); } else SONG.delAsk = i; render(); return; }
-  if ("sqopen" in d || "sqnext" in d) { newSeq(); render(); window.scrollTo(0, 0); say(`Ordena la historia: ${SEQS[SQ.i].t}. ¿Qué pasa primero?`, true); return; }
+  if (SEQ_ON && ("sqopen" in d || "sqnext" in d)) { newSeq(); render(); window.scrollTo(0, 0); say(`Ordena la historia: ${SEQS[SQ.i].t}. ¿Qué pasa primero?`, true); return; }
   if (d.sqtap !== undefined) return seqTap(Number(d.sqtap));
   if ("sqexit" in d) { SQ = null; render(); window.scrollTo(0, 0); return; }
   if ("playok" in d) { PLAYREST = false; render(); window.scrollTo(0, 0); return; }
